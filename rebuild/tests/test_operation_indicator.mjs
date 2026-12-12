@@ -21,5 +21,4 @@ for(const mode of ['stop','play','ff','rew'])for(const view of ['assembled','ser
 const state=createOperatingState();dispatchOperating(state,{type:'transport',mode:'play'});assert(operationIndicatorOn(state));dispatchOperating(state,{type:'stop-eject'});assert(operationIndicatorOn(state));advanceOperating(state,.05);assert(operationIndicatorOn(state));advanceOperating(state,1);assert(!operationIndicatorOn(state));
 for(const k of ['explode','radial'])assert(!operationIndicatorOn({...state,mode:'play',[k]:.1}));
 dispatchOperating(state,{type:'transport',mode:'rew'});resetOperating(state);assert(!operationIndicatorOn(state));
-const paths=['viewer/operation-indicator.mjs','viewer/app.js','tools/export_model.py','tests/test_operation_indicator.mjs','build/viewer-data/model.json'];
-fs.writeFileSync('build/test-results/operation-indicator-tests.json',JSON.stringify({passed:true,nativeSha256:model.source_sha256,cases,sourceHashes:Object.fromEntries(paths.map(p=>[p,sha(p)])),scope:'Emission metadata survives packing; native mesh and cap-clearance preservation are covered separately by the frozen geometry comparison; only D901 resin lights; PLAY/FF/REW, pause, STOP downstroke, reset, service, cassette absence, door and separation states.'},null,2)+'\n');console.log('OPERATION INDICATOR PASS',cases);
+console.log('OPERATION INDICATOR PASS',cases);

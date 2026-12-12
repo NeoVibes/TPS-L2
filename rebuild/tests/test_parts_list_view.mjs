@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {VIEW, json} from '../tools/integrity.mjs';
-import {parseMasterList, filterRows, rowLabel, submission, variantLabel} from '../viewer/app-master-list.mjs';
+import {parseMasterList, filterRows, rowLabel, submission, variantLabel, summaryLine} from '../viewer/app-master-list.mjs';
 import {pageHtml} from './kit_files.mjs';
 
 const csv = readFileSync(path.join(VIEW, 'master-parts.csv'), 'utf8'), rows = parseMasterList(csv);
@@ -16,20 +16,22 @@ assert.equal(embedded.levels.length, 7);
 assert.equal(embedded.repository, (await json('config/release.json')).repository);
 
 assert.equal(filterRows(rows).length, rows.length);
-assert.equal(filterRows(rows, {status: 'not modelled'}).length, rows.filter(r => r.status === 'not modelled').length);
-assert(filterRows(rows, {level: '0'}).every(r => r.status === 'not modelled'));
+for (const status of ['modelled', 'to make', 'not in this unit', 'not part of the player']) assert.equal(filterRows(rows, {status}).length, rows.filter(r => r.status === status).length, 'the status filter keeps the ' + status + ' rows');
+assert(filterRows(rows, {level: '0'}).every(r => r.status === 'to make'), 'only pieces still to make are at level 0');
+assert.equal(filterRows(rows, {status: 'not in this unit', level: '0'}).length, 0, 'an entry not in this unit has no level, so no level filter shows it');
 assert.equal(filterRows(rows, {level: 0}).length, filterRows(rows, {level: '0'}).length);
 assert.deepEqual(filterRows(rows, {text: 'bay-052'}).map(r => r.row_id), ['BAY-052'], 'text is matched without regard to case');
 assert.deepEqual(filterRows(rows, {text: 'MEDIA-001'}).map(r => r.variant).sort(), ['detailed', 'original']);
 assert(filterRows(rows, {text: 'capstan', status: 'modelled', level: '1'}).length > 1);
 assert.equal(filterRows(rows, {text: 'no such part anywhere'}).length, 0);
-// Part numbers from the service manual are searchable, for modelled and unmodelled rows.
-const withNumber = rows.find(r => r.status === 'modelled' && r.manual_part_no), missing = rows.find(r => r.status === 'not modelled' && r.manual_part_no);
+// Part numbers from the service manual are searchable, for modelled rows and for entries of the earlier model.
+const withNumber = rows.find(r => r.status === 'modelled' && r.manual_part_no), former = rows.find(r => r.status === 'not in this unit' && r.manual_part_no);
 assert(filterRows(rows, {text: withNumber.manual_part_no.split(' ')[0]}).some(r => r.row_id === withNumber.row_id));
-assert(filterRows(rows, {text: missing.manual_part_no}).some(r => r.row_id === missing.row_id));
+assert(filterRows(rows, {text: former.manual_part_no}).some(r => r.row_id === former.row_id));
 
 assert.match(rowLabel(rows.find(r => r.row_id === 'MEDIA-001/detailed')), /^MEDIA-001 · .* · detailed cassette · level \d$/);
-assert.match(rowLabel(missing), /^Not modelled · .* · level 0$/);
+assert.match(rowLabel(former), /^Not in this unit · /, 'searching a part number of the earlier model says it is not in this unit'); assert.doesNotMatch(rowLabel(former), /level/, 'and gives it no level');
+assert.match(embedded.csv.split('\n')[0], /,piece,/); assert.equal(summaryLine(rows).split('.')[0], new Set(rows.filter(r => r.status === 'modelled').map(r => r.piece)).size + ' pieces modelled and ' + rows.filter(r => r.status === 'to make').length + ' still to make');
 // A part whose lettering differs between exterior versions has a row per state, labelled with the versions that show it.
 assert.deepEqual(filterRows(rows, {text: 'EXT-030'}).map(r => r.variant), ['later', 'intermediate+early']);
 assert.equal(variantLabel('intermediate+early'), 'intermediate and early exterior'); assert.equal(variantLabel('detailed'), 'detailed cassette'); assert.equal(variantLabel(''), '');
@@ -44,9 +46,11 @@ assert.match(copy.text, /Photos or links to photos: \n/);
 assert.equal(copy.url, null); assert.match(copy.text, /^Confirmation\nPart ID: BAY-052 /); assert.match(copy.text, /hide serial numbers.*name and address.*location data/);
 const linked = submission('confirmation', part, 'https://github.com/example/portable-tape-player/');
 assert.equal(linked.url, 'https://github.com/example/portable-tape-player/issues/new?template=confirmation.yml&part=BAY-052');
-assert.equal(submission('part', missing, 'https://github.com/example/x').url, 'https://github.com/example/x/issues/new?template=part.yml&part=' + encodeURIComponent(missing.manual_part_no));
+assert.equal(submission('part', former, 'https://github.com/example/x').url, 'https://github.com/example/x/issues/new?template=part.yml&part=' + encodeURIComponent(former.manual_part_no));
 assert.equal(submission('part', null, 'https://github.com/example/x').url, 'https://github.com/example/x/issues/new?template=part.yml');
 assert.match(submission('part', null, '').text, /^New or corrected part\n/);
+for (const address of ['javascript:alert(1)//', 'data:text/html,x', 'http://github.com/example/x', '//example.org/x'])
+  assert.equal(submission('part', part, address).url, null, 'a repository setting that is not an https address must never become a link: ' + address);
 // The two issue forms are kept in publish/github/ under the names the addresses use. Both carry the
 // privacy reminders, ask which exterior version the player is, and accept links in place of uploads.
 for (const form of ['confirmation.yml', 'part.yml']) {

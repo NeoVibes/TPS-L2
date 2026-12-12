@@ -77,3 +77,5 @@ assert.equal(reels.scale('BAY-052', 'play', state(.5)), 1, 'the capstan is not a
 close(reels.scale('BAY-030', 'play', {tapePosition: .5, media: 'removed'}), drum / Math.abs(spin('BAY-030').play.rate), 1e-12, 'no cassette: with the drum');
 assert.equal(config.deformation.channels.tape['MEDIA-004'], 'supply'); assert.equal(config.deformation.channels.tape['MEDIA-006'], 'takeup');
 console.log(`tape: ${(TAPE_LENGTH_MM / 1000).toFixed(1)} m, side ${(SIDE_SECONDS / 60).toFixed(1)} min; packs, rates, winding, keys and reel parts agree with the physics and the model`);
+// A key drawn at the full pack's own radius takes the whole weight there; it must not divide by nothing.
+assert.deepEqual(tapeKeyWeights([{tape: {side: 'supply', radius: TAPE.fullPackRadiusMm}}], 0), [1], 'a key at the full pack radius must weigh 1 when the pack is full');

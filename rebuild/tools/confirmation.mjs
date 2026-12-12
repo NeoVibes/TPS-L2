@@ -1,16 +1,19 @@
 // Confirmation levels, the master parts list and the target reference.
 //
-// Sources people maintain:  edit/targets.json, edit/assessments.json, edit/service-manual-parts.csv
+// Sources people maintain:  edit/targets.json, edit/assessments.json, edit/service-manual-parts.csv, edit/parts-ledger.csv
 // Written by the build:     view/master-parts.csv, view/TARGETS.md, view/assessment-results.json
 //
 // A part's level is the lowest level among its required features. A feature is one measurable thing
 // (a diameter, a thickness, a shaft position, a travel). A feature rises above level 1 only through an
 // accepted assessment in edit/assessments.json that still holds: the parts it was accepted against have
 // not changed, its target is unchanged, and the model passes that target's check.
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
 import {targetDefinition, targetOutcome, summarise, runChecks, targetProblems} from './targets.mjs';
-import {json, fileHash, serviceCatalog, SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS} from './integrity.mjs';
+import {ROOT, kitPath, json, fileHash, serviceCatalog, SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER} from './integrity.mjs';
 import {fingerprint} from './compare.mjs';
 import {exteriorStates} from '../viewer/exterior.mjs';
+import {formulaCell, parseCsv, unlinkedStatus} from '../viewer/service-catalog.mjs';
 
 export const LEVELS = [
   'Not modelled',
@@ -32,11 +35,81 @@ export const rowId = (partId, variant) => variant ? partId + '/' + variant : par
 /** The name a row's fingerprint is stored under (tools/compare.mjs). The state that includes the default exterior version is stored under the part's own ID. */
 export const fingerprintKey = (partId, variant, known = {}) => variant === 'detailed' ? 'cassette alternative ' + partId : ('exterior ' + variant + ' ' + partId) in known ? 'exterior ' + variant + ' ' + partId : partId;
 
-/** One row per modelled part (two for each cassette part) and one per service-manual entry that has no model part. */
-export function listRows(view, catalog) {
+// edit/parts-ledger.csv: one row for each physical piece of the player. A row that names model parts is
+// modelled; a row that names none is a piece still to make. Sony's entries are linked in the service list,
+// never here, except the one entry a piece still to make comes from.
+export const LEDGER_COLUMNS = ['piece', 'part_ids', 'name', 'sony_entry', 'sony_view', 'sits_on', 'shape_from', 'basis', 'note'];
+const BASIS_KINDS = ['Sony view', 'Sony list', 'Sony drawing', 'photo', 'model only'];
+
+/** The ledger's rows. Refuses a missing column and a cell a spreadsheet would run as a formula. */
+export function parseLedger(text) {
+  const [header = [], ...lines] = parseCsv(text);
+  const missing = LEDGER_COLUMNS.filter(name => !header.includes(name));
+  if (missing.length) throw Error('parts-ledger.csv has no ' + missing.map(n => '"' + n + '"').join(', ') + ' column');
+  return lines.map(line => {
+    const cell = name => (line[header.indexOf(name)] ?? '').trim(), formula = line.find(formulaCell);
+    if (formula !== undefined) throw Error('parts-ledger.csv: the cell "' + formula.slice(0, 40) + '" of ' + cell('piece') + ' begins with =, + or @, which a spreadsheet would run as a formula; reword it');
+    return {piece: cell('piece'), partIds: cell('part_ids').split(/\s+/).filter(Boolean), name: cell('name'), sonyEntry: cell('sony_entry'), sonyView: cell('sony_view'),
+      sitsOn: cell('sits_on'), shapeFrom: cell('shape_from'), basis: cell('basis'), note: cell('note')};
+  });
+}
+
+export async function partsLedger() {
+  try { return parseLedger(await readFile(path.join(ROOT, PARTS_LEDGER), 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') throw Error('Missing ' + kitPath(PARTS_LEDGER) + '. Restore it from the kit.'); throw error; }
+}
+
+/** The ledger's five rules, as sentences. Empty when the ledger, the service list and the model agree. */
+export function ledgerProblems(ledger, catalog, partIds) {
+  const problems = [], model = new Set(partIds), rowsOf = new Map(), pieces = new Set(), entries = new Map(catalog.map(e => [e.id, e]));
+  for (const row of ledger) {
+    const where = 'parts ledger ' + (row.piece || '(a row with no piece ID)');
+    // 3. Piece IDs are unique.
+    if (!/^P-\d{4,}$/.test(row.piece)) problems.push(where + ': a piece ID is written P-0001, P-0002 and so on');
+    else if (pieces.has(row.piece)) problems.push(where + ': two rows share this piece ID; give the second a new one');
+    pieces.add(row.piece);
+    for (const id of row.partIds) {
+      rowsOf.set(id, [...(rowsOf.get(id) || []), row.piece]);
+      // 2. Every part ID a row names exists in the model.
+      if (!model.has(id)) problems.push(where + ': ' + id + ' is not a part of the model');
+    }
+    // 4. A piece still to make says what it is and what it rests on; only such a row carries a name or a Sony entry.
+    if (row.basis && !BASIS_KINDS.some(kind => row.basis.startsWith(kind))) problems.push(where + ': its basis must begin with ' + BASIS_KINDS.map(k => '"' + k + '"').join(', ').replace(/, ([^,]*)$/, ' or $1'));
+    if (row.partIds.length) {
+      if (row.name || row.sonyEntry) problems.push(where + ': a modelled piece takes its name from the model and its Sony entry from the service list; leave "name" and "sony_entry" blank');
+    } else {
+      if (!row.name) problems.push(where + ': a piece still to make needs a name');
+      if (!row.basis) problems.push(where + ': a piece still to make needs a basis: the Sony view, list or drawing, or the photograph, that shows it');
+      if (row.sonyEntry && !entries.has(row.sonyEntry)) problems.push(where + ': ' + row.sonyEntry + ' is not an entry of the service list');
+      // Sony sometimes draws a piece without labelling it: the drawing is evidence, given where it is.
+      if (!row.sonyEntry && !row.basis.startsWith('photo') && !row.basis.startsWith('Sony view')) problems.push(where + ': a piece still to make needs a Sony entry, a photograph, or Sony\'s drawing of it (a basis that begins "photo" or "Sony view")');
+      if (!row.sonyEntry && row.basis.startsWith('Sony view') && !row.sonyView) problems.push(where + ': a piece known from Sony\'s drawing needs its view and grid cell in "sony_view"');
+    }
+  }
+  // 1. Every model part is in exactly one row.
+  for (const id of partIds) {
+    const mine = rowsOf.get(id) || [];
+    if (!mine.length) problems.push('parts ledger: ' + id + ' is in no row; give it one');
+    else if (mine.length > 1) problems.push('parts ledger: ' + id + ' is in ' + mine.join(' and ') + '; a part belongs to one piece');
+  }
+  // 5. Every Sony entry that belongs to the player is linked to a model part or named by a piece still to make.
+  const named = new Set(ledger.filter(r => !r.partIds.length).map(r => r.sonyEntry));
+  for (const entry of catalog)
+    if (!entry.partIds.some(id => model.has(id)) && !unlinkedStatus(entry) && !named.has(entry.id))
+      problems.push('service-manual-parts.csv: ' + entry.id + ' (' + entry.description + ') is a piece of the player, but no model part is linked to it and no piece still to make names it');
+  return problems;
+}
+
+/**
+ * One row per modelled part (two for each cassette part, one per lettering state), one per piece still to
+ * make, and one per Sony entry that is not in this unit or not part of the player.
+ */
+export function listRows(view, catalog, ledger = []) {
   const {meta, measured, packageTable} = view, rows = [];
-  const manual = new Map();
+  const manual = new Map(), pieceOf = new Map();
   for (const entry of catalog) for (const id of entry.partIds) manual.set(id, [...(manual.get(id) || []), entry]);
+  for (const row of ledger) for (const id of row.partIds) pieceOf.set(id, row);
+  const ledgerColumns = (row, linked) => ({piece: row?.piece || '', sony_view: row?.sonyView || '', sits_on: row?.sitsOn || '', basis: row?.basis || (linked ? 'Sony list' : ''), note: row?.note || ''});
   // A part moves if any mode puts it somewhere else than "stop", if it spins, or if a control drags it.
   const dragged = new Set(Object.values(view.pageMotion?.controls || {}).flatMap(c => Object.keys(c.parts || {})));
   const moves = part => Object.keys(part.spin || {}).length > 0 || dragged.has(part.id) ||
@@ -50,13 +123,16 @@ export function listRows(view, catalog) {
       const state = states.find(s => s.name === variant);
       const entries = (manual.get(part.id) || []).filter(e => !e.partStates?.[part.id] || e.partStates[part.id].includes(variant)), list = pick => [...new Set(entries.map(pick).filter(Boolean))].join(' ');
       const m = (variant === 'detailed' ? measured.cassette_detailed : state && !state.base ? measured.exterior[state.versions[0]] : measured.parts)[part.id] || {};
-      rows.push({...base, manual_part_no: list(e => e.partNumber), manual_ref_no: list(e => e.refNo), manual_catalog_id: list(e => e.id), row_id: rowId(part.id, variant), variant, geometry_file: 'geometry/' + (variant === 'detailed' ? packageTable.cassette.file : packageTable[part.package].file), measured: m});
+      // The basis belongs to the piece, so a lettering state Sony does not list still shows the piece's Sony link.
+      rows.push({...base, ...ledgerColumns(pieceOf.get(part.id), manual.has(part.id)), manual_part_no: list(e => e.partNumber), manual_ref_no: list(e => e.refNo), manual_catalog_id: list(e => e.id), row_id: rowId(part.id, variant), variant, geometry_file: 'geometry/' + (variant === 'detailed' ? packageTable.cassette.file : packageTable[part.package].file), measured: m});
     }
   }
+  const entryColumns = entry => ({category: entry?.category || '', manual_part_no: entry?.partNumber || '', manual_ref_no: entry?.refNo || '', manual_catalog_id: entry?.id || ''});
+  for (const row of ledger) if (!row.partIds.length)
+    rows.push({status: 'to make', row_id: row.piece, part_id: '', variant: '', name: row.name, group: '', geometry_file: '', ...entryColumns(catalog.find(e => e.id === row.sonyEntry)), ...ledgerColumns(row, false), moves: '', measured: {}});
   const modelled = new Set(meta.parts.map(p => p.id));
-  for (const entry of catalog) if (!entry.partIds.some(id => modelled.has(id)))
-    rows.push({status: 'not modelled', row_id: 'manual/' + entry.id, part_id: '', variant: '', name: entry.description, group: '', category: entry.category, geometry_file: '',
-      manual_part_no: entry.partNumber || '', manual_ref_no: entry.refNo || '', manual_catalog_id: entry.id, moves: '', measured: {}});
+  for (const entry of catalog) if (!entry.partIds.some(id => modelled.has(id)) && unlinkedStatus(entry))
+    rows.push({status: unlinkedStatus(entry), row_id: 'manual/' + entry.id, part_id: '', variant: '', name: entry.description, group: '', geometry_file: '', ...entryColumns(entry), ...ledgerColumns(null, false), moves: '', measured: {}});
   return rows;
 }
 
@@ -187,7 +263,8 @@ export function assess({rows, file, targetFile, checks, fingerprints}) {
   }
 
   for (const row of rows) {
-    if (row.status !== 'modelled') { result.set(row.row_id, {level: 0, checklist: '', features: [], required: 0, confirmed: 0}); continue; }
+    // A piece still to make is level 0. An entry not in this unit, or not part of the player, is no piece of it and has no level.
+    if (row.status !== 'modelled') { result.set(row.row_id, {level: row.status === 'to make' ? 0 : null, checklist: '', features: [], required: 0, confirmed: 0}); continue; }
     const list = file.checklists?.[row.row_id], required = list?.features?.length ? list.features : [PLACEHOLDER];
     const mine = (file.assessments || []).filter(a => a.part === row.part_id && (a.variant || '') === row.variant);
     const names = [...required, ...new Set(mine.map(a => a.feature).filter(f => !required.includes(f)))];
@@ -216,22 +293,27 @@ export function assess({rows, file, targetFile, checks, fingerprints}) {
   return result;
 }
 
-const csvField = v => { const s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s; };
+const csvField = v => { const s = v === null || v === undefined ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s; };
 
-export const MASTER_COLUMNS = ['row_id', 'status', 'part_id', 'variant', 'name', 'group', 'category', 'geometry_file', 'manual_part_no', 'manual_ref_no', 'manual_catalog_id',
-  'confirmation_level', 'features_confirmed', 'feature_levels', 'level_notes', 'targets',
+export const MASTER_COLUMNS = ['row_id', 'status', 'piece', 'part_id', 'variant', 'name', 'group', 'category', 'geometry_file', 'manual_part_no', 'manual_ref_no', 'manual_catalog_id',
+  'sony_view', 'sits_on', 'basis', 'note', 'confirmation_level', 'features_confirmed', 'feature_levels', 'level_notes', 'targets',
   'model_width_mm', 'model_depth_mm', 'model_height_mm', 'model_longest_length_mm', 'model_volume_mm3', 'closed_solid', 'why_not_closed', 'blender_objects', 'vertices', 'faces', 'moves'];
 
-/** view/master-parts.csv: every modelled part and every service-manual entry without one. The model_ columns are the model's own sizes, not measurements of a real unit. */
+/**
+ * view/master-parts.csv: every modelled part, every piece still to make, and every Sony entry that is not in
+ * this unit or not part of the player. The model_ columns are the model's own sizes, not measurements of a real unit.
+ */
 export function masterCsv(rows, levels, targetFile, checks) {
   const lines = rows.map(row => {
     const l = levels.get(row.row_id), m = row.measured, modelled = row.status === 'modelled';
     const about = modelled ? targetFile.targets.filter(t => (t.parts || []).includes(row.part_id) || t.measure?.size_of === row.part_id).map(t => t.id + ' (' + targetOutcome(checks, t.id, row.variant).status + ')') : [];
-    return [row.row_id, row.status, row.part_id, row.variant, row.name, row.group, row.category, row.geometry_file, row.manual_part_no, row.manual_ref_no, row.manual_catalog_id,
-      l.level, modelled ? l.confirmed + ' of ' + l.required : '', l.features.map(f => f.name + ': ' + f.level + (f.level === 1 && !f.assessments.length ? ' (not assessed)' : '') + (f.required ? '' : ' (not required)')).join('; '),
+    return [row.row_id, row.status, row.piece, row.part_id, row.variant, row.name, row.group, row.category, row.geometry_file, row.manual_part_no, row.manual_ref_no, row.manual_catalog_id,
+      row.sony_view, row.sits_on, row.basis, row.note, l.level, modelled ? l.confirmed + ' of ' + l.required : '', l.features.map(f => f.name + ': ' + f.level + (f.level === 1 && !f.assessments.length ? ' (not assessed)' : '') + (f.required ? '' : ' (not required)')).join('; '),
       l.features.flatMap(f => f.why.filter(w => !w.startsWith('not assessed')).map(w => f.name + ': ' + w)).join('; '), about.join('; '),
       m.size_mm?.[0], m.size_mm?.[1], m.size_mm?.[2], m.longest_length_mm, m.volume_mm3, modelled ? (m.closed_solid ? 'yes' : 'no') : '', m.why_not_closed, m.blender_objects ?? m.solids, m.vertices, m.faces, row.moves];
   });
+  // People open this list in a spreadsheet, which would run a cell that begins with =, + or @.
+  for (const line of lines) { const formula = line.find(formulaCell); if (formula !== undefined) throw Error('master-parts.csv: the cell "' + formula.slice(0, 40) + '" of ' + line[0] + ' begins with =, + or @, which a spreadsheet would run as a formula; reword it where it comes from'); }
   return [MASTER_COLUMNS, ...lines].map(r => r.map(csvField).join(',')).join('\n') + '\n';
 }
 
@@ -241,9 +323,10 @@ const tolerance = t => 'range' in t ? '' : t.tol !== undefined && t.tol !== null
 
 /** view/TARGETS.md: every target and how the model compares, for reading. */
 export function targetsMarkdown(targetFile, checks, version, exteriors) {
-  const summary = summarise(checks), counts = {pass: 0, fail: 0, 'no data': 0, 'no check': 0};
+  const summary = summarise(checks), counts = {pass: 0, fail: 0, 'no data': 0, 'no check': 0}, passes = {};
   const table = targetFile.targets.map(t => {
     const outcome = targetOutcome(checks, t.id); counts[outcome.status]++;
+    if (outcome.status === 'pass') passes[t.class] = (passes[t.class] || 0) + 1;
     const model = outcome.checks.map(c => c.value + (c.id.includes('axis') && c.expected === 0 ? ' off' : '')).join(', ');
     const notes = [t.frame, t.modes ? 'in ' + t.modes.join(', ') : '', (t.parts || []).join(' ')].filter(Boolean).join('; ');
     return '| `' + t.id + '` | ' + cell(shown(t)) + ' | ' + cell(tolerance(t)) + ' | ' + cell(t.unit || '') + ' | ' + t.class + ' | ' + cell(t.basis) + ' | ' + cell(notes) + ' | ' + cell(model) + ' | ' + (outcome.status === 'pass' ? 'pass' : outcome.status === 'fail' ? '**fail**' : outcome.status) + ' |';
@@ -257,6 +340,8 @@ Version ${version}. Written by the build from \`edit/targets.json\`; edit that f
 **These are the numbers the model is meant to match, and how the model compares today.** Most come from photographs, videos, Sony's service manual and published standards. A target is not a measurement of a real unit unless its class is \`measured\`. Where the model fails a target, the model is wrong or the target is in doubt; both are shown rather than hidden.
 
 Of ${targetFile.targets.length} targets, the model passes ${counts.pass}, fails ${counts.fail} and has no check yet for ${counts['no check']}${counts['no data'] ? '; ' + counts['no data'] + ' could not be checked on this model' : ''}.
+
+A pass means the model agrees with the target, and a target is only as good as what it rests on. The ${counts.pass} passes by class: ${Object.keys(targetFile.classes).filter(k => passes[k]).map(k => passes[k] + ' ' + k).join(', ')}.${passes.designed ? ' A `designed` target is a number the model was built to, so the model passes it by construction.' : ''}${passes.measured ? '' : ' No pass is of class `measured` yet.'}
 
 ## The three exterior versions
 
@@ -308,28 +393,28 @@ Totals by group: ${Object.entries(summary).map(([g, s]) => g + ' ' + s.pass + ' 
 /** view/assessment-results.json: the checks, each target's outcome and each row's level, tied to the inputs they were worked out from. */
 export function resultsRecord({rows, levels, targetFile, checks, boundTo, version}) {
   const count = {};
-  for (const row of rows) count[levels.get(row.row_id).level] = (count[levels.get(row.row_id).level] || 0) + 1;
+  for (const {level} of levels.values()) if (level !== null) count[level] = (count[level] || 0) + 1;
   return {
     what: 'Results of checking the model against edit/targets.json and edit/assessments.json. Written by "npm run build"; do not edit. Issue numbers refer to this project\'s GitHub issues.',
     version, bound_to: boundTo, levels: LEVELS, rows_at_each_level: count, check_totals: summarise(checks),
     targets: Object.fromEntries(targetFile.targets.map(t => { const o = targetOutcome(checks, t.id); return [t.id, {definition: targetDefinition(t), outcome: o.status, checks: o.checks.map(c => c.id)}]; })),
     checks,
     rows: Object.fromEntries(rows.filter(r => r.status === 'modelled').map(r => { const l = levels.get(r.row_id); return [r.row_id, {level: l.level, checklist: l.checklist, features: l.features}]; })),
-    not_modelled: rows.filter(r => r.status !== 'modelled').map(r => r.row_id),
+    to_make: rows.filter(r => r.status === 'to make').map(r => r.row_id),
   };
 }
 
 /** Everything worked out from a built view and the lists in edit/: rows, checks, levels, and the three files that go beside the page. */
 export async function confirmation(view, version) {
   if (!view.measured) throw Error('This build carries no measurements of the model. Run npm run build (needs Blender).');
-  const [targetFile, file, catalog, release] = await Promise.all([json(TARGETS), json(ASSESSMENTS), serviceCatalog(), json('config/release.json')]);
-  const rows = listRows(view, catalog);
-  const problems = [...targetProblems(targetFile, view.meta.parts.map(p => p.id)), ...versionProblems(targetFile, view.meta), ...catalogStateProblems(catalog, rows), ...assessmentProblems(file, rows, targetFile)];
-  if (problems.length) throw Error('The lists in edit/ need fixing: ' + problems.join('; ') + '.');
+  const [targetFile, file, catalog, ledger, release] = await Promise.all([json(TARGETS), json(ASSESSMENTS), serviceCatalog(), partsLedger(), json('config/release.json')]);
+  const rows = listRows(view, catalog, ledger), ids = view.meta.parts.map(p => p.id);
+  const problems = [...targetProblems(targetFile, ids), ...versionProblems(targetFile, view.meta), ...catalogStateProblems(catalog, rows), ...assessmentProblems(file, rows, targetFile), ...ledgerProblems(ledger, catalog, ids)];
+  if (problems.length) throw Error('The lists in edit/ need fixing (' + problems.length + '):\n- ' + problems.join('\n- '));
   const checks = runChecks(targetFile, view.measured), fingerprints = fingerprint(view);
   const levels = assess({rows, file, targetFile, checks, fingerprints});
   // What these results were worked out from. A result whose inputs have since changed is out of date and must not be shipped.
-  const boundTo = {model: view.meta.source_sha256, targets: await fileHash(TARGETS), assessments: await fileHash(ASSESSMENTS), service_list: await fileHash(SERVICE_PARTS_CSV)};
+  const boundTo = {model: view.meta.source_sha256, targets: await fileHash(TARGETS), assessments: await fileHash(ASSESSMENTS), service_list: await fileHash(SERVICE_PARTS_CSV), parts_ledger: await fileHash(PARTS_LEDGER)};
   const files = {'master-parts.csv': masterCsv(rows, levels, targetFile, checks), 'TARGETS.md': targetsMarkdown(targetFile, checks, version, release.exteriors || []),
     'assessment-results.json': JSON.stringify(resultsRecord({rows, levels, targetFile, checks, boundTo, version}), null, 1) + '\n'};
   return {targetFile, file, rows, checks, fingerprints, levels, boundTo, files};

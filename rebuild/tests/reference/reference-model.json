@@ -3497,7 +3497,7 @@
    "shape": "5c78e9c6f1618ccb",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "9625a49372b52664",
+   "other": "0bc759b2ee0df173",
    "vertices": 1502,
    "triangles": 1056,
    "size_mm": [
@@ -4056,7 +4056,7 @@
    "shape": "0888db7d82dda197",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "8ac6abf556edec6b",
+   "other": "2e401cc8d2930974",
    "vertices": 25534,
    "triangles": 27528,
    "size_mm": [
@@ -5486,7 +5486,7 @@
    "shape": "8caddafd7c77afb5",
    "poses": "b6a30984974c975f",
    "spin": "34e88fe9323c5187",
-   "other": "0c1b2349bcf3f1eb",
+   "other": "30b4a05fa50eed30",
    "vertices": 1004,
    "triangles": 1144,
    "size_mm": [
@@ -6058,7 +6058,7 @@
    "shape": "4d24ec26ae87470f",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "0fabfaced920c60e",
+   "other": "50f0e65c97b2738c",
    "vertices": 882,
    "triangles": 890,
    "size_mm": [
@@ -7455,7 +7455,7 @@
    ]
   }
  },
- "settings": "b870cbc8e933ad29",
+ "settings": "ece8552c729cf323",
  "controls": "2e177d18da6b05b7",
  "targets": {
   "cassette.width": {

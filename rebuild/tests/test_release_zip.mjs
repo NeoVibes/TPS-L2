@@ -3,7 +3,9 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import path from 'node:path';
 import {KIT, hash} from '../tools/integrity.mjs';
-import {zipFiles} from '../../publish/release.mjs';
+import {zipFiles, shippingFiles} from '../../publish/release.mjs';
+import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import os from 'node:os';
 import {verifyZip} from '../../publish/verify-zip.mjs';
 
 // Equal-length names let the duplicate/name-corruption cases retain otherwise
@@ -16,6 +18,18 @@ const end = original.length - 22, directory = original.readUInt32LE(end + 16);
 const nameLength = original.readUInt16LE(directory + 28), second = directory + 46 + nameLength;
 const secondLocal = original.readUInt32LE(second + 42);
 const corrupt = mutate => { const bytes = Buffer.from(original); mutate(bytes); return bytes; };
+
+test('Backup, hidden and scratch files lying in the kit do not ship', async () => {
+  const kit = await mkdtemp(path.join(os.tmpdir(), 'ptp-ship-'));
+  try {
+    await mkdir(path.join(kit, 'edit')); await mkdir(path.join(kit, 'rebuild/build'), {recursive: true});
+    const stay = ['README.md~', 'edit/list.csv.bak', 'edit/list.csv.orig', 'edit/model.blend1', '.hidden', 'old.zip', 'rebuild/build/scratch.json'];
+    for (const file of ['README.md', 'edit/list.csv', ...stay]) await writeFile(path.join(kit, file), 'x');
+    const {ship, leftOut} = shippingFiles(kit);
+    assert.deepEqual(ship, ['README.md', 'edit/list.csv'], 'only the real files ship');
+    for (const file of stay.filter(f => !f.startsWith('rebuild/build'))) assert.ok(leftOut.includes(file), file + ' must be named among the files left out');
+  } finally { await rm(kit, {recursive: true, force: true}); }
+});
 
 test('Classic ZIP extraction matches every validated candidate byte', async () => {
   assert.equal(await verifyZip(original, prefix, expected), files.length);

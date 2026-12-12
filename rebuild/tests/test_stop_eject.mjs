@@ -1,7 +1,6 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createHash} from 'node:crypto';
 import {createOperatingState,dispatchOperating,advanceOperating,transportInterval,resetOperating} from '../viewer/operating-state.mjs';
 const act=(s,type,extra={})=>dispatchOperating(s,{type,...extra});
 let cases=0;
@@ -20,5 +19,4 @@ for(const mode of ['play','ff','rew'])for(const speed of [.05,.55,1])for(const v
 }
 const a=createOperatingState({mode:'play',speed:1,tapePosition:.5}),b=createOperatingState({mode:'play',speed:1,tapePosition:.5});act(a,'stop-eject');act(b,'stop-eject');for(let i=0;i<60;i++)advanceOperating(a,.01);advanceOperating(b,.6);assert(Math.abs(a.tapePosition-b.tapePosition)<1e-12);assert.equal(a.mode,b.mode);
 for(const view of ['exploded','catalog']){const s=createOperatingState({view});act(s,'stop-eject');assert.equal(s.stopCycle,null);}
-const paths=['viewer/app.js','viewer/operating-state.mjs','viewer/native-deformation.mjs','tests/test_stop_eject.mjs'];
-fs.writeFileSync('build/test-results/stop-eject-tests.json',JSON.stringify({passed:true,cases,sourceHashes:Object.fromEntries(paths.map(p=>[p,createHash('sha256').update(fs.readFileSync(p)).digest('hex')])),scope:'Blender-free behavior: press-before-disengage; release stroke; separate eject with manual lid opening; repeated clicks; pause; reset; speed/frame independence; separation.'},null,2)+'\n');console.log('STOP/EJECT PASS',cases);
+console.log('STOP/EJECT PASS',cases);

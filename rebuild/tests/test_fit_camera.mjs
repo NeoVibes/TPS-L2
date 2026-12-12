@@ -19,5 +19,4 @@ for(const key of ['beltDrive','motorCutaway']){
   }
  }
 }
-writeFileSync('build/test-results/camera-fit-tests.json',JSON.stringify({passed:true,nativeSha256:model.source_sha256,checks,scope:'Actual exported belt and motor bounds fit both axes at five wide/narrow aspect ratios; independent camera projection.'},null,2)+'\n');
 console.log('Camera fit passed',checks,'projected corners');

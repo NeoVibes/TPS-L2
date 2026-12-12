@@ -133,8 +133,7 @@ for (const [id, piece, stroke] of [['EXT-010', 'ART • rear STEREO print', 0.87
 const lettering = (id, piece) => { const part = meta.parts.find(p => p.id === id), mesh = part.meshes.find(m => m.piece === piece), sizes = box(points(part, mesh)).map(([lo, hi]) => hi - lo).sort((a, b) => b - a); return {proportion: sizes[1] / sizes[0], covered: area(triangles(part, mesh)) / (sizes[0] * sizes[1])}; };
 const back = lettering('EXT-010', 'ART • rear STEREO print'), door = lettering('EXT-030', 'ART • lid STEREO');
 assert(Math.abs(door.proportion / back.proportion - 1) < 0.01 && Math.abs(door.covered / back.covered - 1) < 0.02, 'door STEREO ' + JSON.stringify(door) + ', back ' + JSON.stringify(back));
-// On top (viewer axes: 0 across, 1 up, 2 toward the front). Positions come from one photograph of two top panels,
-// with the sockets taken as 12 mm apart.
+// Top panel in viewer coordinates. Axis 0 runs across, 1 points up and 2 points toward the front.
 {
   const upper = meta.parts.find(p => p.id === 'EXT-020'), sockets = meta.parts.find(p => p.id === 'JCK-01'), green = sockets.meshes.flatMap(m => points(sockets, m));
   const top = Math.max(...green.map(p => p[1])), rings = green.filter(p => p[1] > top - 0.05);      // the green rings as seen from above

@@ -48,5 +48,4 @@ assert(model.inspectionContexts.batteryHousing.partIds.includes('EXT-010'));asse
 for(const id of ids){const part=model.parts.find(p=>p.id===id);assert(packages[part.package]);assert(part.meshes.length);}
 assert.equal(createHash('sha256').update(pageHtml()).digest('hex'),build.outputs['index.html']);
 assert(!viewFiles().some(f=>/battery/i.test(f)),'The battery case must not be a separate geometry file');
-writeFileSync('build/test-results/battery-housing-tests.json',JSON.stringify({passed:true,nativeSha256:native.source_sha256,owners:ids.length,protectedCabinetRays:fixture.protectedCabinetRays.length,closureRays,scope:'Frozen baseline geometry, materials, poses and wire endpoints; authoritative bounds; cabinet surface probes; 19 seam/wall probes; integrated packages. Historical pre-correction comparisons remain in private baseline records. No physical clearance certification.'},null,2)+'\n');
 console.log('BATTERY HOUSING PASS',ids.length,fixture.protectedCabinetRays.length,closureRays);

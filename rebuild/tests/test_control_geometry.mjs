@@ -10,13 +10,12 @@ import {PerspectiveCamera,Vector3,Quaternion,Matrix4,Ray} from 'three';
 import config from '../config/model.json' with {type:'json'};
 import {CONTROL_BINDINGS,controlVisualOffset} from '../viewer/model-controls.mjs';
 
-const start=performance.now(),sourcePaths=['build/exports/model.json','build/exports/model.bin.gz','build/viewer-data/model.json','viewer/app.js','viewer/model-controls.mjs','config/model.json','build/exports/cassette/manifest.json','build/exports/cassette/geometry.bin.gz','tests/test_control_geometry.mjs'];
+const start=performance.now(),sourcePaths=['build/exports/model.json','build/exports/model.bin.gz','build/viewer-data/model.json','viewer/model-controls.mjs','config/model.json','build/exports/cassette/manifest.json','build/exports/cassette/geometry.bin.gz','tests/test_control_geometry.mjs'];
 const input=Object.fromEntries(await Promise.all(sourcePaths.map(async path=>[path,await readFile(path)])));
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const sourceHashes=Object.fromEntries(sourcePaths.map(path=>[path,sha(input[path])]));
 const model=JSON.parse(input['build/exports/model.json']),packaged=JSON.parse(input['build/viewer-data/model.json']);
 const raw=gunzipSync(input['build/exports/model.bin.gz']),alt=JSON.parse(input['build/exports/cassette/manifest.json']),altRaw=gunzipSync(input['build/exports/cassette/geometry.bin.gz']);
-const app=input['viewer/app.js'].toString();
 const views=config.viewer.controlCameras;
 const packagedById=new Map(packaged.parts.map(part=>[part.id,part])),altById=new Map(alt.parts.map(part=>[part.id,part]));
 const vector=a=>new Vector3().fromArray(a);
@@ -142,7 +141,6 @@ for(const viewport of [{name:'desktop',width:960,height:720},{name:'portrait',wi
 }
 for(const path of sourcePaths)assert.equal(sha(await readFile(path)),sourceHashes[path],path+' changed during the audit');
 const failed=results.filter(result=>!result.reachable),tinyAxis=results.filter(result=>result.projectedDragAxisPixels!==null&&result.projectedDragAxisPixels<=4);
-const report={completed:true,passed:failed.length===0&&tinyAxis.length===0,nativeSha256:model.source_sha256,sourceHashes,fixtureChecksPassed:4,sourceGeometry:'Original full precision exported player; current refined cassette replacement. Same double-sided materials and exterior/media visibility as assembled Operate mode.',cameras:views,viewports:[{width:960,height:720},{width:390,height:700}],sceneParts:scene.length,sceneTriangles:scene.reduce((sum,part)=>sum+part.bvh.positions.length/9,0),cases:results.length,sampleGridPerCase:sampleGrid,failedCases:failed,axesTooShort:tinyAxis,results,elapsedMilliseconds:performance.now()-start,limits:['Finite projected surface sampling, not every screen pixel or every intermediate state.','Uses source float vertices; packed browser geometry may differ by the recorded quantization tolerance.','No browser pointer, overlay, CSS, GPU clipping, mobile touch, or native physical reachability claim.','Nearest visible surface is authoritative for the current viewer, including transparent surfaces; nearest opaque results are also reported for comparison.','Prepared cameras are tested after movement settles, with door closed, media loaded, no clipping or inspection filters.']};
-await writeFile('build/test-results/control-geometry-tests.json',JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify({passed:report.passed,cases:report.cases,failed:failed.map(row=>({id:row.id,mode:row.mode,viewport:row.viewport,volumeLeft:row.volumeLeft,volumeRight:row.volumeRight,blockers:row.blockers})),axesTooShort:tinyAxis.length,elapsedMilliseconds:report.elapsedMilliseconds},null,2));
-if(!report.passed)process.exitCode=1;
+const passed=failed.length===0&&tinyAxis.length===0;
+console.log(JSON.stringify({passed,cases:results.length,failed:failed.map(row=>({id:row.id,mode:row.mode,viewport:row.viewport,volumeLeft:row.volumeLeft,volumeRight:row.volumeRight,blockers:row.blockers})),axesTooShort:tinyAxis.length,elapsedMilliseconds:performance.now()-start},null,2));
+if(!passed)process.exitCode=1;

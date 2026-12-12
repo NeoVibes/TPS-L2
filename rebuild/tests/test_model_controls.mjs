@@ -102,8 +102,4 @@ check('Battery cover and catch remain separate presentation actions', () => {
   assert.deepEqual(controlVisualOffset('BCL-020'), [0, 0, 0]);
 });
 
-const sourceHashes = {};
-for (const path of ['viewer/model-controls.mjs', 'viewer/operating-state.mjs', 'tests/test_model_controls.mjs']) sourceHashes[path] = hash(await read(`../${path}`));
-const report = { schemaVersion: 1, passed: true, generatedAt: new Date().toISOString(), nativeSha256: model.source_sha256, sourceHashes, inputHashes: { 'build/exports/model-packed.json': hash(modelBytes) }, checks, scope: 'Pure control mapping, projected drag and occlusion policy tests. Does not certify browser pointer capture, physical fit, audio hardware, or real phone gestures.' };
-await writeFile(new URL('../build/test-results/model-controls-tests.json', import.meta.url), JSON.stringify(report, null, 2) + '\n');
 console.log(`PASS: ${checks.length} physical-control helper checks`);

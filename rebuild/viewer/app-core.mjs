@@ -29,7 +29,8 @@ import {plugTarget, stepPlug, plugMoving} from "./plug-motion.mjs";
 import {reelSystem} from "./tape.mjs";
 import {CONTROL_BINDINGS, controlVisualOffset} from "./model-controls.mjs";
 import {modelData, listData} from "./data.mjs";
-import {createLoader} from "./loading.mjs";
+import {createLoader, uncheckedFiles} from "./loading.mjs";
+import {frameSeconds, frameState, settling} from "./frame-timing.mjs";
 import {createOperatingState, advanceOperating, resetOperating, transportInterval, autoStopProgress} from "./operating-state.mjs";
 import {createAudioEngine} from "./audio.mjs";
 import {createTour} from "./app-tour.mjs";
@@ -326,13 +327,13 @@ function animate(now) {
     const record = $("portable-tape-player-state");
     if (record) record.textContent = JSON.stringify(window.portableTapePlayer.snapshot());
   }
-  const wallDt = Math.max(0, (now - lastTime) / 1e3 || 0);
+  const wallDt = frameSeconds(now, lastTime);
   lastTime = now;
   if (document.hidden) return;
   const moving = !state.paused && (Boolean(state.stopCycle) || state.tour >= 0 || (state.mode !== "stop" && state.explode === 0 && state.radial === 0));
-  const active = moving || cam.moving || now < settleUntil || plugMoving(state, plugMotion);
   // Keep one final render even if the previous frame ran past the deadline.
-  if (!dirty && !active && !settleUntil) return;
+  const { active, draw } = frameState({ now, settleUntil, dirty, moving, cameraMoving: cam.moving, plugsMoving: plugMoving(state, plugMotion) });
+  if (!draw) return;
   const start = performance.now();
   const transportStep = transportInterval(state, wallDt);
   if (state.explode === 0 && state.radial === 0 && state.tour < 0) {
@@ -343,9 +344,9 @@ function animate(now) {
   if (state.tour >= 0 && !state.paused) tour.seek(tour.position + wallDt);
   // Pose interpolation is exponential and the camera glide has a bounded duration.
   // Both take visible wall time, including a long gap on a slow renderer.
-  const finalPose = settleUntil > 0 && now >= settleUntil;
-  if (finalPose) settleUntil = 0;
-  updateParts(wallDt, state.tour >= 0 ? 0 : transportStep.seconds, transportStep.mode, reducedMotion.matches || (finalPose && !moving));
+  const { final, snapPose } = settling({ now, settleUntil, moving, reducedMotion: reducedMotion.matches });
+  if (final) settleUntil = 0;
+  updateParts(wallDt, state.tour >= 0 ? 0 : transportStep.seconds, transportStep.mode, snapPose);
   cam.step(wallDt);
   orbit.update();
   cam.updateClipRange();
@@ -557,7 +558,7 @@ export async function init() {
         return [id, { x, y, inFrustum: point.z >= -1 && point.z <= 1 && point.x >= -1 && point.x <= 1 && point.y >= -1 && point.y <= 1, axis: transport.controlScreenAxis(id) }];
       }));
       const lettering = packages.draws.filter((m) => m.userData.versions).map((m) => m.userData.part.data.id + " " + m.userData.versions.join("+") + (m.visible ? " shown" : " hidden")).sort();
-      return JSON.parse(JSON.stringify({ ready: !state.graphicsUnavailable, state: { ...values, selectedId: state.selected?.data.id || null }, lettering, loaded: [...packages.loaded], renderedFrames: frameNumber, packageErrors: metrics.packageErrors, diagnostics: sessionDiagnostics(), audio: { ...audio.status, source: state.audioSource, music: audio.music, level: audio.level() }, plugs: plugMotion, ...(appearance ? {appearanceInvariant: appearanceSnapshot()} : {}), controls, parts: parts.map((p) => ({ id: p.data.id, visible: p.group.visible, position: p.group.position.toArray(), quaternion: p.group.quaternion.toArray(), scale: p.group.scale.toArray(), phase: p.phase, deformation: p.group.children.filter((m) => m.userData.deformationWeights).map((m) => m.userData.deformationWeights) })) }));
+      return JSON.parse(JSON.stringify({ ready: !state.graphicsUnavailable, state: { ...values, selectedId: state.selected?.data.id || null }, lettering, loaded: [...packages.loaded], renderedFrames: frameNumber, packageErrors: metrics.packageErrors, diagnostics: { ...sessionDiagnostics(), integrityNotChecked: uncheckedFiles() }, audio: { ...audio.status, source: state.audioSource, music: audio.music, level: audio.level() }, plugs: plugMotion, ...(appearance ? {appearanceInvariant: appearanceSnapshot()} : {}), controls, parts: parts.map((p) => ({ id: p.data.id, visible: p.group.visible, position: p.group.position.toArray(), quaternion: p.group.quaternion.toArray(), scale: p.group.scale.toArray(), phase: p.phase, deformation: p.group.children.filter((m) => m.userData.deformationWeights).map((m) => m.userData.deformationWeights) })) }));
     } }), writable: false, configurable: false });
   } catch (err) {
     console.error(err);

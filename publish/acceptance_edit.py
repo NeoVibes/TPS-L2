@@ -1,12 +1,12 @@
 """Deliberate acceptance edits; refuse any kit without the disposable-copy marker.
 Run with Blender factory startup/auto-run disabled, --python this file -- STEP.
-Only this explicit editing command saves the copied model and/or registry.
+Only this explicit editing command saves the copied model and/or registry, and the parts ledger when a part is added or removed.
 """
 import bpy,sys,json,hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT/'rebuild'/'tools'))   # ROOT is the kit folder
-from authoring import assign_part,attach_geometry,mark_helper
+from authoring import assign_part,attach_geometry,mark_helper,edit_ledger,add_ledger_row
 from part_schema import collect_owners
 marker=ROOT/'DISPOSABLE-COPY.json'
 if not marker.is_file():raise RuntimeError('Refusing to edit the baseline. First run publish/acceptance-copy.mjs into a fresh external folder.')
@@ -21,6 +21,8 @@ bpy.ops.wm.open_mainfile(filepath=str(native),load_ui=False,use_scripts=False)
 bpy.context.preferences.filepaths.save_version=0
 ignored=record.get('new_object') if step=='C1-create' else record.get('duplicate_object') if step=='C2-roles' else None
 owners=collect_owners([o for o in bpy.data.objects if o.name!=ignored]);registry=ROOT/'rebuild/config/part-ids.json';changes=[]
+# The build refuses a model part without a ledger row, and a ledger row naming a part the model lacks, so adding or removing a part edits the ledger as a person would.
+LEDGER=ROOT/'edit/parts-ledger.csv'
 def require(previous):
  if previous not in record['applied']:raise RuntimeError('Run '+previous+' first in this scenario copy.')
 def cube(name,location,size):
@@ -39,6 +41,7 @@ elif step=='C1-missing':
  changes.append({'expected_build_failure':'Canonical part owner is missing part_id; object named in the error.'})
 elif step=='C1-create':
  require('C1-missing');obj=bpy.data.objects[record['new_object']];record['new_part_id']=assign_part(obj,registry);changes.append({'part_id':record['new_part_id'],'edit':'Assign complete defaults with helper.'})
+ record['new_piece']=add_ledger_row(record['new_part_id'],LEDGER,registry,'model only','Detail added by the acceptance edit scenario.');changes.append({'part_id':record['new_part_id'],'edit':'Give the new part its own ledger row.'})
 elif step=='C1-attach':
  require('C1-create');pid=record['new_part_id'];obj=cube('Acceptance attached detail',(.005,.09,0),.003);attach_geometry(obj,owners[pid]);changes.append({'part_id':pid,'edit':'Attach geometry without issuing an identity.'})
 elif step=='C1-rename':
@@ -55,6 +58,16 @@ elif step=='C1-remove':
    if 'already issued' not in str(error):raise
   else:raise RuntimeError('Removed ID was incorrectly reissued: '+reserved)
  bpy.data.objects.remove(probe);assert registry.read_bytes()==registry_before
+ # The new detail leaves the ledger (its piece number is not reused); the real left grip becomes a piece still to make, named by Sony's entry.
+ def remove(rows,c):
+  out=[]
+  for r in rows:
+   if r[c['part_ids']]==pid:continue
+   if r[c['part_ids']]=='CTL-05':r[c['part_ids']]='';r[c['name']]='LEFT volume grip';r[c['sony_entry']]='SVC-0035';r[c['basis']]=r[c['basis']] or 'Sony list'
+   out.append(r)
+  return out
+ edit_ledger(LEDGER,remove)
+ if json.loads(registry.read_text()).get('last_piece')!=record['new_piece']:raise RuntimeError('The removed piece number '+record['new_piece']+' is no longer the last issued, so it could be issued again.')
  changes.append({'part_ids':[pid,'CTL-05'],'edit':'Remove the new detail and the existing volume grip. Keep registry entries and controller helpers; prove removed IDs cannot be reissued and the missing grip binding becomes inactive.'})
 elif step=='C2-duplicate':
  obj=owners['BAS-013'].copy();obj.data=obj.data.copy();bpy.context.scene.collection.objects.link(obj);obj.name='Acceptance duplicate active owner';record['duplicate_object']=obj.name;changes.append({'expected_build_failure':'Duplicate active part_id BAS-013 with both object names.'})

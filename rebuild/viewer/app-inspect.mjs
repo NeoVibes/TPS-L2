@@ -5,7 +5,7 @@
 import config from "../config/model.json" with { type: "json" };
 import {partExplanations, displayName, finderResults, resolvePartDetails, formatDimensions, detailPrecision, dimensionCaveat, formatPartDetails, copyTarget, serviceSearchEntries, serviceEntriesForPart, serviceFields} from "./part-information.mjs";
 import {fitBoxDistance} from "./fit-camera.mjs";
-import {parseServiceCatalog} from "./service-catalog.mjs";
+import {parseServiceCatalog, unlinkedStatus} from "./service-catalog.mjs";
 import serviceCatalogCsv from "../../edit/service-manual-parts.csv";
 import * as T from "three";
 
@@ -20,6 +20,8 @@ export function expandVisiblePartBounds(box, part) {
   }
   return box;
 }
+/** What the finder says of a Sony entry no model part represents, when it is not a piece of this player. */
+const NOT_LINKED = { "not in this unit": "Not in this unit: Sony lists it for the earlier model or for servicing", "not part of the player": "Not part of the player" };
 /** One line naming a service-manual entry: its Ref. No., Part No. and description. */
 export function serviceLabel(entry) {
   return serviceFields(entry).map(([label, value]) => label + ": " + value).join(" · ");
@@ -62,9 +64,12 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       history.replaceState(null, "", location.pathname + location.search + (params.size ? "#" + params : ""));
     }
   }
+  // A named group of parts, or null. Only the model's own groups count: the name may be any text from a link,
+  // and "constructor" or "__proto__" must not find something every object has.
+  const contextFor = (key) => typeof key === "string" && Object.hasOwn(stage.model?.inspectionContexts || {}, key) ? stage.model.inspectionContexts[key] : null;
   async function focusContext(key, partId = null) {
     if (state.graphicsUnavailable) return;
-    const { model, scene } = stage, context = model.inspectionContexts[key];
+    const { scene } = stage, context = contextFor(key);
     if (!context) return;
     reset();
     views.setUIMode(key === "ejectMechanism" ? "operate" : "inspect");
@@ -94,7 +99,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     views.sync();
   }
   function fitInspectionContext(key, angle = "three-quarter") {
-    const { model, scene, camera } = stage, context = model.inspectionContexts[key];
+    const { scene, camera } = stage, context = contextFor(key);
     if (!context) return;
     scene.updateMatrixWorld(true);
     const box = new T.Box3();
@@ -199,7 +204,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
   function applyPartLink() {
     const params = new URLSearchParams(location.hash.slice(1));
     const context = params.get("context");
-    if (!informationOnly && context && stage.model?.inspectionContexts?.[context]) {
+    if (!informationOnly && contextFor(context)) {
       focusContext(context, params.get("part"));
       return;
     }
@@ -296,7 +301,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       const active = entry.partIds.filter(id => stage.model?.parts.some(p => p.id === id));
       const b = document.createElement(informationOnly ? "p" : "button");
       b.className = "part-result";
-      b.textContent = serviceLabel(entry) + " · " + (active.length ? "Model IDs: " + active.join(", ") : "No verified model mapping");
+      b.textContent = serviceLabel(entry) + " · " + (active.length ? "Model IDs: " + active.join(", ") : NOT_LINKED[unlinkedStatus(entry)] || "Not modelled yet");
       if (!informationOnly) { b.type = "button"; b.disabled = !active.length; b.onclick = () => { focusServiceEntry(entry); $("catalog").open = false; }; }
       return b;
     }, "service entries");

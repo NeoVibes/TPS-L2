@@ -8,7 +8,7 @@ import {describeChanges} from '../tools/compare.mjs';
 
 const copy = v => JSON.parse(JSON.stringify(v));
 const row = (part_id, variant = '') => ({status: 'modelled', row_id: variant ? part_id + '/' + variant : part_id, part_id, variant});
-const rows = [row('SHAFT'), row('WHEEL'), row('TAPE', 'original'), row('TAPE', 'detailed'), {status: 'not modelled', row_id: 'manual/SVC-1', part_id: '', variant: ''}];
+const rows = [row('SHAFT'), row('WHEEL'), row('TAPE', 'original'), row('TAPE', 'detailed'), {status: 'to make', row_id: 'P-0001', part_id: '', variant: ''}, {status: 'not in this unit', row_id: 'manual/SVC-1', part_id: '', variant: ''}];
 const print = n => ({shape: 's' + n, poses: 'p' + n, spin: 'r' + n, other: 'o' + n});
 const fingerprints = {parts: {SHAFT: print(1), WHEEL: print(2), TAPE: print(3), 'cassette alternative TAPE': print(4)}};
 const measured = {targets: {}, parts: {SHAFT: {size_mm: [2, 23, 2], longest_length_mm: 23.1}, WHEEL: {size_mm: [24, 5, 24], longest_length_mm: 24.2}, TAPE: {size_mm: [60, 4, 100], longest_length_mm: 117}},
@@ -29,9 +29,9 @@ const made = (id, part, feature, level, target, issues, variant) => { const a = 
 const levelsOf = (file, prints = fingerprints, files = targetFile, list = checks) => assess({rows, file, targetFile: files, checks: list, fingerprints: prints});
 const feature = (result, rowId, name) => result.get(rowId).features.find(f => f.name === name);
 
-// Nothing assessed: every modelled row is level 1 on the placeholder, an unmodelled entry is level 0.
+// Nothing assessed: every modelled row is level 1 on the placeholder, a piece still to make is level 0, and an entry not in this unit has no level.
 let result = levelsOf({checklists: {}, assessments: []});
-assert.equal(result.get('SHAFT').level, 1); assert.equal(result.get('SHAFT').features[0].name, PLACEHOLDER); assert.equal(result.get('manual/SVC-1').level, 0);
+assert.equal(result.get('SHAFT').level, 1); assert.equal(result.get('SHAFT').features[0].name, PLACEHOLDER); assert.equal(result.get('P-0001').level, 0); assert.equal(result.get('manual/SVC-1').level, null, 'an entry for the earlier model is no piece of this player, so it has no level');
 
 // A measurement without a reviewed checklist is recorded but does not raise the part: the placeholder is still unassessed.
 const diameter = made('A-1', 'SHAFT', 'diameter', 4, 'shaft.diameter', [11]);

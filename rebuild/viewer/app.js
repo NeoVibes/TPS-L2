@@ -184,6 +184,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (state.graphicsUnavailable) return;
   if (/^(INPUT|TEXTAREA|BUTTON|SUMMARY|A)$/.test(e.target.tagName)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;   // Cmd+0, Ctrl+0 and the like belong to the browser
   if (e.code === "Space") {
     e.preventDefault();
     transport.operation({ type: "pause" });
@@ -299,7 +300,8 @@ $("canvas").addEventListener("webglcontextlost", (e) => {
   markGraphicsUnavailable("The graphics context was lost.");
 });
 $("canvas").addEventListener("keydown", (e) => {
-  if (!state.graphicsUnavailable && cam.handleKey(e.key)) e.preventDefault();
+  // With Cmd, Ctrl or Alt held, minus, plus and the arrows are the browser's own zoom and history keys.
+  if (!state.graphicsUnavailable && !e.metaKey && !e.ctrlKey && !e.altKey && cam.handleKey(e.key)) e.preventDefault();
 });
 $("tourSeek").max = TOUR_SECONDS;
 $("tourDuration").textContent = TOUR_SECONDS + "-second tour ";

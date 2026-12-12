@@ -42,6 +42,7 @@ try {
     ['edit/service-manual-parts.csv', s => s.replace('Reel Panel Assy', 'Reel panel assembly')],
     ['edit/targets.json', s => s.replace('"basis": "ECMA-34 Fig. 4"', '"basis": "ECMA-34, Fig. 4"')],
     ['edit/assessments.json', s => s.replace('"corroborations": []', '"corroborations": [ ]')],
+    ['edit/parts-ledger.csv', s => s.replace('P-0001,AA-001,', 'P-0001,AA-001 ,')],
     ['rebuild/config/release.json', s => s.replace('This model is an estimate.', 'This model is an estimate, for now.').replace('"label": "Later"', '"label": "Latest"')],
     ['rebuild/viewer/page.css', s => s + '\n/* edited */\n']]) {
     await edit(file, change);
@@ -57,7 +58,7 @@ try {
   assert((await readFile(at('view/index.html'), 'utf8')).includes('"label":"Latest"') && (await readFile(at('view/TARGETS.md'), 'utf8')).includes('| Latest |'), 'a renamed exterior version reaches the page and the target reference');
   assert((await readFile(at('view/TARGETS.md'), 'utf8')).includes('ECMA-34, Fig. 4'), 'the edited target is in the reference');
   assert.deepEqual(await geometry(), geometryBefore, 'the geometry files were not touched');
-  done.push('five kinds of page input are noticed and rebuilt without Blender; geometry untouched');
+  done.push('six kinds of page input are noticed and rebuilt without Blender; geometry untouched');
 
   // 2. A model input: noticed, and build:viewer refuses rather than pair old geometry with new tools.
   const before = await viewHashes();

@@ -21,7 +21,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const KEYS = {Escape: [27, 'Escape'], Space: [32, 'Space', ' '], Tab: [9, 'Tab'], Enter: [13, 'Enter', '\r'], Backspace: [8, 'Backspace'],
   Home: [36, 'Home'], End: [35, 'End'], PageUp: [33, 'PageUp'], PageDown: [34, 'PageDown'],
   ArrowLeft: [37, 'ArrowLeft'], ArrowUp: [38, 'ArrowUp'], ArrowRight: [39, 'ArrowRight'], ArrowDown: [40, 'ArrowDown'],
-  Minus: [189, 'Minus', '-'], Equal: [187, 'Equal', '=']};
+  Minus: [189, 'Minus', '-'], Equal: [187, 'Equal', '='], 0: [48, 'Digit0', '0']};
 const SHIFTED = {Equal: '+', Minus: '_'};
 
 export async function openBrowser({width = 1400, height = 900} = {}) {
@@ -107,10 +107,12 @@ export async function openBrowser({width = 1400, height = 900} = {}) {
       for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await s('Input.dispatchMouseEvent', {type, x: box.x, y: box.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1});
     }
     async function key(combo) {
-      const parts = combo.split('+'), name = parts.pop(), shift = parts.includes('Shift');
+      // "Control+0", "Meta+Minus" (Meta is Command on a Mac), "Shift+Equal". A key pressed with Control, Meta or Alt types nothing.
+      const parts = combo.split('+'), name = parts.pop(), shift = parts.includes('Shift'), command = ['Alt', 'Control', 'Meta'].some(m => parts.includes(m));
       const [code, codeName, plain] = KEYS[name] || [name.toUpperCase().charCodeAt(0), 'Key' + name.toUpperCase(), name];
-      const text = shift ? SHIFTED[name] ?? plain?.toUpperCase() : plain, modifiers = shift ? 8 : 0;
-      const k = {key: text ?? codeName, code: codeName, windowsVirtualKeyCode: code, modifiers};
+      const typed = shift ? SHIFTED[name] ?? plain?.toUpperCase() : plain, text = command ? null : typed;
+      const modifiers = (parts.includes('Alt') ? 1 : 0) | (parts.includes('Control') ? 2 : 0) | (parts.includes('Meta') ? 4 : 0) | (shift ? 8 : 0);
+      const k = {key: typed ?? codeName, code: codeName, windowsVirtualKeyCode: code, modifiers};
       if (shift) await s('Input.dispatchKeyEvent', {type: 'rawKeyDown', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16, modifiers});
       await s('Input.dispatchKeyEvent', {type: text ? 'keyDown' : 'rawKeyDown', ...k, ...(text ? {text, unmodifiedText: plain} : {})});
       await s('Input.dispatchKeyEvent', {type: 'keyUp', ...k});

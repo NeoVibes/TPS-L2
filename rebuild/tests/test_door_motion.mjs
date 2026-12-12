@@ -1,7 +1,6 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { Vector3, Quaternion, Matrix4 } from 'three';
 import { DOOR_PART_IDS, createDoorMotion, applyHingePose } from '../viewer/door-motion.mjs';
 
@@ -71,8 +70,4 @@ assert.ok(maximumReferenceErrorMm<toleranceMm);
 // forcing that geometry onto a hinge-only motion path.
 const axial=structuredClone(movingDoorParts[0]);axial.poses.open[0][1]+=.1;
 assert.throws(()=>createDoorMotion(axial),/axial motion/);
-const sourceHashes={};
-for(const path of ['viewer/door-motion.mjs','tests/test_door_motion.mjs','build/exports/model.json','build/exports/native-checks.json']) sourceHashes[path]=createHash('sha256').update(await readFile(path)).digest('hex');
-const report={passed:true,nativeSha256:model.source_sha256,sourceHashes,numericalToleranceMm:toleranceMm,parts:result,maximumAxisDriftMm,maximumEndpointErrorMm,maximumReferenceErrorMm,oldMaximumAxisDriftMm,scope:'Viewer fixed-axis interpolation and existing export/native-parameter correspondence. No new native collision sweep, factory geometry, shaft fit, retention, or manufacturing accuracy certification.'};
-await writeFile('build/test-results/door-motion-tests.json',JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify({...report,parts:result.map(({samples,...p})=>p)},null,2));
+console.log(`Door motion: ${result.length} parts on fixed axes; largest axis drift ${maximumAxisDriftMm} mm, endpoint error ${maximumEndpointErrorMm} mm, reference error ${maximumReferenceErrorMm} mm.`);

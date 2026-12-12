@@ -225,20 +225,17 @@ assert.ok(files.every(file => Object.hasOwn(build.outputs,file)), `view/ holds f
 const html = pageHtml();
 assert.equal(hash(html),build.outputs['index.html']);
 assert.ok(!/__MODEL_META__|__MODEL_DATA__|__EVIDENCE__|__EMBEDDED_PACKAGES__|__APP_JS__/.test(html), 'Every template placeholder must be replaced before publication');
-assert.ok(!/references\/.*\.(?:jpe?g|png|mp4|pdf)/i.test(html), 'Original reference media must not be embedded in the public viewer');
-const report = {
-  passed:true,nativeSha256:model.source_sha256,htmlSha256:build.outputs['index.html'],components:model.parts.length,coordinatesCompared:coordinates,indicesCompared:indices,
-  packages:Object.keys(packageManifest.packages),numericalToleranceMm:tolerance,maxCoordinateErrorMm:maxCoordinateError,
-  maxAuthoritativeBoundsErrorMm:maxBoundsError,maxNativeMatrixError,tourDurationSeconds:TOUR_SECONDS,
-  lowFrameRateTimeline:true,deterministicTourTransport:true,hostedEmbeddedParity:true,loaderRetry:true,componentInformationCoverage:true,publicationAllowlist:true,
-  cassetteAlternative:{owners:alt.parts.length,vertices:altVertices,triangles:altTriangles,completeCassetteEnvelopeContained:true,individualPartEnvelopePreserved:false,physicalFit:'Not certified'},
-  physicalAccuracy:'Not established by these numerical tests.',
-  browserAndPhoneCoverage:'Node tests only; actual browser and phone checks are separate release gates.',
-};
-report.sourceHashes = { ...build.sources };
+// Media the page links or embeds is its own: a file the build wrote (also at the site's public address), or a drawn
+// SVG icon. Text that merely names a file is a separate matter, checked next.
+const site = (await json('config/release.json')).publicUrl || '';
+const linkedMedia = [...html.matchAll(/\b(?:src|href|content)=["']([^"']+)["']|url\(\s*["']?([^"')]+)/gi)].map(m => m[1] || m[2])
+  .filter(u => /^data:(?!image\/svg\+xml)[a-z]+\//i.test(u) || /\.(?:jpe?g|png|gif|webp|heic|tiff?|mp4|mov|pdf)(?:[?#]|$)/i.test(u));
+const foreign = linkedMedia.filter(u => !/^data:/i.test(u) ? !Object.hasOwn(build.outputs, site && u.startsWith(site) ? u.slice(site.length) : u) : true);
+assert.deepEqual(foreign, [], 'The page links or embeds media that is not its own: ' + foreign.join(', '));
+// No photograph is named: no path into a reference archive, no photograph or video file name in the page's text.
+assert.ok(!/\breferences\//.test(html), 'The page names a path into a reference archive');
+const named = [...html.matchAll(/[\w.-]+\.(?:jpe?g|heic|mov|mp4)\b/gi)].map(m => m[0]);
+assert.deepEqual(named, [], 'The page names photograph or video files: ' + named.join(', '));
+// Input integrity, not behaviour: the numbers above were checked against the build's inputs as they stood, so those inputs must not have changed meanwhile.
 for (const path of requiredBuildInputs) assert.equal(hash(await readFile(path)),build.sources[path], `${path} changed while tests were running; rerun on a stable build`);
-report.sourceHashes['tests/test_workbench.mjs'] = hash(await readFile('tests/test_workbench.mjs'));
-report.inputHashes = {};
-for (const path of ['build/viewer-data/model.json','build/viewer-data/packages.json','config/release.json','build/exports/model.json','build/exports/native-checks.json']) report.inputHashes[path] = hash(await readFile(path));
-await writeFile('build/test-results/workbench-tests.json',JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify(report,null,2));
+console.log(`Workbench: ${model.parts.length} parts, ${coordinates} coordinates and ${indices} indices match the native export within ${tolerance} mm; the page links only its own media and names no photograph.`);

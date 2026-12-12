@@ -1,5 +1,6 @@
-// The master parts list in Inspect: every modelled part and every service-manual part not modelled
-// yet, with its confirmation level. Filter it, pick a row, download it, and start a submission.
+// The master parts list in Inspect: every modelled part, every piece still to make, and the Sony entries
+// that are not in this unit or not part of the player, with each part's confirmation level. Filter it,
+// pick a row, download it, and start a submission.
 // The rows come from view/master-parts.csv, which the build also embeds in the page. Nothing here
 // needs the 3D view, so the list still works when graphics are unavailable.
 import {displayName} from "./part-information.mjs";
@@ -9,6 +10,13 @@ const CASSETTE = { original: "original cassette", detailed: "detailed cassette" 
 /** What a row's variant means, in words: which cassette, or which exterior versions show this state of the part. */
 export const variantLabel = (variant) => CASSETTE[variant] || (variant ? variant.split("+").join(" and ") + " exterior" : "");
 const showsExterior = (row, version) => !row.variant || row.variant in CASSETTE || row.variant.split("+").includes(version);
+/** What a row is, in words, for the rows that are not modelled parts. */
+const STATUS_WORDS = { "to make": "To make", "not in this unit": "Not in this unit", "not part of the player": "Not part of the player" };
+const STATUS_MEANS = {
+  "to make": "A piece of the player that the model does not have yet.",
+  "not in this unit": "Sony lists this for the earlier model, or for a repair or service replacement. The player modelled here does not have it.",
+  "not part of the player": "Packing, a paper or an optional item: Sony lists it, but it is not part of the player.",
+};
 
 /** The CSV text as one object per row. */
 export function parseMasterList(csv) {
@@ -22,15 +30,43 @@ export function filterRows(rows, { text = "", status = "", level = "" } = {}) {
   return rows.filter((row) => {
     if (status && row.status !== status) return false;
     if (level !== "" && row.confirmation_level !== String(level)) return false;
-    const hay = [row.row_id, row.name, row.manual_part_no, row.manual_ref_no, row.manual_catalog_id, row.group, row.category].join(" ").toLowerCase();
+    const hay = [row.row_id, row.piece, row.name, row.manual_part_no, row.manual_ref_no, row.manual_catalog_id, row.group, row.category].join(" ").toLowerCase();
     return words.every((word) => hay.includes(word));
   });
 }
 
 export function rowLabel(row) {
-  const what = row.part_id || row.manual_part_no || row.manual_ref_no || row.manual_catalog_id;
-  return (row.status === "modelled" ? "" : "Not modelled · ") + what + " · " + displayName({id: row.part_id, name: row.name}) + (row.variant ? " · " + variantLabel(row.variant) : "") + " · level " + row.confirmation_level;
+  // A row without a model part is named by Sony's reference and part number: several earlier-model capacitors share one number.
+  const what = row.part_id || [row.manual_ref_no, row.manual_part_no].filter(Boolean).join(" · ") || row.manual_catalog_id || row.row_id;
+  return (STATUS_WORDS[row.status] ? STATUS_WORDS[row.status] + " · " : "") + what + " · " + displayName({id: row.part_id, name: row.name}) + (row.variant ? " · " + variantLabel(row.variant) : "") +
+    (row.confirmation_level === "" ? "" : " · level " + row.confirmation_level);
 }
+
+/**
+ * What a row's details say: a heading, one sentence on what the row is, and the fields that have a value.
+ * levels are the descriptions of the confirmation levels. Only parts of this unit have a level.
+ */
+export function rowDetails(row, levels) {
+  const label = variantLabel(row.variant), status = STATUS_WORDS[row.status];
+  const heading = row.confirmation_level === "" ? status || row.status
+    : (label ? label[0].toUpperCase() + label.slice(1) + " · " : "") + (status ? status + " · " : "") + "Confirmation level " + row.confirmation_level;
+  const described = row.confirmation_level === "" ? "" : levels[Number(row.confirmation_level)], meaning = STATUS_MEANS[row.status] || (described ? described + "." : "");
+  const fields = [["Features confirmed", row.features_confirmed], ["Features", row.feature_levels], ["Why not higher", row.level_notes], ["Targets", row.targets],
+    ["Where Sony draws it", row.sony_view], ["Sits on", row.sits_on], ["Known from", row.basis], ["Note", row.note],
+    ...(row.status === "modelled" ? [] : [["Part No.", row.manual_part_no], ["Ref. No.", row.manual_ref_no], ["Sony entry", row.manual_catalog_id]])];
+  return { heading, meaning, fields: fields.filter(([, value]) => value) };
+}
+
+/** The line above the list: pieces modelled and still to make, and what the rest of Sony's entries are. */
+export function summaryLine(rows) {
+  const count = (status) => rows.filter((row) => row.status === status).length;
+  const pieces = new Set(rows.filter((row) => row.status === "modelled").map((row) => row.piece || row.part_id)).size;
+  return pieces + " pieces modelled and " + count("to make") + " still to make. Of Sony's entries, " + count("not in this unit") + " are for the earlier model or for servicing, and " +
+    count("not part of the player") + " are packing and optional items. Sizes in the list are the model's own, not measurements.";
+}
+
+/** True for an https address. The repository setting becomes a link only then, whatever a copy of the kit was given. */
+export const isWebAddress = (address) => /^https:\/\/[^/]/i.test(address || "");
 
 /**
  * What a contributor is asked for. kind is "confirmation" or "part". With a repository address the result
@@ -38,7 +74,7 @@ export function rowLabel(row) {
  * the text is offered for copying.
  */
 export function submission(kind, row, repository) {
-  const part = row ? row.part_id || row.manual_part_no || row.manual_ref_no : "";
+  const part = row ? row.part_id || row.manual_part_no || row.manual_ref_no || row.piece || "" : "";
   const privacy = "Before posting: hide serial numbers, leave out your name and address, and remove location data from photographs. An issue is public.";
   const lines = kind === "confirmation" ? [
     "Confirmation",
@@ -61,7 +97,7 @@ export function submission(kind, row, repository) {
     "Exterior version of your player (Later, Intermediate or Early; go by the lettering): ",
     "", privacy,
   ];
-  const address = repository ? repository.replace(/\/+$/, "") + "/issues/new?template=" + (kind === "confirmation" ? "confirmation.yml" : "part.yml") + (part ? "&part=" + encodeURIComponent(part) : "") : null;
+  const address = isWebAddress(repository) ? repository.replace(/\/+$/, "") + "/issues/new?template=" + (kind === "confirmation" ? "confirmation.yml" : "part.yml") + (part ? "&part=" + encodeURIComponent(part) : "") : null;
   return { url: address, text: lines.join("\n") };
 }
 
@@ -82,19 +118,13 @@ export function createMasterList({ $, data, exterior, pickPart }) {
     box.querySelector("textarea").select();
   }
 
-  /** One row's level, features and targets, as a block of the inspector or of the list. */
+  /** One row's details, as a block of the inspector or of the list. */
   function describe(row) {
-    const block = element("section"), fields = element("dl"), level = Number(row.confirmation_level);
-    const label = variantLabel(row.variant);
-    block.append(element("h3", (label ? label[0].toUpperCase() + label.slice(1) + " · " : "") + "Confirmation level " + level));
-    block.append(element("p", data.levels[level] + "."));
-    const add = (label, value) => { if (value) fields.append(element("dt", label), element("dd", value)); };
-    add("Features confirmed", row.features_confirmed);
-    add("Features", row.feature_levels);
-    add("Why not higher", row.level_notes);
-    add("Targets", row.targets);
-    if (row.status !== "modelled") { add("Part No.", row.manual_part_no); add("Ref. No.", row.manual_ref_no); }
-    block.append(fields);
+    const {heading, meaning, fields} = rowDetails(row, data.levels), block = element("section"), list = element("dl");
+    block.append(element("h3", heading));
+    if (meaning) block.append(element("p", meaning));
+    for (const [label, value] of fields) list.append(element("dt", label), element("dd", value));
+    block.append(list);
     return block;
   }
 
@@ -147,8 +177,7 @@ export function createMasterList({ $, data, exterior, pickPart }) {
     setTimeout(() => URL.revokeObjectURL(link.href), 1e4);
   }
 
-  const modelled = rows.filter((row) => row.status === "modelled").length;
-  $("masterSummary").textContent = modelled + " modelled rows and " + (rows.length - modelled) + " service-manual parts not modelled yet. Sizes in the list are the model's own, not measurements.";
+  $("masterSummary").textContent = summaryLine(rows);
   // The exterior-version choice: one option per version, labelled with its lettering and approximate serial range.
   $("exteriorVersion").replaceChildren(...(data.exteriors || []).map((e) => { const option = element("option", e.label + " · " + e.lettering + " · " + e.serials); option.value = e.id; return option; }));
   $("exteriorNote").textContent = data.exteriorNote || "";
@@ -160,7 +189,7 @@ export function createMasterList({ $, data, exterior, pickPart }) {
     refresh(); $("masterSearch").focus();
   };
   for (const id of ["partContributionNote", "masterContributionNote"])
-    $(id).textContent = data.repository ? "Opens GitHub · GitHub account required · Public submission" : "Copy the submission text below to share with the maintainer.";
+    $(id).textContent = isWebAddress(data.repository) ? "Opens GitHub · GitHub account required · Public submission" : "Copy the submission text below to share with the maintainer.";
   $("masterDownload").onclick = download;
   $("masterNew").onclick = () => offer("part", null, "masterSubmission");
   refresh();

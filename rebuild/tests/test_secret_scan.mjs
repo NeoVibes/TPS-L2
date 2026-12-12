@@ -32,6 +32,18 @@ const caught = {
 for (const [rule, samples] of Object.entries(caught))
   for (const sample of [samples].flat()) assert.ok(rules('x\n' + sample + '\nx').includes(rule), rule + ' was not found in a sample');
 
+// An address is an address whatever its ending.
+// Capitals do not make an address private-data-free.
+for (const address of [j('jane.doe', '@', 'MailBox', '.com'), j('jane.doe', '@', 'mailbox', '.BLOG'), j('Jane.Doe', '@', 'GMAIL', '.COM')])
+  assert.ok(rules('write to ' + address + ' today').includes('email'), 'an address with capitals in its domain was not found: ' + address);
+for (const ending of ['blog', 'social', 'photography', 'co.uk'])
+  assert.ok(rules('write to ' + j('jane.doe', '@', 'mailbox', '.', ending) + ' today').includes('email'), 'an address ending in .' + ending + ' was not found');
+// In Python the same shape multiplies matrices; there it is let through unless the ending is a common one.
+const product = j('C', '@', 'world0', '.translation');
+assert.deepEqual(scanText('tools/export.py', 'p = ' + product).map(f => f.rule), [], 'matrix multiplication in Python was reported as an address');
+assert.ok(scanText('notes.md', 'p = ' + product).some(f => f.rule === 'email'), 'outside Python the same text is taken for an address');
+assert.ok(scanText('tools/export.py', '# ' + caught.email).some(f => f.rule === 'email'), 'an address in a Python file was not found');
+
 // Ordinary text in the kit: placeholders, no-reply and example addresses, code, numbers and versions.
 const clean = [
   'password: "${DB_PASSWORD}"', 'API_KEY=<your key>', 'token = process.env.TOKEN', 'TOKEN: ${{ secrets.GITHUB_TOKEN }}',
@@ -59,6 +71,28 @@ const zip = (name, data) => {
   return Buffer.concat([local, file, packed, central, file, end]);
 };
 assert.ok(scanBuffer('kit.zip', zip('kit/notes.txt', Buffer.from(caught['github-token']))).some(f => f.name === 'kit.zip!kit/notes.txt' && f.rule === 'github-token'), 'a ZIP entry was not opened');
+
+// A picture that still carries what the camera wrote into it (model, time, place) is reported; a bare picture is not.
+const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type, 'latin1'), data]), out = Buffer.alloc(body.length + 8); out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4); return out; };
+const png = (...chunks) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0])), ...chunks, chunk('IEND', Buffer.alloc(0))]);
+const cameraBlock = Buffer.concat([Buffer.from(j('Ex', 'if'), 'latin1'), Buffer.from([0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 0])]);
+const jpeg = block => Buffer.concat([Buffer.from([0xff, 0xd8]), ...(block ? [Buffer.from([0xff, 0xe1, 0, block.length + 2]), block] : []), Buffer.from([0xff, 0xd9])]);
+const carries = (name, bytes) => scanBuffer(name, bytes).some(f => f.rule === 'picture-data');
+assert.ok(carries('photo.jpg', jpeg(cameraBlock)), 'a JPEG with a camera-data block was not reported');
+assert.ok(carries('photo.png', png(chunk(j('eX', 'If'), cameraBlock.subarray(6)))), 'a PNG with a camera-data chunk was not reported');
+assert.ok(carries('photo.png', png(chunk('iTXt', Buffer.from(j('XML:com.adobe', '.xmp'), 'latin1')))), 'a PNG with an editing-program data block was not reported');
+assert.ok(!carries('plain.jpg', jpeg(null)) && !carries('plain.png', png()), 'a picture with no camera data was reported');
+assert.ok(!carries('notes.txt', cameraBlock), 'only pictures are checked for camera data');
+// A TIFF keeps the camera's make, model and serial number as tags in its own directory, not in an EXIF block.
+const tiff = tags => {   // little-endian, one directory of ASCII tags at offset 8, values after it
+  const head = Buffer.from([0x49, 0x49, 0x2a, 0, 8, 0, 0, 0]), count = Buffer.alloc(2), entries = [], values = [];
+  count.writeUInt16LE(tags.length); let at = 8 + 2 + tags.length * 12 + 4;
+  for (const [tag, text] of tags) { const e = Buffer.alloc(12), v = Buffer.from(text + '\0', 'latin1'); e.writeUInt16LE(tag, 0); e.writeUInt16LE(2, 2); e.writeUInt32LE(v.length, 4); e.writeUInt32LE(at, 8); entries.push(e); values.push(v); at += v.length; }
+  return Buffer.concat([head, count, ...entries, Buffer.alloc(4), ...values]);
+};
+assert.ok(carries('scan.tif', tiff([[0x010f, j('Exam', 'pleCam')], [0x0110, j('Model ', 'X1')], [0xa431, j('SN', '0042')]])), 'a TIFF carrying the camera\'s make, model and serial number was not reported');
+assert.ok(carries('scan.tiff', tiff([[0x013b, j('A. ', 'Person')]])), 'a TIFF carrying an author was not reported');
+assert.ok(!carries('plain.tif', tiff([[0x0131, 'drawing program']])), 'a TIFF with no camera, place or author data was reported');
 
 // A folder scan includes hidden folders, so a Claude Code settings file left in a repository is caught.
 const root = await mkdtemp(path.join(os.tmpdir(), 'ptp-secret-scan-'));

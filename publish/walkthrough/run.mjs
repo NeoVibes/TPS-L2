@@ -23,10 +23,11 @@ mkdirSync(out, {recursive: true});
 // A small read-only server on this computer only, so the page can be tried the way a web host serves it.
 const root = realpathSync(view), prefix = '/demo/player/';
 const server = http.createServer((req, res) => {
-  const name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-  const file = path.resolve(root, name.startsWith(prefix) ? name.slice(prefix.length) || 'index.html' : '\0');
-  try { if (!file.startsWith(root + path.sep) || !statSync(file).isFile()) throw 0; res.writeHead(200, {'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript'}); createReadStream(file).pipe(res); }
-  catch { res.writeHead(404).end(); }
+  try {
+    const name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);   // throws on a broken %: answered 404 like any other bad address
+    const file = path.resolve(root, name.startsWith(prefix) ? name.slice(prefix.length) || 'index.html' : '\0');
+    if (!file.startsWith(root + path.sep) || !statSync(file).isFile()) throw 0; res.writeHead(200, {'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript'}); createReadStream(file).pipe(res);
+  } catch { res.writeHead(404).end(); }
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const urls = {file: pathToFileURL(path.join(view, 'index.html')).href, hosted: 'http://127.0.0.1:' + server.address().port + prefix};
@@ -129,6 +130,8 @@ const CHECKS = {
     const origin = protocol === 'file' ? 'file:' : new URL(url).origin, outside = page.log.requests.filter(u => !/^(blob|data):/.test(u) && !u.startsWith(origin));
     expect(!outside.length, 'the page reached outside its own folder: ' + outside[0]);
     expect(!s.diagnostics.violations.length && !s.diagnostics.errors.length, 'the page broke its own content rules: ' + JSON.stringify([...s.diagnostics.violations, ...s.diagnostics.errors][0]));
+    expect(Array.isArray(s.diagnostics.integrityNotChecked), 'the page does not say whether it checked its geometry files');
+    expect(!s.diagnostics.integrityNotChecked.length, 'a geometry file was loaded without its integrity check: ' + s.diagnostics.integrityNotChecked.join(', '));
     await page.press('#closeDrawer');
     if (protocol === 'file') await page.screenshot(path.join(out, 'desktop.png'));
     await page.done();
@@ -163,6 +166,63 @@ const CHECKS = {
     }
     await page.viewport(800, 800); await frames(page);   // in a narrow window the views are a menu
     await page.select('#viewMenu', 'exploded'); await until(page, s => s.state.view === 'exploded', 'the view menu does not change the view');
+    await page.done();
+  },
+  async links(url, protocol) {
+    // Addresses a visitor might be sent. None may break the page: the first is opened afresh, the rest are typed into the open page.
+    const odd = ['context=constructor', 'context=__proto__', 'context=toString&part=NONE-000', 'context=hasOwnProperty', 'part=toString', 'part=__proto__', 'exterior=constructor', 'context=%&part=%E0%A4%A', 'context=cassette&part=constructor'];
+    const page = await open(url + '#' + odd[0]);
+    for (const [i, hash] of odd.entries()) {
+      if (i) { await page.call(h => { location.hash = h; return true; }, hash); await frames(page); }
+      const s = await look(page), last = hash === odd.at(-1);
+      expect(!page.log.errors.length, 'the link #' + hash + ' makes the page throw: ' + page.log.errors[0]?.split('\n')[0]);
+      expect(!s.diagnostics.errors.length, 'the link #' + hash + ' leaves an error: ' + JSON.stringify(s.diagnostics.errors[0]));
+      if (!last) expect(s.state.uiMode === 'operate' && !s.state.paused && !s.state.contextKey, 'the link #' + hash + ' names nothing in the model, yet it changes the page (mode ' + s.state.uiMode + (s.state.paused ? ', paused' : '') + ')');
+    }
+    await until(page, s => s.state.contextKey === 'cassette', 'a real link (#context=cassette) no longer opens its group of parts');
+    await page.press('#clearContext');
+    await page.press('button[data-drawer=parts]');   // closes Parts, so a click works the player again
+    await page.press('button[data-mode=play]'); await until(page, s => s.state.mode === 'play', 'after odd links, play does not start');
+    await page.done();
+    if (protocol === 'hosted') {   // the little server here must answer a malformed address, not stop
+      const answer = await fetch(new URL('%E0%A4%A', url)).then(r => r.status, error => String(error.cause?.code || error));
+      expect(answer === 404, 'an address with a broken % stops the walk-through\'s server (' + answer + ')');
+    }
+  },
+  async keys(url) {
+    // Keys that belong to the browser (Cmd or Ctrl with 0, minus, plus, space) must not work the viewer.
+    const page = await open(url);
+    await settle(page);
+    await setInput(page, 'speed', .5);
+    expect((await look(page)).state.speed === .5, 'the speed slider does not set the speed');
+    for (const combo of ['Control+0', 'Meta+0']) { await page.key(combo); expect((await look(page)).state.speed === .5, combo.replace('Meta', 'Cmd').replace('Control', 'Ctrl') + ' resets the viewer; that key belongs to the browser'); }
+    for (const combo of ['Control+Space', 'Meta+Space']) { await page.key(combo); expect(!(await look(page)).state.paused, combo.replace('Meta', 'Cmd').replace('Control', 'Ctrl') + ' pauses the viewer; that key belongs to the browser'); }
+    await page.key('Space'); expect((await look(page)).state.paused, 'Space does not pause');
+    await page.key('Space'); expect(!(await look(page)).state.paused, 'Space does not resume');
+    await page.key('0'); expect((await look(page)).state.speed === 1, 'the 0 key does not reset the viewer');
+    await settle(page);
+    const cameraAt = () => page.evaluate(`JSON.stringify(window.portableTapePlayer.snapshot({appearance:true}).appearanceInvariant.camera.position.map(v=>+v.toFixed(3)))`);
+    await page.focus('#canvas');
+    const before = await cameraAt();
+    for (const combo of ['Meta+Minus', 'Control+Minus', 'Meta+Shift+Equal', 'Meta+ArrowLeft', 'Alt+ArrowLeft']) await page.key(combo);
+    await frames(page);
+    expect(await cameraAt() === before, 'Cmd, Ctrl or Alt with minus, plus or an arrow moves the camera; those keys belong to the browser');
+    await page.key('Minus'); await frames(page);
+    expect(await cameraAt() !== before, 'the minus key on the model does not zoom out');
+    // A held button: the state is read while the key is still down, since a press and release in one go would hide a brief change.
+    await page.press('#actionsButton'); await page.focus('#hotline');
+    const hold = async (code, key, modifiers) => {
+      const k = {key, code, windowsVirtualKeyCode: code === 'Space' ? 32 : 13, modifiers};
+      await page.send('Input.dispatchKeyEvent', {type: 'rawKeyDown', ...k});
+      const held = (await look(page)).state.hotline;
+      await page.send('Input.dispatchKeyEvent', {type: 'keyUp', ...k});
+      return held;
+    };
+    for (const [code, key] of [['Space', ' '], ['Enter', 'Enter']]) {
+      for (const [modifiers, name] of [[1, 'Alt'], [2, 'Ctrl'], [4, 'Cmd']]) expect(!await hold(code, key, modifiers), name + '+' + code + ' works the focused Hot Line button; that key belongs to the browser');
+      expect(await hold(code, key, 0), code + ' does not hold the focused Hot Line button');
+      expect(!(await look(page)).state.hotline, 'letting go of ' + code + ' does not release Hot Line');
+    }
     await page.done();
   },
   async drawers(url) {
@@ -353,7 +413,7 @@ const CHECKS = {
     await page.done();
   },
 };
-const WHERE = {opens: ['file', 'hosted'], sound: ['file', 'hosted'], 'missing-file': ['hosted']};
+const WHERE = {opens: ['file', 'hosted'], links: ['file', 'hosted'], sound: ['file', 'hosted'], 'missing-file': ['hosted']};
 
 // ---- run
 

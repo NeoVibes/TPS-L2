@@ -1,3 +1,4 @@
+# Each action is named by the commit of the release in its comment, looked up on the action's own repository.
 name: Validate committed viewer
 on:
   pull_request:
@@ -12,12 +13,15 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: rebuild
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1   # v7.1.0
         with:
           node-version: '24.22.0'
           cache: npm
@@ -25,9 +29,12 @@ jobs:
       - name: Look for passwords, keys, tokens and personal details
         run: node ../publish/scan-secrets.mjs
       - run: npm ci
+      - name: Look for published security faults in the packages the build uses
+        if: matrix.os == 'ubuntu-24.04'
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run check
       - run: npm run test:fast
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         if: always()
         with:
           name: software-${{ matrix.os }}
@@ -37,8 +44,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1   # v7.1.0
         with:
           node-version: '24.22.0'
           cache: npm
@@ -54,7 +63,7 @@ jobs:
           chmod +x "$RUNNER_TEMP/ptp-chrome"
           echo "CHROME_BIN=$RUNNER_TEMP/ptp-chrome" >> "$GITHUB_ENV"
       - run: node publish/walkthrough/run.mjs
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         if: always()
         with:
           name: chromium-browser-results

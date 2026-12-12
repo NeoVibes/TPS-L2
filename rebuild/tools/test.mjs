@@ -30,7 +30,7 @@ const {errors, warnings, facts} = await checkKit();
 for (const line of errors) console.log('RULE BROKEN  ' + line);
 for (const line of warnings) console.log('WARNING      ' + line);
 if (errors.length) { console.log('\nThe kit breaks ' + errors.length + ' rule' + (errors.length === 1 ? '' : 's') + '. Tests were not run.'); process.exit(1); }
-console.log('Rules pass: ' + facts.parts + ' parts, ' + facts.catalogue_entries + ' service-manual entries.');
+console.log('Rules pass: ' + facts.parts + ' parts, ' + facts.pieces + ' pieces in the ledger, ' + facts.catalogue_entries + ' service-manual entries.');
 
 // 2. Compare the build with the shipped reference model and with the accepted state.
 const now = await fingerprintView(VIEW);
