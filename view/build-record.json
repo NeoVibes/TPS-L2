@@ -1,15 +1,15 @@
 {
   "what": "Build record for this folder. Written by \"npm run build\" in rebuild/; checked by \"npm test\".",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "built_with": {
     "blender": "5.2.1",
     "node": "v24.22.0"
   },
   "model_inputs": {
-    "edit/Portable Tape Player.blend": "5c03d13ae3103b475a019956a2f5e29423bf3fef26d36937260451850cd75a68",
+    "edit/Portable Tape Player.blend": "db2eb8daff696364099bd2ac428e0ebe8f4e3c5b38a5361ee66feaa0e7156ed2",
     "edit/music/canon-in-d.mp3": "c8e7161d5c18afa0544fceb943af80c4b2b48469c9f13e14dda9d97b44ef3c85",
-    "rebuild/config/model.json": "8bf6e0f7c664f609e19e023a27183e23ed30da1fa0944ca37e13b831c5cc3001",
-    "rebuild/config/part-ids.json": "baa769197f5f4f15b782e121d30f6de3decdf2ac67d222ddc2fe5583ebe68b4a",
+    "rebuild/config/model.json": "cbd4ee20cf10b912720abcab19143a39da110edc8c8d19d6790f77cfa89e8fcd",
+    "rebuild/config/part-ids.json": "0aae6198e1840eaaf545497656ffc66da6da32b6dd53b57dd02a6234bd2e8b05",
     "rebuild/tools/belt_geometry.py": "4d6bba80c7975be1c86d165d76cb6be17e2d0767efdea0891684bafd0d17eaf8",
     "rebuild/tools/build_io.py": "9a9f9fca8bd6bb29592accc3a72b6f0752aa49fa1dad8e4619ca198efa57c216",
     "rebuild/tools/export_cassette.py": "62650ecefcd09330de8382772e452d997c7576919f8a43169584c141f031421d",
@@ -24,30 +24,33 @@
   },
   "viewer_inputs": {
     "edit/assessments.json": "799ed8053f15702312beb4049d62c17aad9190331f0a37970294c928c7568111",
-    "edit/service-manual-parts.csv": "5018b1708add61ad8a0f4d81e9e590af5f45e94c23873046e16fdd00e7a4a63a",
-    "edit/targets.json": "4ce8b0994c9937c3e005e3a549d2f1d7f3f9af54b48c2d548fde85c0f8691fb6",
-    "rebuild/config/model.json": "8bf6e0f7c664f609e19e023a27183e23ed30da1fa0944ca37e13b831c5cc3001",
-    "rebuild/config/release.json": "5721e527928895c638e41e4fd86d3e5e77cc7ab897c948606c4aa06f656f14ad",
-    "rebuild/package-lock.json": "5bbedd49697399fcfd32ab12eda00b8f01e76fdeb84817230bc132570dbaca0b",
-    "rebuild/package.json": "3e6a3538fb588d74a19aefb65c7dd1fab2e3939263821793b0ba0f87736724af",
-    "rebuild/tools/build_viewer.mjs": "af32170fc89f0b6dcff6938231f2698a6ea7d88cd9e37256d0eaf4f49ee512dd",
+    "edit/parts-ledger.csv": "9a3914d77152a40d9913a740a004439fc660ef819a8260f1ffbe558d0959967a",
+    "edit/service-manual-parts.csv": "96352c370b1f27430102c61d49346858d705525a49ecfaade9ff2cacbcd7119d",
+    "edit/targets.json": "2e12cb1ee735faa6a2751c150026299bcf9d237c7a808be5df5085a1c06338d2",
+    "rebuild/config/model.json": "cbd4ee20cf10b912720abcab19143a39da110edc8c8d19d6790f77cfa89e8fcd",
+    "rebuild/config/release.json": "70811af7db5c8e14cf277a215b115b891c4aeb29bb1c51aa8430406774d4f577",
+    "rebuild/package-lock.json": "6b7b190a91ffd63bf19eb863c9f96724ca4613055cb4eb5bebd33dc52eeb8220",
+    "rebuild/package.json": "9181d2fa835301dae52575411c86b38251aba6ae40858ce7e56b1d22cd74922b",
+    "rebuild/tools/build.mjs": "3ffc1e3591b386f2243a54d1bf7cb238a660b31d05e74deda8f02f2a70b3cf6f",
+    "rebuild/tools/build_viewer.mjs": "81c746654352f84af704d1e920f1c4fe208f69f06c2b9d67f0246252439f4947",
     "rebuild/tools/compare.mjs": "69889ca60fb96c92c41519d56350321f5678f4eb11eb8585dcc270e1b86d2f28",
-    "rebuild/tools/confirmation.mjs": "29f0467b5eecaeb3faaf0ba80d1f6c8bd7cbec15d93e8f0df3c05b17d868fa40",
-    "rebuild/tools/targets.mjs": "74853f2e62ad512cf94ee7df345c78837dbbf0e211922b4a77b46bf60c85d912",
+    "rebuild/tools/confirmation.mjs": "204b509addd5f44d0537da4378c5550678a1d102b7f97957f6346e2a099adf80",
+    "rebuild/tools/integrity.mjs": "a8a62b0bf540a358f0cd555e846758aa6bc417122c2672bc1d5f4a29f2dfaf3c",
+    "rebuild/tools/targets.mjs": "ade8bd4bbdb14e9529203ec8ecc797e92ecf774a86b24662bed174f58d505bc5",
     "rebuild/viewer/app-camera.mjs": "a0cb214112db0134e4ebf27a0912edc31196bc167dad4d244677b47743e3fd68",
-    "rebuild/viewer/app-core.mjs": "94af5ec42cf85f9cfe6468a9ff73331051142be0bd1918d9eb406d4b82f44917",
-    "rebuild/viewer/app-inspect.mjs": "b265298ad1cb450d3cfc48db0bb2a2f3c365e42177531152e4057c10b5035229",
+    "rebuild/viewer/app-core.mjs": "296389b8541029778879e3a6df111a777bbec313230e8e0267206a22fa051b18",
+    "rebuild/viewer/app-inspect.mjs": "5c9eae6ddadd5f231d9a551a8185d80fb31158c8701d1baa2265dfa7e6d78138",
     "rebuild/viewer/app-labels.mjs": "acee6c5586720a86442d5bb1449faa8211bf79fe0afd62b33b379b8456f93018",
-    "rebuild/viewer/app-master-list.mjs": "ae5d3f910530ff7e7401d42c58501d11c6cbcce2a55545ba8715eeef627c2f0d",
+    "rebuild/viewer/app-master-list.mjs": "989ad7ff4e0292d8aa1597d9fbb21d59fadc3118c758b22cc0afd8821a34afe7",
     "rebuild/viewer/app-packages.mjs": "621e50d88b991f5836cea08cddebc08ec97812e0694e9debf7831f6d5486865a",
     "rebuild/viewer/app-theme.mjs": "263c39d3a044b7dd9a3572a5f4599fc02469b37caff277413011867d3e6a6731",
     "rebuild/viewer/app-tour.mjs": "c225a7a89f4eb8d153285fdda3a52a7575e78bb9cf598cf8f5b144b2f55c844a",
     "rebuild/viewer/app-transport.mjs": "d6d08ed97445b8168a9dc0f863c5dc9624d67e90e0a9efcc8826235abbd546c2",
     "rebuild/viewer/app-views.mjs": "6fc15d2c107ff0c9f4b153046a29a56b369260f6641059399a062f9073fc98be",
-    "rebuild/viewer/app.js": "c08c473d7d56b00f61c276329fbe6ed934e77d560398a9d199dd61602f780fe7",
-    "rebuild/viewer/audio.mjs": "ddd245004d3e36244618399479febe7c0d148f3c69e36ff26455c7d45bb2598f",
+    "rebuild/viewer/app.js": "7d909ee5d14d5f9d0290740b1246531a2d1149b96ca225f8d11436da86171572",
+    "rebuild/viewer/audio.mjs": "1c65ffd931d520b01f585de1513684431c6b6e60d05acbe405a49add8dac78f0",
     "rebuild/viewer/cassette-materials.mjs": "908ed5f2ea446e6c3124c6c9e395b8dc44ecfb33b7557a8251a8441bc0586769",
-    "rebuild/viewer/control-pointers.mjs": "b3e3c69d64713322a65ca303b1507d1f9dccbf91d7c9e43a5cc6d1cb9130c0d1",
+    "rebuild/viewer/control-pointers.mjs": "7954b2a2dcc83487b886bbe1c022a9d526530edd9b61aeaa0d291987358dc668",
     "rebuild/viewer/data.mjs": "d431bc9b71a6e538225e77d37c2923192dccff02d3a22078801a382084b4d904",
     "rebuild/viewer/door-motion.mjs": "b456f8e5ed67eb6cbaf26c9fb9e2ac2c6289ed5c32315e344c60094f1db8f623",
     "rebuild/viewer/drive-materials.mjs": "4dd8185898254db8ea2709c8c7c88b58f0b1fc3114f83b5c83fffa8378281f94",
@@ -56,7 +59,8 @@
     "rebuild/viewer/exploded-layout.mjs": "7a22657cc0fc0f70c340c356c75ac6021c505452aa40dcfd7b7e6be3bd0d10ee",
     "rebuild/viewer/exterior.mjs": "a2636c0f465c7684c500576c7c8581a0906d5d591eae99b010966492034551fe",
     "rebuild/viewer/fit-camera.mjs": "6e2eb42f7890c90c22938de1a48709d37a91f97d1c941e756a78ea5f2f8d58e6",
-    "rebuild/viewer/loading.mjs": "99b13fb91b3ef540bc0969a8795a51506baa05f7efa4e10d578be5ec6bc4bf2c",
+    "rebuild/viewer/frame-timing.mjs": "574db434599feba42e19c6e19600faa419653d82a84051d32de4d0271c776cc9",
+    "rebuild/viewer/loading.mjs": "f9a3b1b4cf1e354b737faf67582c35a1c55ea5af8eb989251a1b29a887dcce68",
     "rebuild/viewer/model-controls.mjs": "a9dbe4cb4e30f3d178d646bb9409f612d26f0c5d9fd942735e4569081a403e76",
     "rebuild/viewer/motion-rules.mjs": "0a8fbd01fab29d369f2a36f61a31058d348ae70b5d9b3f034cfc852e0222fd38",
     "rebuild/viewer/native-deformation.mjs": "871d7184ab8b78171b284a80d98253413d6f499f7a0a9ddba6d3d421d43a2b0b",
@@ -65,15 +69,15 @@
     "rebuild/viewer/operation-indicator.mjs": "8f2aaef6a1269633d2f8215d754a63eea2e4fd2081d688257695b3fc8cfd404b",
     "rebuild/viewer/owner-geometry.mjs": "3314e393e40cca9339cfd93085b2e07cd2f972f32ab8eb55e6ff17f0cfb7b75f",
     "rebuild/viewer/page.css": "14e43ecbe88cfa7539a5d432284f920759736ac3d037d4915c0128af2732d64a",
-    "rebuild/viewer/page.html": "91c60d1b75da9b482228d83e13efb65f9a9a0a50723238ae34eb87b04aa82426",
+    "rebuild/viewer/page.html": "69c18278a0f29f8c31be93f452a22c30864bc976ec3cac54c57d2110d2a5d3ac",
     "rebuild/viewer/part-information.mjs": "f4a8694e49cf6c27cb00463c6ed5ca1f4b615beb28c5bd1db6eb513f0909d05a",
     "rebuild/viewer/plug-motion.mjs": "37c0f5766e83bb132e63306be4e35ea61d80c1f75c0f2077fed46d10f8bca572",
     "rebuild/viewer/preferences.mjs": "57bd84fb13014d4980cb0349fbcfde4f4e3fb222818bcb7fa97eddea7583b99b",
-    "rebuild/viewer/service-catalog.mjs": "e8d66bc684eb34f0c4dc153ee2f860641d350e3abc916c8f236e9571806823a6",
+    "rebuild/viewer/service-catalog.mjs": "4177411e9d071158da594049093ba9b7b0b721efa49636ff4b343d5cff1385dd",
     "rebuild/viewer/session-diagnostics.mjs": "01b7dd89d2e1799d42521afe0d27d992195a7570ecc43d191dbf9f444e7f635c",
     "rebuild/viewer/shared/audio-policy.mjs": "97854a8ac96ddc0825a478ad4546c8a3ea764fdaa9a500455db479956f7dd4c3",
     "rebuild/viewer/social-preview.png": "b3fb92f7722dd8ea3944770109e33e23238a4e4e6013280ae5a7940538b831e0",
-    "rebuild/viewer/tape.mjs": "2860c48700ec3a8f6b718c9d2951e5c5688868517dbc1e915b12a3fbf9d7a03d",
+    "rebuild/viewer/tape.mjs": "9df3cc4ee2a4600c0906387c113f4365f0145f3394f33c9afd8e35c30d4392a7",
     "rebuild/viewer/theme-init.js": "d75d8a4da529034faa593cc976c0a5c7bd47658045f95f661129d549fe0cacde",
     "rebuild/viewer/tour-timeline.mjs": "e347ac8febd6152296430893e9a08237e2be667d724aaa04ea2241a15a65ed26"
   },
@@ -84,12 +88,12 @@
   "parts": 560,
   "outputs": {
     "TARGETS.md": {
-      "sha256": "7a6f1b7a048b0c078734f1379a234b295d782b8cc2c4536b70674de7c03d7ce7",
-      "bytes": 42890
+      "sha256": "30ef60e9b44e458da4fd58629f0af7071c9edcabc5ddd83b423cfc7e2aa9759c",
+      "bytes": 39341
     },
     "assessment-results.json": {
-      "sha256": "b9ca25305913ef45dea11c8dc813063f62b1181285b6cbecbfc6c75181a970c5",
-      "bytes": 264127
+      "sha256": "91d96e81f02c5ddb411c1e32f852626aba71e8bcb4f17e7881f60e3852ed97a4",
+      "bytes": 261365
     },
     "geometry/cassette/cassette.js": {
       "sha256": "1f636a0eaf7c229d4595f8c435d489f35f83ec7e2dca4bb11e3f1a260905bb8d",
@@ -108,20 +112,20 @@
       "bytes": 26093518
     },
     "geometry/model.js": {
-      "sha256": "76c9de7baa142637cce6ec39ebe0f7f63cfa9c679df384e4de5c4e34fe787ef3",
-      "bytes": 2726741
+      "sha256": "59e040d6170f33a7533cceeadd199ab662cf6e7ced1d4ce6cbb78c58949fa58f",
+      "bytes": 2726690
     },
     "geometry/music/canon-in-d.js": {
       "sha256": "35689e3730ff5bde64f65abe75b4125c0a0128eb68fb4ad297a83396a3716ff8",
       "bytes": 6011102
     },
     "index.html": {
-      "sha256": "ff3db3c2eb739bace11865a44247f97b14c9c59c39c5097536d4e18b866beff0",
-      "bytes": 928155
+      "sha256": "938a9ecad5935d801e471c284b5db7093fc98cfa83c5a21430e834ff85c3e3c7",
+      "bytes": 966841
     },
     "master-parts.csv": {
-      "sha256": "dba74703bc3a522078602dcb725b7e37a7406752c1c1b05843daf725983d8d84",
-      "bytes": 150884
+      "sha256": "3da52160449f7a79a8a8f12233df8ad969470054c639fd0aa183f6db23a38207",
+      "bytes": 185303
     },
     "social-preview.png": {
       "sha256": "b3fb92f7722dd8ea3944770109e33e23238a4e4e6013280ae5a7940538b831e0",

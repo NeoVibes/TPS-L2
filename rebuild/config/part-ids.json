@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
-  "policy": "Append-only issued/reserved identities. Missing native owners remain reserved; never reuse or mutate an existing identity. Rebuilds are read-only.",
+  "policy": "Append-only issued/reserved identities. Missing native owners remain reserved; never reuse or mutate an existing identity. Rebuilds are read-only. last_piece is the highest parts-ledger piece number ever issued; it only rises.",
+  "last_piece": "P-0578",
   "records": [
     {
       "id": "BAS-001",

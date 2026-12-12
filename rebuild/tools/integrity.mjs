@@ -16,13 +16,17 @@ export const kitPath = relative => path.relative(KIT, path.resolve(ROOT, relativ
 export const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // The lists people maintain, relative to rebuild/.
-export const SERVICE_PARTS_CSV = '../edit/service-manual-parts.csv', TARGETS = '../edit/targets.json', ASSESSMENTS = '../edit/assessments.json';
+export const SERVICE_PARTS_CSV = '../edit/service-manual-parts.csv', TARGETS = '../edit/targets.json', ASSESSMENTS = '../edit/assessments.json', PARTS_LEDGER = '../edit/parts-ledger.csv';
 export const MUSIC = '../edit/music/canon-in-d.mp3';   // the recording the tape plays (build_viewer.mjs), written beside the geometry
 /** The service-manual parts list as catalogue entries. */
 export async function serviceCatalog() {
   const {parseServiceCatalog} = await import('../viewer/service-catalog.mjs');
   return parseServiceCatalog(await readFile(path.join(ROOT, SERVICE_PARTS_CSV), 'utf8'));
 }
+
+/** What is wrong with the repository setting of config/release.json, or null. It becomes the address the Report buttons open. */
+export const repositoryProblem = address => !address || /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(address) ? null
+  : '"repository" in config/release.json must be empty or a GitHub repository address (https://github.com/owner/name)';
 
 export async function json(relative) {
   try { return JSON.parse(await readFile(path.join(ROOT, relative), 'utf8')); }
@@ -74,9 +78,9 @@ export async function modelInputs() {
   return Object.fromEntries(await Promise.all(paths.sort().map(async p => [p, await fileHash(p)])));
 }
 
-/** Files that decide what the page and the lists beside it contain: the viewer source, the settings, and the targets, assessments and service list. */
+/** Files that decide what the page and the lists beside it contain: the viewer source, the settings, and the four lists in edit/. */
 export async function viewerInputs() {
-  const paths = [...(await walk('viewer')), 'package.json', 'package-lock.json', 'config/model.json', 'config/release.json', 'tools/build_viewer.mjs', 'tools/targets.mjs', 'tools/confirmation.mjs', 'tools/compare.mjs', SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS];
+  const paths = [...(await walk('viewer')), 'package.json', 'package-lock.json', 'config/model.json', 'config/release.json', 'tools/build.mjs', 'tools/build_viewer.mjs', 'tools/integrity.mjs', 'tools/targets.mjs', 'tools/confirmation.mjs', 'tools/compare.mjs', SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER];
   return Object.fromEntries(await Promise.all(paths.sort().map(async p => [p, await fileHash(p)])));
 }
 

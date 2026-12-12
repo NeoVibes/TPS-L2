@@ -11,4 +11,4 @@ for(let i=0;i<=100;i++){applyArticulation(mesh,spec,i/100);mesh.updateMatrix();m
 const g=new T.BoxGeometry(1,1,1);g.clearGroups();g.userData.nativeArticulation=spec;const records=[{geometry:g,materialIndex:0,ownerId:p.id},{geometry:g.clone(),materialIndex:0,ownerId:p.id}];assert.equal(mergeOwnerGeometries(records,[{opacity:1}]).length,2);
 assert(cassetteLift(contact,1)>3&&cassetteLift(contact,1)<4);assert.equal(cassetteLift(contact,0),0);
 for(let i=0;i<=100;i++)assert(cassetteLift(contact,i/100)>=0);
-fs.writeFileSync('build/test-results/eject-motion-tests.json',JSON.stringify({passed:true,nativeSha256:model.source_sha256,articulatedChunks:a.length,maxPivotError,cassetteLiftMm:cassetteLift(contact,1),scope:'Typed native articulation retained through packing; rigid pivot; merge isolation; native cassette contact/lift. Hidden contact and factory accuracy remain unresolved.'},null,2)+'\n');console.log('EJECT MOTION PASS');
+console.log('EJECT MOTION PASS');

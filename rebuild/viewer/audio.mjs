@@ -57,7 +57,10 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
   // The music's data is read once. preload() reads it before the first press, so that the press which starts
   // the sound finds the music ready and can start it at once, while the browser still counts it as the press's.
   let asset = null, assetLoad = null;
-  const readMusic = () => assetLoad ||= Promise.resolve().then(loadMusic).then((a) => (asset = a), (error) => { assetLoad = null; throw error; });
+  const readMusic = () => assetLoad ||= Promise.resolve().then(loadMusic).then((a) => {
+    if (disposed) { a?.release?.(); return null; }   // the page was closed while the music was being read
+    return (asset = a);
+  }, (error) => { assetLoad = null; throw error; });
   function attachMusic(a) {
     const element = createMediaElement(a.url); element.preload = 'auto';
     const node = context.createMediaElementSource(element);

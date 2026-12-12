@@ -59,5 +59,4 @@ for(const p of model.parts.filter(p=>p.belt)){
  assert.equal(beltTravel(p.belt,0),0);
 }
 assert.equal(seamTriangles,64);
-const report={passed:true,nativeSha256:model.source_sha256,operatingCases,batteryHingeSamples:303,packedDistances,seamTriangles,nativeCueSubstitutions:model.nativeCueSubstitutions,sourceHashes:Object.fromEntries(['operating-state.mjs','operating-pose.mjs','drive-motion.mjs','door-motion.mjs','app.js'].map(f=>[`viewer/${f}`,sha(`viewer/${f}`)])),scope:'Operating state, native sampled poses, hinge path, cue ownership and packed belt phase coordinates. Graphical gestures require separate browser inspection.'};
-fs.writeFileSync('build/test-results/operability-tests.json',JSON.stringify(report,null,2)+'\n');console.log('OPERABILITY PASS',operatingCases,packedDistances);
+console.log('OPERABILITY PASS',operatingCases,packedDistances);

@@ -6,9 +6,10 @@
 import {build, transform} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import {gzipSync, gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import * as T from 'three';
-import {ROOT, hash, json, verifyExports, fileHash, serviceCatalog, viewerInputs, dependencyVersions, MUSIC} from './integrity.mjs';
+import {ROOT, hash, json, verifyExports, fileHash, serviceCatalog, viewerInputs, dependencyVersions, repositoryProblem, MUSIC} from './integrity.mjs';
 import {validateServiceCatalog} from '../viewer/part-information.mjs';
 import {defaultMeshes} from '../viewer/exterior.mjs';
 
@@ -102,13 +103,12 @@ export async function geometryFiles() {
 /** view/index.html: the viewer source bundled into one script inside the template. */
 export async function pageFile({masterParts = '', levels = []} = {}) {
   const release = await json('config/release.json');
+  if (repositoryProblem(release.repository)) throw Error(repositoryProblem(release.repository));
   const bundle = await build({absWorkingDir: ROOT, entryPoints: ['viewer/app.js'], bundle: true, write: false, metafile: true, format: 'iife', minify: true, loader: {'.csv': 'text'}, target: ['safari17', 'chrome120', 'firefox120'], legalComments: 'inline'});
   const bundlerInputs = Object.fromEntries(await Promise.all(Object.entries(bundle.metafile.inputs).map(async ([p, details]) => [p, {bytes: details.bytes, sha256: await fileHash(p), kind: p.startsWith('node_modules/') ? 'locked installed dependency' : 'kit source'}])));
   const app = bundle.outputFiles[0].text, template = await readFile(path.join(ROOT, 'viewer/page.html'), 'utf8');
   const styles = (await transform(await readFile(path.join(ROOT, 'viewer/page.css'), 'utf8'), {loader: 'css', minify: true})).code.trim();
   const escapeHTML = v => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  // Scripts may come from the page itself and from its own folder (the data files); nothing may be fetched.
-  const policy = "default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
   const title = 'Sony TPS-L2 — Interactive Walkman Reconstruction';
   const description = 'Explore an estimated Sony TPS-L2 Walkman reconstruction: operate the transport, browse every component, and inspect model dimensions and confirmation levels.';
   const publicUrl = release.publicUrl ? new URL(release.publicUrl) : null;
@@ -116,8 +116,18 @@ export async function pageFile({masterParts = '', levels = []} = {}) {
   const sharing = [['og:type','website'],['og:title',title],['og:description',description],
     ...(publicUrl ? [['og:url',publicUrl.href],['og:image',new URL('social-preview.png',publicUrl).href],['og:image:width','1200'],['og:image:height','630'],['og:image:alt','Estimated blue and silver Sony TPS-L2 reconstruction, shown assembled on a light background.']] : [])]
     .map(([property,content]) => '<meta property="' + property + '" content="' + escapeHTML(content) + '">').join('\n');
-  const html = template.replace('__SHARING_METADATA__', () => sharing).replace('__STYLES__', () => styles).replace('__CONTENT_POLICY__', () => policy).replace('__STATEMENT__', () => escapeHTML(release.statement)).replace('__SERIAL_NOTICE__', () => escapeHTML(release.serialNotice)).replaceAll('__RELEASE_VERSION__', () => escapeHTML(release.version)).replace('__MASTER_PARTS__', () => JSON.stringify({csv: masterParts, levels, repository: release.repository || '', exteriors: release.exteriors || [], exteriorNote: release.exteriorNote || ''}).replaceAll('<', '\\u003c'))
+  // The two links to the repository follow the setting (config/release.json); with none set, the page shows none.
+  const repo = release.repository ? {href: escapeHTML(release.repository), long: escapeHTML(release.repository.replace(/^https:\/\//, '')), short: escapeHTML(release.repository.replace(/^https:\/\/github\.com\//, ''))} : null;
+  const repositoryTop = repo ? '<a id="repoLink" class="repo" href="' + repo.href + '" target="_blank" rel="noopener noreferrer"><span class="long">' + repo.long + '</span><span class="short">' + repo.short + '</span></a>' : '';
+  const repositoryAbout = repo ? '<p class="note"><a href="' + repo.href + '" target="_blank" rel="noopener noreferrer">' + repo.long + '</a></p>' : '';
+  const unsigned = template.replace('__REPOSITORY_TOP__', () => repositoryTop).replace('__REPOSITORY_ABOUT__', () => repositoryAbout).replace('__SHARING_METADATA__', () => sharing).replace('__STYLES__', () => styles).replace('__STATEMENT__', () => escapeHTML(release.statement)).replace('__SERIAL_NOTICE__', () => escapeHTML(release.serialNotice)).replaceAll('__RELEASE_VERSION__', () => escapeHTML(release.version)).replace('__MASTER_PARTS__', () => JSON.stringify({csv: masterParts, levels, repository: release.repository || '', exteriors: release.exteriors || [], exteriorNote: release.exteriorNote || ''}).replaceAll('<', '\\u003c'))
     .replace('__APP_JS__', () => app.replaceAll('</script', '<\\/script'));
+  // Scripts may come from the page's own folder (the data files) and from the page itself; nothing may be fetched.
+  // Each script written into the page is named by its SHA-256, so no other inline script can run. A browser hashes
+  // the text as it reads it, with every line end a plain line feed.
+  const scripts = [...unsigned.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*\btype="application\/json")[^>]*>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + createHash('sha256').update(m[1].replace(/\r\n?/g, '\n')).digest('base64') + "'");
+  const policy = "default-src 'none'; script-src 'self' " + scripts.join(' ') + "; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
+  const html = unsigned.replace('__CONTENT_POLICY__', () => policy);
 
   const dependencies = Object.fromEntries(Object.entries(await dependencyVersions()).map(([name, v]) => [name, v.installed]));
   const themeInit = await readFile(path.join(ROOT, 'viewer/theme-init.js'), 'utf8');

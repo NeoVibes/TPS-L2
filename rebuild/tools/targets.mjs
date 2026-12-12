@@ -295,7 +295,7 @@ export function runChecks(file, measured) {
     () => { const d = k => [fr()[k].bar_centre_xz[0] - fr().rest.bar_centre_xz[0], fr()[k].bar_centre_xz[1] - fr().rest.bar_centre_xz[1]], a = d('ff'), b = d('rew');
       return {value: Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)))) * 180 / Math.PI, lo: 179,
         note: 'FF slides it ' + Math.hypot(...a).toFixed(3) + ' mm, REW ' + Math.hypot(...b).toFixed(3) + ' mm, opposite ways along its length.'}; });
-  // What stands up into the cassette (g.depth_stack, Y in mm, the lid side negative), against the depth stack fitted to two images of a dismantled unit.
+  // Projections into the cassette use g.depth_stack. Y is in mm and negative toward the lid.
   const ds = () => g.depth_stack, mean = a => a.reduce((x, y) => x + y, 0) / a.length, capY = () => mean(ds().caps), DEPTH = ['BAY-030', 'BAY-031', 'BAY-020', 'BAY-021', 'BAY-050', 'BAY-051', 'BAY-052'];
   direct('axes', 'reel_table.cap_top_above_flange', 'reel_table.cap_top_above_flange', () => mean(ds().flanges) - capY(), {parts: DEPTH, note: 'Reel spindle cap above the brass reel flange\'s top face, both reels averaged.'});
   direct('axes', 'pin.locating_tip_above_reel_cap', 'pin.locating_tip_above_reel_cap', () => capY() - mean(ds().pin_tips), {parts: DEPTH});
@@ -332,7 +332,7 @@ export function runChecks(file, measured) {
   add('parts', 'shaft.fr_gears', {target: 'shaft.fr_gears', unit: 'mm', parts: ['DRV-202', 'DRV-213', 'DRV-205'], note: 'Bore of the 1.2 mm plastic washers that hold FF/REW gears A and B and the secondary gear on their shafts, seated in a neck at the shaft\'s top; the one furthest from 1.2 mm is shown. No tolerance is given; 0.02 mm is allowed for modelling.'},
     () => { const d = ['DRV-202', 'DRV-213', 'DRV-205'].map(id => 2 * Math.min(...prof(id).map(l => l[1]))).sort((a, b) => Math.abs(b - 1.2) - Math.abs(a - 1.2)); return {value: d[0], target: T('shaft.fr_gears').value, tol: 0.02}; });
   direct('motion', 'gear.module', 'gear.module', () => 2 * dist(xz(pv.supply_reel), xz(pv.s_gear_b)) / (g.gears['DRV-010'][0].teeth + g.gears['DRV-011'][0].teeth),
-    {tol: 0.005, parts: ['DRV-010', 'DRV-011'], note: 'From the centre distance of S gears A and B and their tooth counts. No tolerance is given; 0.005 mm is allowed (the photographs give 0.302).'});
+    {tol: 0.005, parts: ['DRV-010', 'DRV-011'], note: 'From the centre distance of S gears A and B and their tooth counts. No tolerance is specified. The model allows 0.005 mm.'});
   // The flywheel by height, from the front: main disc (the FF/REW tyre's track), belt groove, upper flange, small pulley, hub flange.
   const flyProfile = () => { const lv = prof('MEC-011'), R = Math.max(...lv.map(l => l[2])), disc = lv.filter(l => l[2] > R - 0.75), discEnd = Math.max(...disc.map(l => l[0]));
     const after = lv.filter(l => l[0] > discEnd), F = Math.max(...after.map(l => l[2])), flange = after.filter(l => l[2] > F - 0.15), flangeEnd = Math.max(...flange.map(l => l[0]));

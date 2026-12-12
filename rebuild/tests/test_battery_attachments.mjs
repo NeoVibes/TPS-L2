@@ -26,5 +26,4 @@ assert.deepEqual(parts['EXT-042'].service,parts['EXT-040'].service,'Applied labe
 const screws=['SCR-F01','SCR-F02','SCR-R01','SCR-R02','SCR-T01','SCR-T02','SCR-T03'];
 for(const id of [...screws,'EXT-052','EXT-042']) assert.equal(parts[id].package,'exterior',id+' must be present in the cold-load closed-cover package');
 for(const id of screws) assert.deepEqual(parts[id].poses.stop,parts[id].poses.battery_open,id+' must not move or disappear with lid operation');
-const report={passed:true,nativeSha256:model.source_sha256,nativeReadOnly:true,independentNativeSamples:native.battery.length,pointComparisons:comparisons,maxPointErrorMm:maxPointError,exteriorScrews:screws,sourceHashes:Object.fromEntries(['viewer/door-motion.mjs','tools/build_viewer.mjs','tests/test_battery_attachments.mjs','build/viewer-data/model.json',attachmentPath].map(p=>[p,sha(p)])),scope:'Independent native opening/reversal poses versus browser hinge evaluation for lid and both labels; coherent service/exploded ownership; exposed screws and collar available on cold-load and closed-cover exterior rendering.'};
-fs.writeFileSync('build/test-results/battery-attachment-tests.json',JSON.stringify(report,null,2)+'\n');console.log('BATTERY ATTACHMENTS PASS',comparisons,maxPointError);
+console.log('BATTERY ATTACHMENTS PASS',comparisons,maxPointError);

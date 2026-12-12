@@ -1456,7 +1456,7 @@
   "tape": {
     "description": "One side of tape wound between the two cassette hubs. A pack holding a share s of the tape has radius r, with r² = empty² + s·(full² − empty²); the side is the area between an empty and a full pack over the tape thickness, and it plays at the capstan surface speed. In PLAY each reel turns at tape speed over its own pack radius: the supply reel is pulled by the tape, the take-up reel slips on its clutch behind a faster drum. In FF the take-up reel turns at the drive rate, in REW the supply reel does; the tape and the other reel follow, so winding speeds up as the driven pack grows (by one thickness a turn). With no cassette the take-up reel turns with its drum in PLAY.",
     "basis": {
-      "hubRadiusMm": "photo-measured: 10.4 to 10.9 mm on a compact cassette seen face-on, scaled by the 42.5 mm hub pitch (ECMA-34 Fig. 4); ECMA-34 fixes only the bore",
+      "hubRadiusMm": "photo-measured: photographs of real cassettes; ECMA-34 fixes only the bore",
       "emptyPackRadiusMm": "designed: the hub plus a few turns of leader",
       "fullPackRadiusMm": "designed: the generated cassette's pack",
       "thicknessMm": "designed within ECMA-34 4.1.3.1 (overall 15 to 19 µm), as a C60 measures",
@@ -1630,7 +1630,7 @@
     },
     "scope_limits": [
       "A generic clear-shell reconstruction, not an exact branded cassette product or device-specific replica.",
-      "Source photographs support topology; internal dimensions and optical materials are estimates.",
+      "Photographs of real cassettes support the topology; internal dimensions and optical materials are estimates.",
       "Body 8.6 mm and 12.0 mm across the head band on both faces (ECMA-34 Fig. 4), with the tape plane where the native model now has it; the band outline and its openings are estimates, not manufacturer measurements.",
       "Six existing MEDIA owners and their poses/spin metadata are preserved. Screws, guide rollers, tape ribbon and pressure-pad features are separately manufactured subcomponents grouped under shell owners only for the visual alternative.",
       "Only cassette hubs have six internal engagement teeth; the player spindles remain unchanged.",

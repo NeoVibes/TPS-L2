@@ -1,7 +1,5 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { installControlPointers, bindHoldButton } from '../viewer/control-pointers.mjs';
 
 // A small target model that implements the event behavior relevant to this
@@ -231,15 +229,6 @@ check('Space/Enter hold the accessible button without key-repeat toggles and blu
   }
 });
 
-const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-const sourceHashes = {};
-for (const path of ['viewer/control-pointers.mjs', 'tests/test_control_pointers.mjs']) sourceHashes[path] = hash(await readFile(new URL(`../${path}`, import.meta.url)));
-const report = {
-  schemaVersion: 1, passed: failures.length === 0, generatedAt: new Date().toISOString(), sourceHashes, checks, failures,
-  scope: 'Fake target/canvas event tests for capture routing, propagation, pointer identity, projected drag, selection, momentary release, and accessible keyboard holds. External blur/visibility reset calls cancel(); browser integration must wire those events.',
-  limitations: ['Does not certify a real browser event dispatcher or hardware pointer capture.', 'Does not certify touch/pinch behavior on a real phone, real keyboard focus navigation, rendered geometry picking, or audible output.'],
-};
-await writeFile(new URL('../build/test-results/control-pointers-tests.json', import.meta.url), JSON.stringify(report, null, 2) + '\n');
-console.log(`${report.passed ? 'PASS' : 'FAIL'}: ${checks.length} pointer-control groups passed; ${failures.length} failed`);
+console.log(`${failures.length ? 'FAIL' : 'PASS'}: ${checks.length} pointer-control groups passed; ${failures.length} failed`);
 for (const failure of failures) console.error(`${failure.name}: ${failure.message}`);
 if (failures.length) process.exitCode = 1;

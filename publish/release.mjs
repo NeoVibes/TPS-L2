@@ -22,13 +22,13 @@ import {acquireBuildLock} from '../rebuild/tools/build-lock.mjs';
 
 const stop = reasons => { throw Error(reasons.join('\n') + '\nNo ZIP was made.'); };
 const SCRATCH = new Set(['rebuild/build', 'rebuild/node_modules', 'view.staging', 'view.previous']);   // recreated by installation and builds
-const LEFT_OUT = /(^|\/)\.|(^|\/)__pycache__$|\.(pyc|blend\d+|zip|log)$/;                              // hidden files and folders, caches, Blender backups, archives, logs
+const LEFT_OUT = /(^|\/)\.|(^|\/)__pycache__$|~$|\.(pyc|blend\d+|bak|orig|zip|log)$/;                    // hidden files and folders, caches, backups (Blender's, an editor's, a merge's), archives, logs
 
 /** The files that ship, relative to the kit folder, and the things lying in it that do not. */
-export function shippingFiles() {
+export function shippingFiles(kit = KIT) {
   const ship = [], leftOut = [];
   (function visit(folder) {
-    for (const entry of readdirSync(path.join(KIT, folder), {withFileTypes: true})) {
+    for (const entry of readdirSync(path.join(kit, folder), {withFileTypes: true})) {
       const p = path.posix.join(folder, entry.name);
       if (SCRATCH.has(p)) continue;
       if (LEFT_OUT.test(p)) { leftOut.push(p + (entry.isDirectory() ? '/' : '')); continue; }

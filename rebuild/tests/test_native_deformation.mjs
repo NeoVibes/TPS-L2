@@ -62,5 +62,4 @@ for(const sample of native.plugs){
  }
 }
 assert(maximumPackingAndMorphErrorMm<.002);assert.throws(()=>applyDeformationPositions(new Float32Array(3),[{positions:[0]}],[1]),/topology/);
-writeFileSync('build/test-results/deformation-tests.json',JSON.stringify({passed:true,nativeSha256:model.source_sha256,nativeSamples:native.deformations.length,weightComparisons,plugSamples:native.plugs.length,plugComparisons,maximumPlugPositionErrorMm,scalarComparisons,maximumWeightError,maximumPackingAndMorphErrorMm,weightTolerance:.0005,positionToleranceMm:.002,scope:'Independent native mode and dense tone samples; exact reset; service/exploded deformation overrides; packed surface transfer. No physical spring performance claim.'},null,2)+'\n');
 console.log('NATIVE DEFORMATION PASS',weightComparisons,maximumWeightError,maximumPackingAndMorphErrorMm);

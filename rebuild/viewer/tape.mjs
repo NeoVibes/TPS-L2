@@ -69,7 +69,7 @@ export function tapeKeyWeights(targets, p) {
     let above = TAPE.fullPackRadiusMm, before = null;
     for (const key of keys) {
       if (R >= key.r) {
-        const t = (above - R) / (above - key.r);
+        const t = above === key.r ? 1 : (above - R) / (above - key.r);   // a key at the radius above it takes the whole weight
         weights[key.i] = t; if (before !== null) weights[before] = 1 - t;
         break;
       }

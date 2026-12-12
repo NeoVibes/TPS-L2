@@ -137,7 +137,5 @@ for (const hs of ['out', ...Object.keys(PLUGS[hpKey].states)]) for (const ds of 
   for (const a of sets[0]) for (const b of sets[1]) if (near(a.tree.box, b.tree.box, .01) && pair(a.tree, b.tree, .01)) fail('combination', hs, ds, a.id, 'within 0.01 of', b.id);
   for (const a of sets.flat()) for (const id of around(a.tree.box, .01)) if (!sockets.has(id) && still(id) && pair(a.tree, still(id), .01)) fail('combination', hs, ds, a.id, 'within 0.01 of', id);
 }
-writeFileSync('build/test-results/plug-fit-tests.json', JSON.stringify({passed: !failures.length, failures, pairChecks: checks, deepestSpringPressMm: +deepest.toFixed(4), cords,
-  rules: {contactMm: .002, springPressMm: .05, clearanceMm: .01, cordLength: '0.5% of the whole cord', cordBend: '3 x the cord width'}, steps: STEPS.length}, null, 1) + '\n');
 assert.deepEqual(failures, []);
 console.log('PLUG FIT PASS', checks, 'pair checks');

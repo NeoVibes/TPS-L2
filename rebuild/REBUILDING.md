@@ -4,7 +4,7 @@ You need **Blender 5.2 or newer** and **Node 24**. Open a terminal in this folde
 
 ```sh
 npm ci            # once: installs the two build dependencies (needs the internet)
-npm run build     # Blender reads the model, then view/ is rebuilt (about 70 seconds)
+npm run build     # Blender reads the model, then view/ is rebuilt
 npm test          # checks the result and lists what changed
 ```
 
@@ -27,7 +27,7 @@ An explicit `BLENDER_BIN` is authoritative: an invalid or outdated executable fa
 2. The data files are written to a staging folder and read back the way a browser would read them. From them and the lists in `../edit/`, the build works out the target checks and confirmation levels and writes `master-parts.csv`, `TARGETS.md` and `assessment-results.json`, then the page.
 3. Only then is `view/` replaced, together with `view/build-record.json`. The build moves the old output to a unique sibling backup, promotes the staged output, then deletes the backup. A failed promotion attempts rollback. Failed cleanup after promotion succeeds with a warning naming the leftover backup; the new output is already committed. Failed rollback reports the paths to preserve.
 
-Integrity and freshness are separate. Viewer-only reuse verifies the geometry inventory, lengths and SHA-256 hashes against its existing record, then verifies the staged copy against that same record. It carries those geometry entries forward. Editing viewer source or any of the three editable lists (`edit/service-manual-parts.csv`, `edit/targets.json`, `edit/assessments.json`) is expected and permits rebuilding. Model or export-input changes require a full build. Inputs are captured before work and checked again before promotion; changing them during a build fails.
+Integrity and freshness are separate. Viewer-only reuse verifies the geometry inventory, lengths and SHA-256 hashes against its existing record, then verifies the staged copy against that same record. It carries those geometry entries forward. Editing viewer source or any of the four editable lists (`edit/service-manual-parts.csv`, `edit/targets.json`, `edit/assessments.json`, `edit/parts-ledger.csv`) is expected and permits rebuilding. Model or export-input changes require a full build. Inputs are captured before work and checked again before promotion; changing them during a build fails.
 
 The input guard compares hashes before and after work; it is not an immutable source snapshot and cannot detect an edit restored to identical bytes between checks. Keep sources stable during a build. Git checkouts use LF line endings on every supported contributor platform so source fingerprints remain comparable.
 
@@ -48,7 +48,7 @@ After normal lock acquisition, recognized abandoned stages/backups can be delete
 
 A fresh download has no `build/` folder. Geometry tests report that prerequisite, while the entire fast suite still runs. Suite membership and prerequisites are explicit in `tests/suites.mjs`.
 
-Contributor targets are macOS, Linux and Windows. Local validation has been performed on macOS; Linux and Windows CI coverage is configured but has not been validated locally. The Windows job includes open-file rename denial, where an editor or browser can keep a file handle open and cause rollback.
+The validation workflow runs software checks on macOS, Linux and Windows. The Windows job also checks that a blocked directory rename leaves the existing output intact.
 
 ## Where things are
 

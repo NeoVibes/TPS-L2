@@ -3,17 +3,18 @@
 Operations modify the current session and, when issuing/reconciling IDs, append to
 its registry. They never save the .blend file. Save the native model explicitly.
 """
-import json,os,tempfile,re
+import json,os,tempfile,re,csv,io
 from pathlib import Path
 import bpy
 from part_schema import collect_owners,load_registry,ID_PATTERN,geometry_capable
 
 def _append_registry(path,data,records):
- if not records:return
+ if records:_write_registry(path,data,{**data,'records':data['records']+records})
+
+def _write_registry(path,data,updated):
  # Read again immediately before writing so an intervening edit cannot be lost.
  path=Path(path);current=load_registry(path)
  if current!=data:raise ValueError('Registry changed during authoring. Retry with the current registry.')
- updated={**data,'records':data['records']+records}
  with tempfile.NamedTemporaryFile('w',encoding='utf-8',dir=path.parent,prefix='.part-ids-',delete=False) as f:
   temporary=Path(f.name);json.dump(updated,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
  try:os.replace(temporary,path)
@@ -81,6 +82,32 @@ def mark_helper(obj):
  if isinstance(obj,bpy.types.Object):
   obj['export_enabled']=False
   if 'owner_part_id' in obj:del obj['owner_part_id']
+
+LEDGER_COLUMNS=('piece','part_ids','name','sony_entry','sony_view','sits_on','shape_from','basis','note')
+
+def edit_ledger(path,change):
+ """Rewrite edit/parts-ledger.csv through change(rows, columns), which returns the new rows. Reads a spreadsheet's
+ byte-order mark and Windows line ends as the build does, and writes plain UTF-8 with LF line ends."""
+ path=Path(path)
+ with open(path,encoding='utf-8-sig',newline='') as f:rows=[r for r in csv.reader(f) if r]
+ head=rows[0];columns={n:i for i,n in enumerate(head)}
+ missing=[n for n in LEDGER_COLUMNS if n not in columns]
+ if missing:raise ValueError('parts-ledger.csv has no '+', '.join(missing)+' column')
+ out=io.StringIO();csv.writer(out,lineterminator='\n').writerows([head]+change(rows[1:],columns))
+ with open(path,'w',encoding='utf-8',newline='') as f:f.write(out.getvalue())
+
+def add_ledger_row(part_id,ledger_path,registry_path,basis='model only',note=''):
+ """Give a new part its row in the parts ledger (the build refuses a part without one). Returns its piece number.
+ The registry's last_piece keeps the highest piece number ever issued, so a removed piece's number is never issued again."""
+ data=load_registry(registry_path);last=data.get('last_piece','P-0000');added=[]
+ if not re.fullmatch(r'P-\d{4,}',last):raise ValueError(f'last_piece in {registry_path} must be written P-0001, P-0002 and so on.')
+ def add(rows,c):
+  piece='P-%04d'%(max([int(r[c['piece']][2:]) for r in rows if re.fullmatch(r'P-\d+',r[c['piece']])]+[int(last[2:])])+1)
+  # Recorded before the ledger is written: a failure after this skips a number but never reuses one.
+  _write_registry(registry_path,data,{**{k:v for k,v in data.items() if k!='records'},'last_piece':piece,'records':data['records']})
+  row=['']*len(c);row[c['piece']]=piece
+  row[c['part_ids']]=part_id;row[c['basis']]=basis;row[c['note']]=note;added.append(piece);return rows+[row]
+ edit_ledger(ledger_path,add);return added[0]
 
 def show_in_versions(obj,versions):
  """Show an attached lettering piece only in the named exterior versions (for example ['early']).

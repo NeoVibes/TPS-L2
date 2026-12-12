@@ -5,9 +5,9 @@
 //
 // Looks for what must never be shared: passwords and PINs, API keys and tokens, private keys, logins written into
 // addresses or commands (database and root logins included), files that usually hold keys (Claude Code settings,
-// .env, .npmrc, SSH keys ...), e-mail addresses, phone, card and social security numbers, home-folder paths, and the
-// name, account and computer name of whoever runs it (read from this computer, never written down). Text is read
-// whole; other files by their readable strings, so picture and sound tags are covered; the Blender file is
+// .env, .npmrc, SSH keys ...), e-mail addresses, phone, card and social security numbers, home-folder paths, the data a
+// camera writes into a picture, and the name, account and computer name of whoever runs it (read from this computer,
+// never written down). Text is read whole; other files by their readable strings, so picture and sound tags are covered; the Blender file is
 // decompressed; ZIPs are read entry by entry. Findings are shown masked. Exit code 1 when anything is found.
 // release.mjs runs it on every file that ships, and the repository's checks run it on every push.
 import {readFileSync, readdirSync, lstatSync} from 'node:fs';
@@ -27,9 +27,11 @@ const real = value => !!value && !PLACEHOLDER.test(value.replace(/^["'`]|["'`]$/
 const ISSUER = /^(?:4\d{12}(?:\d{3}){0,2}|(?:5[1-5]\d\d|2(?:2[2-9][1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720))\d{12}|3[47]\d{13}|(?:6011|65\d\d|64[4-9]\d)\d{12,15}|35(?:2[89]|[3-8]\d)\d{12,15}|3(?:0[0-5]|[68]\d)\d{11})$/;
 const luhn = digits => [...digits].reverse().reduce((sum, d, i) => sum + (i % 2 ? [0, 2, 4, 6, 8, 1, 3, 5, 7, 9][d] : +d), 0) % 10 === 0;
 const ALLOWED_MAIL = /(?:@|\.)(?:example\.(?:com|org|net)|[\w-]+\.(?:invalid|test|example|localhost)|users\.noreply\.github\.com)$|^(?:noreply@github\.com|git@github\.com)$/i;
-// Domains are written in lower case, and a bare two-letter ending needs a name of three letters or more in front
-// (web.de, gmx.at); short random runs from pictures and compressed data (ab.cd, 9M.lq) are not addresses.
+// A bare two-letter ending needs a name of three letters or more in front (web.de, gmx.at). In readable runs pulled from
+// a binary file a domain must also be lower case: short random runs from pictures and compressed data (ab.cd, 9M.lq) are
+// not addresses. In text, capitals do not make an address anything else, so the domain is compared in lower case.
 const realDomain = domain => { const labels = domain.split('.'); return domain === domain.toLowerCase() && /[a-z]/.test(labels.at(-2)) && !(labels.length === 2 && labels[1].length === 2 && labels[0].length < 3); };
+const COMMON_ENDING = /\.(?:[a-z]{2}|com|org|net|edu|gov|mil|int|info|biz|io|ai|app|dev|xyz|online|site|tech|cloud|email|name|pro|mobi)$/;
 const FILE_EXTENSION = /\.(?:png|jpe?g|gif|svg|webp|ico|js|mjs|cjs|ts|css|json|html?|md|txt|py|blend|zip|mp3|wav|ogg|glb|gltf|ya?ml)$/i;
 
 /** [rule, what it is, pattern, optional check on the match]. Patterns are written so that this file does not match itself. */
@@ -56,8 +58,10 @@ const RULES = [
   ['password', 'a login in an Authorization header', /\bAuthorization:\s*(?:Bearer|Basic|token)\s+([A-Za-z0-9._~+/=-]{8,})/gi, m => real(m[1])],
   ['root-login', 'a root login', /\bssh\s+(?:-\S+\s+)*root@[\w.-]+|\broot:\$[0-9a-z]{1,2}\$|\b(?:user(?:name)?|login)["']?\s*[:=]\s*["']?root\b/gi],
   ['pin', 'a PIN or security code', /\b(?:pin(?:[ _-]?(?:code|number|no))?|passcode|security[ _-]?code|cvv|cvc)\b["']?\s*(?:is|[:=#])\s*["']?(\d{4,8})["']?(?![\d.])/gi],
-  // A real domain ends in a lower-case country code or common ending; this keeps out code such as matrix@v.co or obj@mesh.vertices.
-  ['email', 'an e-mail address', /(?<![\w.%+-])[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)*[A-Za-z0-9-]{2,}\.(?:[a-z]{2}|com|org|net|edu|gov|mil|int|info|biz|io|ai|app|dev|xyz|online|site|tech|cloud|email|name|pro|mobi)\b(?!\.?[A-Za-z0-9_(])/g, m => realDomain(m[0].split('@')[1]) && !ALLOWED_MAIL.test(m[0]) && !FILE_EXTENSION.test(m[0])],
+  // Any ending of 2 to 24 letters counts (.blog, .social, .photography). In Python an @ between two names
+  // multiplies matrices, and Blender code is full of it written without spaces, so in a .py file only the common endings count.
+  ['email', 'an e-mail address', /(?<![\w.%+-])[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)*[A-Za-z0-9-]{2,}\.[A-Za-z]{2,24}\b(?!\.?[A-Za-z0-9_(\[])/g,
+    (m, name, binary) => { const domain = m[0].split('@')[1]; return realDomain(binary ? domain : domain.toLowerCase()) && !ALLOWED_MAIL.test(m[0]) && !FILE_EXTENSION.test(m[0]) && (!/\.py$/i.test(name) || COMMON_ENDING.test(m[0].toLowerCase())); }],
   ['phone', 'a phone number', /(?<![\w+.-])(?:\(\d{3}\)\s?\d{3}-\d{4}|\d{3}-\d{3}-\d{4}|\+\d{1,3}[ -]\(?\d{1,4}\)?[ -]\d{3,4}[ -]\d{3,4})(?![\w.-])/g],
   ['ssn', 'a social security number', /(?<![\w-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\w-])/g],
   ['card', 'a payment card number', /(?<![\w./=#:@-])[2-6]\d{3}(?:[ -]?\d{4}){2}[ -]?\d{1,7}(?![\w.-])/g, m => { const d = m[0].replace(/\D/g, ''); return ISSUER.test(d) && luhn(d); }],
@@ -73,6 +77,26 @@ const FILES = [
   [/(?:^|\/)(?:credentials|secrets?)(?:\.\w+)?$/i, 'a file named for credentials or secrets'],
   [/(?:^|\/)\.(?:bash|zsh|sh|python|node_repl|mysql|psql|lesshst)_?history$/, 'a shell or tool history'],
 ];
+
+// What a camera or an editing program writes into a picture: the EXIF block (camera, time, place; in a JPEG, HEIC or
+// WebP, and as its own chunk in a PNG) and the XMP packet (author, program, place). They are binary, so the text rules miss them.
+const PICTURE = /\.(?:png|jpe?g|gif|webp|heic|heif|avif|tiff?)$/i;
+// A TIFF keeps them as tags in its own directories: make, model, artist, copyright, the EXIF and GPS directories, XMP,
+// the camera owner, the body serial number and the Windows author field.
+const TIFF_TAGS = new Set([0x010f, 0x0110, 0x013b, 0x8298, 0x8769, 0x8825, 0x02bc, 0xa430, 0xa431, 0x9c9d]);
+function tiffCarries(bytes) {
+  if (bytes.length < 8) return false;
+  const little = bytes.toString('latin1', 0, 4) === 'II*\0';
+  if (!little && bytes.toString('latin1', 0, 4) !== 'MM\0*') return false;
+  const u16 = at => little ? bytes.readUInt16LE(at) : bytes.readUInt16BE(at), u32 = at => little ? bytes.readUInt32LE(at) : bytes.readUInt32BE(at);
+  for (let ifd = u32(4), seen = 0; ifd > 0 && ifd + 2 <= bytes.length && seen < 32; seen++) {
+    const count = u16(ifd);
+    for (let i = 0; i < count && ifd + 2 + i * 12 + 12 <= bytes.length; i++) if (TIFF_TAGS.has(u16(ifd + 2 + i * 12))) return true;
+    ifd = ifd + 2 + count * 12 + 4 <= bytes.length ? u32(ifd + 2 + count * 12) : 0;
+  }
+  return false;
+}
+const PICTURE_DATA = ['Exif\0\0', 'eXIf', 'XML:com.adobe.xmp', 'http://ns.adobe.com/xap/1.0/', '<x:xmpmeta'].map(text => Buffer.from(text, 'latin1'));
 
 /** Words that identify whoever runs this: account, full name, computer names. Not used on CI machines. */
 function computerWords() {
@@ -112,7 +136,7 @@ export function scanText(name, text, {binary = false} = {}) {
     return lo + 1;
   };
   for (const [rule, what, pattern, keep] of RULES)
-    for (const m of text.matchAll(pattern)) if (!keep || keep(m)) found.push({name, line: lineAt(m.index), rule, what, sample: mask(m[0])});
+    for (const m of text.matchAll(pattern)) if (!keep || keep(m, name, binary)) found.push({name, line: lineAt(m.index), rule, what, sample: mask(m[0])});
   for (const pattern of COMPUTER)
     for (const m of text.matchAll(pattern)) found.push({name, line: lineAt(m.index), rule: 'this-computer', what: "this computer's user, owner or computer name", sample: mask(m[0])});
   return found;
@@ -159,6 +183,8 @@ export function scanBuffer(name, bytes) {
   } catch (error) {
     return [...found, {name, line: null, rule: 'unreadable', what: 'a file that could not be opened to check: ' + error.message, sample: ''}];
   }
+  if (PICTURE.test(name) && (PICTURE_DATA.some(mark => bytes.includes(mark)) || tiffCarries(bytes)))
+    found.push({name, line: null, rule: 'picture-data', what: 'a picture that carries camera, place or author data; save it again without them', sample: ''});
   const binary = bytes.subarray(0, 65536).includes(0);
   return [...found, ...scanText(name, binary ? readableStrings(bytes) : bytes.toString('utf8'), {binary})];
 }

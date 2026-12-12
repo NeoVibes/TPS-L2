@@ -1,15 +1,13 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
-import {readFile, writeFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {createHash} from 'node:crypto';
 import {BufferAttribute, BufferGeometry} from 'three';
 import {mergeOwnerGeometries} from '../viewer/owner-geometry.mjs';
 
 const metadataBytes=await readFile('build/exports/model-packed.json');
 const model=JSON.parse(metadataBytes), compressed=await readFile('build/exports/model-packed.bin.gz');
 const bytes=gunzipSync(compressed), raw=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length);
-const sha=value=>createHash('sha256').update(value).digest('hex');
 let before=0,after=0,triangleCount=0,attributeComparisons=0;
 const changed=[];
 for(const part of model.parts){
@@ -61,10 +59,4 @@ assert.equal(mergeOwnerGeometries([{geometry:triangle(),materialIndex:0},{geomet
 assert.throws(()=>mergeOwnerGeometries([{geometry:triangle(),materialIndex:0,ownerId:'A'},{geometry:triangle(),materialIndex:0,ownerId:'B'}],[opaque]),/ownership/);
 const broken=triangle();broken.setIndex([0,1,99]);
 assert.throws(()=>mergeOwnerGeometries([{geometry:triangle(),materialIndex:0},{geometry:broken,materialIndex:0}],[opaque]),/outside/);
-const report={passed:true,nativeSha256:model.source_sha256,metadataSha256:sha(metadataBytes),geometrySha256:sha(compressed),helperSha256:sha(await readFile('viewer/owner-geometry.mjs')),
- beforeDrawChunks:before,afterDrawChunks:after,savedDrawChunks:before-after,ownersChanged:changed.length,trianglesVerified:triangleCount,attributeScalarComparisons:attributeComparisons,
- maximumPositionChangeMm:0,maximumNormalChange:0,sourceTrianglesPreservedExactly:true,componentOwnershipPreserved:true,transparentChunksPreserved:true,
- scope:'Opaque chunks merged only inside an existing component and material; no cross-owner instancing, simplification or geometry modification. FPS still requires named-device browser measurement.',
- changedOwners:changed.sort((a,b)=>b.saved-a.saved)};
-await writeFile('build/test-results/owner-merge-tests.json',JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify({passed:report.passed,before,after,saved:before-after,trianglesVerified:triangleCount,attributeScalarComparisons:attributeComparisons}));
+console.log(JSON.stringify({passed:true,before,after,saved:before-after,trianglesVerified:triangleCount,attributeScalarComparisons:attributeComparisons}));

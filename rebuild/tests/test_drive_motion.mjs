@@ -1,9 +1,8 @@
 import './test_setup.mjs';
-import {pageHtml,modelFile,geometryBytes,geometryBuffer,viewFiles,buildRecord,fakeDocument} from './kit_files.mjs';
+import {pageHtml,modelFile,geometryBytes,geometryBuffer,viewFiles,fakeDocument} from './kit_files.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {beltTravel,advancePartAngle,stripeCoverage,wrapDistance} from '../viewer/drive-motion.mjs';
@@ -13,7 +12,7 @@ import {countGeometry} from './geometry_contract.mjs';
 import {tourMotion} from '../viewer/tour-timeline.mjs';
 const windSpeed=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../../edit/targets.json',import.meta.url),'utf8')).targets.find(t=>t.id==='motor.speed_while_winding').value;
 
-const read=p=>JSON.parse(fs.readFileSync(p)),hash=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const read=p=>JSON.parse(fs.readFileSync(p));
 const model=read('build/exports/model.json'),packed=read('build/exports/model-packed.json'),viewer=read('build/viewer-data/model.json');
 assertInventoryCoverage(model);
 const bytes=gunzipSync(fs.readFileSync('build/exports/model.bin.gz'));
@@ -137,6 +136,4 @@ for(const id of ['MTR-001','MTR-002','MTR-003','MTR-010','MTR-013','MTR-030','MT
 for(const id of ['MTR-004','MTR-005','MTR-020','MTR-025','MTR-011','MTR-031','MTR-033'])assert.ok(context.partIds.includes(id),'Cutaway retains moving and stationary inspection references');
 for(const pid of ['MTR-001','MTR-002','MTR-003','MTR-010','MTR-011','MTR-012','MTR-013','MTR-030','MTR-031','MTR-032','MTR-033','MTR-034','MTR-040','MTR-041','MTR-042'])if(context.partIds.includes(pid))assert.deepEqual(model.parts.find(p=>p.id===pid).spin,{},'Fixed motor part exported as rotating');
 assert.equal(model.parts.filter(p=>p.belt).length,2);
-const report={passed:true,nativeSha256:model.source_sha256,metadataSha256:hash('build/exports/model.json'),packedMetadataSha256:hash('build/exports/model-packed.json'),buildReportSha256:buildRecord().sha256,trianglesPreserved:triangles,positionNormalScalarsCompared:scalars,seamTriangles,coordinateRoundTripComparisons:coordinateComparisons,phaseChecks,motorWitnessFaces:masks,sourceHashes:Object.fromEntries(['viewer/drive-motion.mjs','viewer/drive-materials.mjs','tools/belt_geometry.py','tests/test_drive_motion.mjs'].map(p=>[p,hash(p)])),browserVisualAcceptance:false,scope:'Native/current-mesh and exported geometry, signed velocities, full seam, one stripe, packing/loading, material masks, state/phase and cutaway contracts. This is not a WebGL rendering or perceptual motion-visibility test.'};
-fs.writeFileSync('build/test-results/drive-motion-tests.json',JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify(report));
+console.log(`Drive motion: ${triangles} triangles kept, ${scalars} position and normal values compared, ${phaseChecks} phase checks.`);

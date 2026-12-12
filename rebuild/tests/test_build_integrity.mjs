@@ -66,6 +66,12 @@ if (!process.env.PTP_INTEGRITY_FIXTURE) {
     await buildView(true); await validateView(view);
     await writeFile(file, bytes);
   }
+  const releaseFile = path.join(ROOT, 'config/release.json'), releaseBytes = await readFile(releaseFile);
+  for (const repository of ['javascript:alert(1)//', 'http://github.com/example/x', 'https://example.org/x']) {
+    await writeFile(releaseFile, JSON.stringify({...JSON.parse(releaseBytes), repository}));
+    await rejected(/repository/);
+  }
+  await writeFile(releaseFile, releaseBytes);
   // A manifest cannot omit package files, invent traversal paths, or bless a link.
   const fresh = JSON.parse(await readFile(path.join(view, 'build-record.json')));
   const packageName = Object.keys(geometryRecord()).find(p => p !== 'geometry/model.js');

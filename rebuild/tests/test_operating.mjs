@@ -1,7 +1,5 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { createOperatingState, dispatchOperating, advanceOperating, resetOperating, OPERATING_POLICY } from '../viewer/operating-state.mjs';
 import { createAudioEngine, generateTestSignal } from '../viewer/audio.mjs';
 import { SIDE_SECONDS } from '../viewer/tape.mjs';
@@ -153,11 +151,4 @@ const pendingEnable = delayedAudio.enable(pendingState);
 resetOperating(pendingState); delayedAudio.sync(pendingState); releaseResume(); await pendingEnable;
 assert.equal(delayedAudio.status.state, 'off'); assert.equal(MockContext.instances.at(-1).active.size, 0); await delayedAudio.dispose();
 
-const sourceHashes = {};
-for (const path of ['viewer/operating-state.mjs','viewer/audio.mjs','viewer/shared/audio-policy.mjs','tests/test_operating.mjs']) sourceHashes[path] = createHash('sha256').update(await readFile(path)).digest('hex');
-await writeFile('build/test-results/operating-tests.json', JSON.stringify({
-  passed: true, sourceHashes,
-  checks: ['elapsed-time consistency','2000 mixed operating actions','stop/eject/loading and reset','independent stereo volumes','tone and Hot Line simulation','autoplay denial and retry','background recovery','failed initialization cleanup','stale async resume'],
-  scope: 'Module and mocked audio tests; not physical or browser verification.',
-}, null, 2) + '\n');
 console.log('Operating state and generated audio: time-step consistency, mixed actions, stereo/tone/Hot Line, autoplay denial, background recovery, stale resume and reset passed.');

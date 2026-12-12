@@ -1,8 +1,7 @@
 import './test_setup.mjs';
 import {assertInventoryCoverage} from './inventory_contract.mjs';
 import assert from 'node:assert/strict';
-import {readFile,writeFile} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import {createExplodedLayout,explodedOffset} from '../viewer/exploded-layout.mjs';
 import config from '../config/model.json' with {type:'json'};
 
@@ -94,8 +93,4 @@ assert.throws(()=>createExplodedLayout([model.parts[0],model.parts[0]]),/Duplica
 assert.throws(()=>createExplodedLayout([{id:'NO-BOUNDS'}]),/bounds/);
 assert.throws(()=>createExplodedLayout(model.parts,{gapMm:-1}),/Invalid/);
 assert.deepEqual(createExplodedLayout([]).bounds.dimensions,[0,0,0]);
-const sourceHashes={};
-for(const path of ['viewer/exploded-layout.mjs','tests/test_exploded_layout.mjs','build/viewer-data/model.json'])sourceHashes[path]=createHash('sha256').update(await readFile(path)).digest('hex');
-const report={passed:true,nativeSha256:model.source_sha256,sourceHashes,parts:ownerIds.length,assemblies:layout.groups.length,rigidityPairsChecked,axialPairsChecked,maximumRegistrationErrorMm,maximumDimensionErrorMm,layoutMilliseconds:durationMs,bounds:layout.bounds,groups:layout.groups.map(group=>({id:group.id,name:group.name,parts:group.partIds.length,offset:group.offset})),scope:'Rigid display assemblies, source-axis registration, whole-part camera bounds, deterministic identity coverage and exact zero reset. No label-driven packing, collision-free removal, or factory sequence is claimed.'};
-await writeFile('build/test-results/exploded-layout-tests.json',JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify(report,null,2));
+console.log(`Exploded layout: ${ownerIds.length} parts in ${layout.groups.length} assemblies; ${rigidityPairsChecked} rigidity and ${axialPairsChecked} axial pairs checked; largest registration error ${maximumRegistrationErrorMm} mm.`);

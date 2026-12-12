@@ -61,7 +61,8 @@ export function bindHoldButton(button,setActive) {
  const start=()=>{if(!held){held=true;setActive(true);}},end=()=>{if(held){held=false;setActive(false);}};
  button.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();button.setPointerCapture(event.pointerId);start();});
  for(const name of ['pointerup','pointercancel','lostpointercapture','blur'])button.addEventListener(name,end);
- button.addEventListener('keydown',event=>{if(event.code==='Space'||event.code==='Enter'){event.preventDefault();start();}});
+ // A key with Cmd, Ctrl or Alt belongs to the browser; the release still ends a hold started with the plain key.
+ button.addEventListener('keydown',event=>{if(event.metaKey||event.ctrlKey||event.altKey)return;if(event.code==='Space'||event.code==='Enter'){event.preventDefault();start();}});
  button.addEventListener('keyup',event=>{if(event.code==='Space'||event.code==='Enter'){event.preventDefault();end();}});
  return {cancel:end};
 }

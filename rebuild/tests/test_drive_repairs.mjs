@@ -78,4 +78,4 @@ for(const mode of ['play','ff','rew']){
  report.bayEndsMm={cassetteToTopRail:top,cassetteToBatteryBlock:battery,rivetToRail:rivetGap,topFlapAboveRail:topGap,bottomSeams};}
 
 report.scope='S gear A, shaft, reel table and spindle turn as one; FR gear A clears S gear B axially in REW; carriage slot section clears the guide pin over the STOP-PLAY travel; EJECT tongue pushes the native cassette within 0.05 mm without crossing; bay end gaps, rail outside dimensions, rivet clearance, fold plane and closed flap rest. Vertex and section measures on the native export; exact mesh clearance and both cassette models are checked in the geometry tools.';
-fs.writeFileSync('build/test-results/drive-repairs-tests.json',JSON.stringify(report,null,2)+'\n');console.log('DRIVE REPAIRS PASS',JSON.stringify(report.ejectTongueGapMm),report.frGearAToSGearBFaceMm.toFixed(4),report.carriageSlotToPinMm.toFixed(4));
+console.log('DRIVE REPAIRS PASS',JSON.stringify(report.ejectTongueGapMm),report.frGearAToSGearBFaceMm.toFixed(4),report.carriageSlotToPinMm.toFixed(4));

@@ -31,7 +31,7 @@ The *Exterior version* choice on the transport controller switches between Later
 
 ## Part IDs
 
-IDs are issued once and never reused; a removed part's ID stays reserved in `../rebuild/config/part-ids.json`. Renaming an object does not change its ID.
+IDs are issued once and never reused; a removed part's ID stays reserved in `../rebuild/config/part-ids.json`. Renaming an object does not change its ID. The build refuses a part without a row in `parts-ledger.csv`.
 
 In Blender's Python console, load `../rebuild/tools/authoring.py` and use:
 
@@ -42,6 +42,7 @@ In Blender's Python console, load `../rebuild/tools/authoring.py` and use:
 | Mark an object or collection as not part of the model | `mark_helper(object_or_collection)` |
 | Show a lettering piece only in some exterior versions | `show_in_versions(piece, ['intermediate', 'early'])` |
 | Fill in missing viewer settings | `complete_defaults(part)` |
+| Give a new part its ledger row | `add_ledger_row(part_id, ledger_path, registry_path)` |
 
 `registry_path` is the path to `part-ids.json`. The helpers do not save; you do. The build refuses a model with a missing or duplicate ID and says which object to fix.
 
@@ -51,13 +52,14 @@ Keep the scene properties that begin `release_serial_` and the "12345" marking t
 
 `music/canon-in-d.mp3` is the recording on the tape, from the start of side A. To use another, replace that file with an MPEG-1 Layer III file that starts with an Info frame and carries no tags (no title, artist or cover art: the build refuses them, since they can hold names). Then run a full build in `../rebuild/`.
 
-## The three lists
+## The four lists
 
 After changing one, run `npm run build:viewer` in `../rebuild/`; Blender is not needed.
 
-- `service-manual-parts.csv`: what Sony's manual says exists. `model_part_ids` names the model parts that represent an entry; blank means not modelled. Write `EXT-030/later` when only one state of a part is the manual's part.
+- `service-manual-parts.csv`: what Sony's manual says exists. `model_part_ids` names the model parts that represent an entry. An entry with none must be for the earlier model, servicing or packing, or be named by a piece still to make. Write `EXT-030/later` when only one state of a part is the manual's part.
 - `targets.json`: the numbers the model is meant to match, each with a value, a tolerance, a unit, a class and one line on what it rests on.
 - `assessments.json`: accepted confirmations. This is what raises a part's level.
+- `parts-ledger.csv`: one row per physical piece. A row naming model parts in `part_ids` is modelled; a row naming none is still to make and needs a `name`, a `basis`, and a Sony entry, a photograph or Sony's view and grid cell. Piece numbers are never reused: `last_piece` in `../rebuild/config/part-ids.json` is the highest issued, and only rises.
 
 ## Accepting a confirmation
 

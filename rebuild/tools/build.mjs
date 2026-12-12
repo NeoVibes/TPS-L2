@@ -144,12 +144,13 @@ export async function buildView(viewerOnly, {captured, hooks = {}, signal} = {})
 
 /** One paragraph on what the lists say: how many rows, at what levels, and how the model compares with the targets. */
 function printLists({rows, levels, checks, targetFile}) {
-  const modelled = rows.filter(r => r.status === 'modelled'), count = {};
-  for (const row of rows) { const level = levels.get(row.row_id).level; count[level] = (count[level] || 0) + 1; }
+  const status = {}, count = {};
+  for (const row of rows) status[row.status] = (status[row.status] || 0) + 1;
+  for (const {level} of levels.values()) if (level !== null) count[level] = (count[level] || 0) + 1;
   const outcomes = {pass: 0, fail: 0, 'no check': 0, 'no data': 0};
   for (const t of targetFile.targets) outcomes[targetOutcome(checks, t.id).status]++;
-  console.log('Wrote view/master-parts.csv: ' + modelled.length + ' modelled rows, ' + (rows.length - modelled.length) + ' service-manual entries not modelled. Confirmation levels: ' +
-    Object.entries(count).map(([level, n]) => n + ' at level ' + level).join(', ') + '.');
+  console.log('Wrote view/master-parts.csv: ' + (status.modelled || 0) + ' modelled rows, ' + (status['to make'] || 0) + ' pieces still to make, and of Sony\'s entries ' + (status['not in this unit'] || 0) + ' not in this unit and ' +
+    (status['not part of the player'] || 0) + ' not part of the player. Confirmation levels: ' + Object.entries(count).map(([level, n]) => n + ' at level ' + level).join(', ') + '.');
   console.log('Wrote view/TARGETS.md: of ' + targetFile.targets.length + ' targets the model passes ' + outcomes.pass + ', fails ' + outcomes.fail + ', and ' + outcomes['no check'] + ' have no check yet' + (outcomes['no data'] ? ' (' + outcomes['no data'] + ' could not be checked)' : '') + '.');
 }
 

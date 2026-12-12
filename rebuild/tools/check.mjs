@@ -4,11 +4,11 @@
 // it still works, but it does not show the latest edit until "npm run build" has been run.
 import {readFile, lstat, readdir} from 'node:fs/promises';
 import path from 'node:path';
-import {ROOT, VIEW, json, kitPath, walk, modelInputs, viewerInputs, dependencyVersions, inputChanges, haveWorkingFiles, verifyExports, serviceCatalog, SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS} from './integrity.mjs';
+import {ROOT, VIEW, json, kitPath, walk, modelInputs, viewerInputs, dependencyVersions, inputChanges, haveWorkingFiles, verifyExports, serviceCatalog, repositoryProblem, SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER} from './integrity.mjs';
 import {validateServiceCatalog} from '../viewer/part-information.mjs';
 import {computerPathsIn} from './blend_file.mjs';
 import {targetProblems} from './targets.mjs';
-import {listRows, assessmentProblems, versionProblems} from './confirmation.mjs';
+import {listRows, assessmentProblems, versionProblems, partsLedger, ledgerProblems} from './confirmation.mjs';
 import {validateView} from './view-integrity.mjs';
 
 export async function checkKit() {
@@ -34,7 +34,7 @@ export async function checkKit() {
     const offered = view.meta.exterior?.versions || [], labelled = (release.exteriors || []).map(e => e.id);
     if (JSON.stringify(offered) !== JSON.stringify(labelled)) throw Error('the exterior versions in the Blender file (' + offered.join(', ') + ') and the labels in config/release.json (' + labelled.join(', ') + ') must be the same, in the same order');
     if ((release.exteriors || []).some(e => !e.label || !e.lettering || !e.serials)) throw Error('every exterior version in config/release.json needs a label, its lettering and a serial range');
-    if (release.repository && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(release.repository)) throw Error('"repository" in config/release.json must be empty or a GitHub repository address (https://github.com/owner/name)');
+    if (repositoryProblem(release.repository)) throw Error(repositoryProblem(release.repository));
     if (!serial?.fictional || serial.value !== release.fictionalSerial) throw Error('the fictional serial marking is missing or altered');
   });
   await rule('service catalogue', async () => {
@@ -47,14 +47,19 @@ export async function checkKit() {
   let results = null;
   await rule('targets and assessments', async () => {
     const targetFile = await json(TARGETS), file = await json(ASSESSMENTS);
-    const problems = [...targetProblems(targetFile, ids), ...versionProblems(targetFile, view.meta), ...(view.measured ? assessmentProblems(file, listRows(view, await serviceCatalog()), targetFile) : [])];
+    const problems = [...targetProblems(targetFile, ids), ...versionProblems(targetFile, view.meta), ...(view.measured ? assessmentProblems(file, listRows(view, await serviceCatalog(), await partsLedger()), targetFile) : [])];
     if (problems.length) throw Error(problems.join('; '));
     facts.targets = targetFile.targets.length; facts.assessments = file.assessments.length;
+  });
+  await rule('parts ledger', async () => {
+    const ledger = await partsLedger(), problems = ledgerProblems(ledger, await serviceCatalog(), ids);
+    if (problems.length) throw Error(problems.length + ' to fix:\n  - ' + problems.join('\n  - '));
+    facts.pieces = ledger.length;
   });
   await rule('assessment results', async () => {
     results = JSON.parse(await readFile(path.join(VIEW, 'assessment-results.json'), 'utf8'));
     if (results.bound_to.model !== view.meta.source_sha256) throw Error('view/assessment-results.json was worked out from a different model than the geometry beside it');
-    for (const [key, file] of [['targets', TARGETS], ['assessments', ASSESSMENTS], ['service_list', SERVICE_PARTS_CSV]])
+    for (const [key, file] of [['targets', TARGETS], ['assessments', ASSESSMENTS], ['service_list', SERVICE_PARTS_CSV], ['parts_ledger', PARTS_LEDGER]])
       if (results.bound_to[key] !== record.viewer_inputs[kitPath(file)]) throw Error('view/assessment-results.json was not worked out from the ' + kitPath(file) + ' this build used');
   });
   // The kit describes itself as it is now. Notes about earlier versions belong in release notes, not in its files.

@@ -19,7 +19,7 @@ Unofficial project, not affiliated with or endorsed by Sony.
 | `rebuild/` | Turning an edit into a new `view/` | `rebuild/REBUILDING.md`. Needs Blender and Node 24. |
 | `publish/` | Releasing your own version | `publish/PUBLISHING.md`. |
 
-Keep `view/index.html` and `view/geometry/` side by side. Chrome and Safari are supported; Firefox is untested. The v0.3.2 automated Chrome checks passed from disk and a web server: the views, the drawers, the transport, the Actions menu and the same actions on the model, the sound, full screen, narrow windows, contrast in light and dark, and the page without 3D or with a geometry file missing. Safari is checked by hand.
+Keep `view/index.html` and `view/geometry/` side by side. Chrome and Safari are supported; Firefox is untested. The v0.3.3 automated Chrome checks passed from disk and a web server: the views, the drawers, the transport, the Actions menu and the same actions on the model, the sound, full screen, narrow windows, contrast in light and dark, and the page without 3D or with a geometry file missing. Safari is checked by hand.
 
 In the viewer the model fills the page. Above it are the four views (**Assembled**, **Opened up**, **Exploded**, **All parts**) and three drawers: **Explore** (guided tour, closer looks, camera, motion speed), **Parts** (search by part name, model part ID, or the service manual's Ref. No. and Part No., try `8-835-008-11`; every part with its confirmation level) and **About**. Below it are the exterior version, the **Actions** menu, the transport, the sound choice, volume and tone. The corner button shows the model alone; its X, or Escape, brings the rows back.
 
@@ -51,7 +51,7 @@ If graphics cannot start, the parts catalog remains available, with one manual *
 
 A part's level is the lowest level among the features that define it.
 
-- `view/master-parts.csv` lists every part, and every service-manual part not modelled yet, with its level and its size in the model. Those sizes are the model's own, not measurements.
+- `view/master-parts.csv` lists every piece of the player, modelled or still to make, and the Sony entries that are not in this unit or not part of the player, with each part's level and its size in the model. Those sizes are the model's own, not measurements.
 - `view/TARGETS.md` lists the numbers the model is meant to match and how it compares today.
 
 What the model rests on: its shapes and places are estimated from photographs, videos and Sony's service manual, and none was measured on a real unit. The wiring follows Sony's schematic and board drawings; its routes, gauges and lengths are designed. The tests check its connections only within the model: every wire end on its land and every wire touching only its own lands, within 0.002 mm. The accessories' plugs, places and cord routes, and the cells' seats, are designed to fit the model. The approximations known so far are listed below.
@@ -60,11 +60,11 @@ Known problems:
 
 - **Body:** the front is about 88 mm wide in the model; the target is 85 mm. Depth, window shape and margins are uncertain.
 - **Cassette bay:** narrowing the body to its target width leaves 1.398 mm for the left wall and clearance, below the 2 mm working minimum. The end gaps are 1.65 mm at the top rail and 1.0 mm at the battery-end block; these are designed model gaps.
-- **Drive:** the flywheel's depth remains about 1 mm away from the photographed target; its belt-groove width now meets the target. Belts and springs are shown only.
-- **Headphone end:** the servo board, lock assembly, motor and control base are laid out differently from the real player here, so the FF and REW levers and the lock plate pass through L601, RV601, Q603, C606 and some wires, the lock spring and counter bracket run into the motor, and the control base meets the POWER switch parts. Photographs suggest a thicker, longer motor and a larger board sitting further toward this end. Rebuilding this end as one group is left to a later release.
+- **Drive:** the flywheel's depth differs from its target by about 1 mm. Its belt-groove width meets the target. Belts and springs are shown only.
+- **Headphone end:** the layout of the servo board, lock assembly, motor and control base is approximate. The FF and REW levers and the lock plate pass through L601, RV601, Q603, C606 and some wires. The lock spring and counter bracket run into the motor, and the control base meets the POWER switch parts. These parts need to be revised together.
 - **Board copper:** in places the copper disagrees with the schematic as the model reads it. On the main board, 7 joins and 9 breaks between copper areas, where Sony's board drawing is not legible enough to settle them; on the servo board, the + rail is split at R607/R609 and RV601's free end is joined to its wiper; on the jack board, the return island of R814 and R815 reaches no ground. Some may be errors in the model's reading of the schematic rather than in the copper.
 - **Solids:** many parts are not single closed solids; the master list says which and why.
-- **Early exterior:** its white STEREO and dark key legends are printed over the moulded letters of the shared shells; a real early player is flat there. The older lettering is placed by eye from one photograph.
+- **Early exterior:** the model prints the white STEREO and dark key legends over the moulded letters of the shared shells. The surfaces should be flat there. The lettering positions are estimates.
 - **DC IN socket:** the socket's positive contact and its battery switch sit behind the plug cavity's floor, so nothing in the model touches the adapter plug's barrel. Plugging in opens the switch, but how the plug does that inside the socket is not shown. The plug seats with its barrel end on the cavity floor, 1.41 mm off the case.
 - **Accessory cords:** as posed unplugged, the headphones' coil and the adapter's wraps bend tighter than three times the cord's width. The lengths that move when they are plugged in meet that.
 - **Separated views** are illustrations, not removal instructions.
