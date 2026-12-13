@@ -49,8 +49,9 @@ assert.equal(linked.url, 'https://github.com/example/portable-tape-player/issues
 assert.equal(submission('part', former, 'https://github.com/example/x').url, 'https://github.com/example/x/issues/new?template=part.yml&part=' + encodeURIComponent(former.manual_part_no));
 assert.equal(submission('part', null, 'https://github.com/example/x').url, 'https://github.com/example/x/issues/new?template=part.yml');
 assert.match(submission('part', null, '').text, /^New or corrected part\n/);
-for (const address of ['javascript:alert(1)//', 'data:text/html,x', 'http://github.com/example/x', '//example.org/x'])
-  assert.equal(submission('part', part, address).url, null, 'a repository setting that is not an https address must never become a link: ' + address);
+for (const address of ['javascript:alert(1)//', 'data:text/html,x', 'http://github.com/example/x', '//example.org/x',
+  'https://example.org/user/project', 'https://github.com/example/..', 'https://github.com/example/x?extra=1'])
+  assert.equal(submission('part', part, address).url, null, 'Only a GitHub repository can open an issue form');
 // The two issue forms are kept in publish/github/ under the names the addresses use. Both carry the
 // privacy reminders, ask which exterior version the player is, and accept links in place of uploads.
 for (const form of ['confirmation.yml', 'part.yml']) {

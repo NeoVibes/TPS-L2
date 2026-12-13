@@ -39,7 +39,13 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
     status = { state, message };
     onStatus(status);
   };
-  const pauseMusic = () => { starting = null; if (music && !music.element.paused) music.element.pause(); };
+  const pauseMusic = () => {
+    starting = null;
+    // Re-anchor on the next start. Reset can reuse revision zero, and the
+    // tolerance for uninterrupted playback could hide a short rewind.
+    musicRevision = -1;
+    if (music && !music.element.paused) music.element.pause();
+  };
   const stopSources = () => {
     for (const node of [source, roomSource]) if (node) { try { node.stop(); } catch {} node.disconnect(); }
     source = roomSource = null;
@@ -53,7 +59,7 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
   };
   const wantsMusic = () => latest?.audioSource === 'music';
   const musicPlayable = () => Boolean(latest && !disposed && latest.audioEnabled && visible && !latest.muted && wantsMusic() && latest.mode === 'play' &&
-    isTapeMoving(latest) && context?.state === 'running');
+    isTapeMoving(latest) && (latest.playbackScale ?? 1) > 0 && context?.state === 'running');
   // The music's data is read once. preload() reads it before the first press, so that the press which starts
   // the sound finds the music ready and can start it at once, while the browser still counts it as the press's.
   let asset = null, assetLoad = null;
@@ -62,10 +68,19 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
     return (asset = a);
   }, (error) => { assetLoad = null; throw error; });
   function attachMusic(a) {
-    const element = createMediaElement(a.url); element.preload = 'auto';
-    const node = context.createMediaElementSource(element);
-    node.connect(graph.direct); node.connect(graph.filter);
-    music = { ...a, element, node };
+    let element, node;
+    try {
+      element = createMediaElement(a.url); element.preload = 'auto';
+      node = context.createMediaElementSource(element);
+      node.connect(graph.direct); node.connect(graph.filter);
+      music = { ...a, element, node };
+    } catch (error) {
+      // Browsers can support Web Audio but refuse this media source.
+      // Leave the asset available for an explicit retry or the test tone.
+      musicError = String(error?.message || error) || 'Audio unavailable';
+      node?.disconnect();
+      element?.removeAttribute?.('src');
+    }
   }
   function startMusicLoad() {
     if (!loadMusic) { musicError = 'this copy has no music'; return; }
@@ -82,15 +97,16 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
     });
   }
   // Tape time is the authority: the music is put at it on a seek, or when it drifts more than MUSIC_DRIFT_SECONDS.
+  const tapeRate = () => latest.speed * (latest.driveSpeed ?? 1) * (latest.playbackScale ?? 1);
   function playMusic() {
     if (!music) { report('loading', 'Loading music…'); return; }
     const el = music.element, duration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : music.duration;
     const tape = latest.tapePosition * latest.tapeDuration;
     if (tape >= duration) { pauseMusic(); report('ready', 'Past the end of the music · the tape runs on in silence'); return; }
-    if (latest.speed < MUSIC_MIN_RATE) { pauseMusic(); report('ready', 'Music is silent below ' + MUSIC_MIN_RATE + '× motion speed'); return; }
+    if (tapeRate() < MUSIC_MIN_RATE) { pauseMusic(); report('ready', 'Music is silent below ' + MUSIC_MIN_RATE + '× motion speed'); return; }
     if (blocked) { pauseMusic(); report('blocked', 'The browser blocked the music · choose Mute, then the music again'); return; }
     // Rate and pitch are written only when they differ, not on every frame.
-    try { if (el.playbackRate !== latest.speed) el.playbackRate = latest.speed; } catch { pauseMusic(); report('ready', 'Music is silent at this motion speed'); return; }
+    try { if (el.playbackRate !== tapeRate()) el.playbackRate = tapeRate(); } catch { pauseMusic(); report('ready', 'Music is silent at this motion speed'); return; }
     if ('preservesPitch' in el) { if (el.preservesPitch) el.preservesPitch = false; } else if (el.webkitPreservesPitch) el.webkitPreservesPitch = false;
     if (musicRevision !== latest.tapeRevision || (!el.seeking && Math.abs(el.currentTime - tape) > MUSIC_DRIFT_SECONDS)) { el.currentTime = tape; musicRevision = latest.tapeRevision; }
     if (el.paused && !starting) {
@@ -108,9 +124,12 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
     }
     report('playing', latest.hotline ? 'Hot Line simulation over the music · generated room signal, no microphone' : 'Playing ' + (music.title || 'the music'));
   }
+  const targets = new WeakMap();
   const setValue = (param, value) => {
+    if (targets.get(param) === value) return;
     param.cancelScheduledValues(context.currentTime);
     param.setTargetAtTime(value, context.currentTime, .015);
+    targets.set(param, value);
   };
   function createGraph() {
     context = new AudioContextClass();
@@ -139,7 +158,7 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
   function sync(state) {
     if (disposed) return status;
     latest = { ...state };
-    const playable = latest.mode === 'play' && isTapeMoving(latest);
+    const playable = latest.mode === 'play' && isTapeMoving(latest) && (latest.playbackScale ?? 1) > 0;
     if (graph) {
       const mix = audioMixForState(latest);
       setValue(graph.left.gain, mix.left); setValue(graph.right.gain, mix.right);
@@ -167,12 +186,12 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
       if (!source) {
         source = context.createBufferSource(); source.buffer = graph.signal; source.loop = true;
         source.connect(graph.direct); source.connect(graph.filter);
-        source.playbackRate.value = latest.speed;
+        source.playbackRate.value = tapeRate();
         source.start(0, (latest.tapePosition * latest.tapeDuration) % graph.signal.duration);
         ensureRoom();
         activeRevision = latest.tapeRevision;
       }
-      setValue(source.playbackRate, latest.speed);
+      setValue(source.playbackRate, tapeRate());
       report('playing', latest.hotline ? 'Hot Line simulation · generated room signal, no microphone' : 'Playing generated stereo test signal');
     }
     return status;

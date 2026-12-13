@@ -38,6 +38,31 @@ function setup({fail = false, hold = false} = {}) {
 const playing = (speed = 1, position = .05) => { const s = createOperatingState({speed, tapePosition: position}); act(s, 'transport', {mode: 'play'}); return s; };
 const element = () => Media.made.at(-1);
 
+// Source attachment can fail for both preloaded and late music. A blocked
+// media element must not break the animation loop or the generated tone.
+for (const preload of [false, true]) {
+  let attempts=0;
+  class LimitedContext extends Context {
+    createMediaElementSource(element) {
+      if (++attempts === 1) throw new Error('Media attachment unavailable');
+      return super.createMediaElementSource(element);
+    }
+  }
+  const audio=createAudioEngine({AudioContextClass:LimitedContext,
+    loadMusic:()=>({url:'blob:track',duration:115}),createMediaElement:url=>new Media(url)});
+  const s=playing();
+  if(preload){audio.preload();await tick();}
+  await audio.enable(s);await tick();
+  assert.equal(audio.sync(s).state,'error');
+  assert.equal(audio.music.loading,false);
+  assert.equal(attempts,1);
+  s.audioSource='tone';assert.equal(audio.sync(s).state,'playing');
+  s.audioSource='music';await audio.enable(s);await tick();
+  assert.equal(audio.music.playing,true);
+  await audio.dispose();
+  Media.made.length=0;
+}
+
 // Plays at tape time and speed, pitch not kept; enabling in STOP prepares without starting the tape.
 { const {audio, stats} = setup(), s = createOperatingState({speed: .55, tapePosition: .1});
   assert.equal(s.audioSource, 'music');
@@ -47,6 +72,8 @@ const element = () => Media.made.at(-1);
   act(s, 'transport', {mode: 'play'}); audio.sync(s); await tick();
   const el = element(); assert.equal(audio.status.state, 'playing'); assert.equal(el.paused, false);
   assert.equal(el.playbackRate, .55); assert.equal(el.preservesPitch, false); assert.equal(el.currentTime, .1 * s.tapeDuration, 'starts at the tape\'s time');
+  s.driveSpeed = .5; audio.sync(s); assert.equal(el.playbackRate,.275, 'the tape recording speeds up with the capstan');
+  s.driveSpeed = 1; audio.sync(s); assert.equal(el.playbackRate,.55);
   // Steady running is not re-seeked, nor are rate and pitch rewritten; drift over MUSIC_DRIFT_SECONDS is put back.
   advanceOperating(s, 1); el.currentTime += .55; audio.sync(s); assert.ok(Math.abs(el.currentTime - s.tapePosition * s.tapeDuration) < 1e-9);
   let writes = 0; const rate = Object.getOwnPropertyDescriptor(Media.prototype, 'playbackRate');
@@ -68,6 +95,22 @@ const element = () => Media.made.at(-1);
   await audio.setVisibility(false); assert.ok(el.paused); await audio.setVisibility(true); await tick(); assert.equal(el.paused, false);
   act(s, 'audio-enable', {enabled: false}); audio.sync(s); assert.ok(el.paused); assert.equal(audio.status.state, 'off');
   await audio.dispose(); assert.equal(stats().released, 1); assert.equal(el.src, ''); assert.equal(Media.made.length, 1, 'one element, ever'); }
+
+// Reset keeps the sound choice and rewinds even within the steady-play drift allowance.
+{ const {audio} = setup(), s = playing(1, 0);
+  await audio.enable(s); await tick();
+  const el = element();
+  advanceOperating(s, .75);
+  el.currentTime = s.tapePosition * s.tapeDuration;
+  audio.sync(s);
+  assert.ok(el.currentTime > 0 && el.currentTime < MUSIC_DRIFT_SECONDS);
+  const sound = {audioEnabled: s.audioEnabled, audioSource: s.audioSource};
+  resetOperating(s); Object.assign(s, sound); audio.sync(s);
+  assert.ok(el.paused);
+  act(s, 'transport', {mode: 'play'}); audio.sync(s); await tick();
+  assert.equal(el.paused, false);
+  assert.equal(el.currentTime, 0, 'PLAY after Reset starts the recording from the beginning');
+  await audio.dispose(); }
 
 // A load that finishes after STOP, a source switch, Reset, disabling or disposal starts nothing.
 for (const [name, after] of [['STOP', s => act(s, 'transport', {mode: 'stop'})], ['source switch', s => act(s, 'audio-source', {value: 'tone'})],

@@ -1,6 +1,16 @@
 import {exteriorStates} from "./exterior.mjs";
 // Public component fields and explicit service-catalog facts; no research annotations.
 export function partSearchText(part){return [part.id,part.name,part.group,part.assembly,part.category].filter(Boolean).join(' ');}
+// Remember a selection when the document permits it. A file opened in a
+// restricted browser context can still operate without a writable history.
+export function rememberFragment(hash, page=location, stack=history) {
+  if (hash === page.hash) return;
+  try {
+    stack.replaceState(null, "", page.href.split("#")[0] + hash);
+  } catch (error) {
+    if (error.name !== "SecurityError") throw error;
+  }
+}
 export function copyTarget(id,location,extra=''){
  const host=String(location.hostname||'').toLowerCase();
  const local=location.protocol==='file:'||host==='localhost'||host.endsWith('.localhost')||host==='::1'||host==='[::1]'||/^127\./.test(host)||!['http:','https:'].includes(location.protocol);

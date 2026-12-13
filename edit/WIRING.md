@@ -1,20 +1,40 @@
 # Wiring
 
-The wiring follows Sony's New board mounting (service manual, printed pp.15–16) and schematic (pp.17–18). In the viewer, **Parts → Assemblies → Playback wiring** shows the head cable, switches, microphone and both headphone sockets; in Blender, search for the part IDs below. [wiring-map.csv](wiring-map.csv) lists each lead's ends and modelled length (Blender world millimetres).
+This electrical revision follows Sony's New board mounting on printed pages 15–16 and the schematic on pages 17–18. In the viewer, **Parts → Assemblies → Playback wiring** shows the head cable, switches, microphone and both headphone sockets. In Blender, search for a part ID below. The 42 rows of the [wiring map](wiring-map.csv) record endpoints and centreline lengths at STOP in Blender world millimetres. The map includes two insulated links on the main board and one on the servo board. These dimensions describe the model.
 
 | Parts | What they are |
 |---|---|
 | WIR-PB-01, WIR-PB-02 | Shielded stereo cables: head to the jack board (red sleeves; bends as the head enters PLAY), jack board to the main preamps (blue sleeves). |
 | WIR-MIC-01…04 | Microphone leads to the jack board; the orange lead brings its bias from the main board. |
 | WIR-OUT-01…03 | Headphone feeds (white left, blue right) and the black sleeve return to main common. |
-| WIR-MTR-01…04, WIR-611/612 | Motor brush and FG leads (FG phase unassigned); L601's two lead pairs. |
+| WIR-MTR-01…04, WIR-611/612 | Red positive brush feed, black return through Q603, two speed winding leads with unassigned phase, and both L601 winding paths. |
 | WIR-PWR-01…09, CAP-901 | DC input, switched battery feed, charge contact, returns, cell link; C901 across the DC jack. |
 | WIR-IN-01/02, WIR-TNE-01…04, WIR-AF-01 | Main-board links: the preamp inputs, S301's two tone poles, the right volume input. |
-| WIR-901/902 | D901's legs and their board links. |
-| RET-101…104 | Harness dressing: filament tape, foam pad, carrier strap, retaining tab. |
+| WIR-901/902 | D901 anode through R609 and separate blue cathode link to common. |
+| MB-001, SB-001 | Two insulated main-board links for ripple filtering and the right amplifier input, plus one link between the servo supply sections. |
+| RET-101…106 | Harness dressing: filament tape, foam pad, carrier strap, retaining tab and two motor bands with selectable amber and dark finishes. |
 
 **Switches.** S901 is open in STOP and closed in PLAY, FF and REW. S301 joins brown–violet and blue–white in LOW and opens both in HIGH. S801's bridges join 011/012 and 014/015 at rest, 012/013 and 015/016 pressed. The DC jack's battery contact opens with the shape key **Plug opens battery contact** on `CNJ901 • normally closed spring contact` (JCK-36).
 
-**Checking.** After a build, `npm test -- wiring` in `rebuild/` checks the full and the packed geometry: each lead end on its land; each wire's metal touching only what `tests/reference/wire-contacts.json` lists for it, at rest and in PLAY; the through-hole joints; the cable cores, shields and drains; the switch states. Its 0.002 mm allowance is agreement within the model, not a measurement.
+## What the checks cover
 
-**Limits.** The README's *How sure is it* says what the wiring rests on and where the copper still differs from the schematic.
+After a build, run `npm test -- wiring` in `rebuild/`. The [pin map](../rebuild/tests/reference/electrical-nets.json) uses the model's numbered lands. Both the full export and packed viewer are checked at 0.002 mm contact tolerance.
+
+- The contact tests check 33 wire assemblies, cable shields and drains, 99 through-hole joints and six volume terminals. The network test compares 258 component connections and 349 distinct reference points, checking each lead at shared joints.
+- The 192 combinations cover STOP, PLAY, FF and REW with both tone settings, HOT LINE released or pressed, the headphone plug out or in socket A or B, the adapter out or seated, and both cells present or absent. The checks also follow the two volume wipers through 17 positions each.
+- On both J801 sockets, the tip is left, the ring is right and the sleeve is common. R801 and R803 carry the left channel. R802 and R804 carry the right. J801 terminals 1 and 6 meet the deep springs. Terminals 3 and 4 meet the middle springs. The microphone return connects to common.
+- CNJ901 connects the positive barrel to the supply and the centre pin to battery negative. S901 switches the return. C901 spans the two jack contacts. With the plug out the normally closed leaf connects the battery. Run `npm test -- plug_fit` for the insertion and seating checks.
+
+## Interpretation
+
+The model uses the service adjustment with C602 link A closed, R610 link B open and the two playback level links open. Where the scan was unclear, copper was separated or bridged and insulated board links were designed to recover the schematic paths. The revised layout is one reconstruction. The DC contact profile, internal actuator, harness placement and component shapes still require physical evidence. The checks compare geometric continuity and isolation. The viewer uses the cell link or seated adapter, CNJ901, S901, servo, L601, Q603 and motor paths to decide whether the motor can run. It assumes a powered adapter and regulated running speed. These tests cannot measure resistance, bias, gain, motor speed or torque, validate a charging system, or certify a physical player.
+
+## Motor wraps
+
+Select **Parts → Assemblies → Motor and headphone wiring**. Use the wrap menu above the model to see two amber strips, an amber pulley end with a dark brush end, or two dark strips. In Blender select MTR-001 and set the **Motor wraps** custom property to 2, 1 or 0 respectively. This appearance choice is independent of the lettering variant.
+
+The brush leads and headphone bundle follow the motor can. Changing the wraps leaves the electrical connections unchanged.
+
+## Internal clearances
+
+The forward lever has a slot for WIR-MTR-03 and a tapered edge for WIR-MTR-04 throughout its 1 mm travel. A larger retaining strip follows the main board conductors and solder joints. The slot geometry and the heights of the wire crossings remain estimates.

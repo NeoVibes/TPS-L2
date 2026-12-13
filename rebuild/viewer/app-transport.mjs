@@ -5,7 +5,7 @@
 // accessory in or move the cells (accessories).
 import * as T from "three";
 import {operatingPose, modelControlsEnabled} from "./operating-pose.mjs";
-import {CONTROL_BINDINGS, actionForControl, controlValue} from "./model-controls.mjs";
+import {CONTROL_BINDINGS, actionForControl, controlValue, isCueControl} from "./model-controls.mjs";
 import {dispatchOperating} from "./operating-state.mjs";
 import {installControlPointers, bindHoldButton} from "./control-pointers.mjs";
 import config from "../config/model.json" with { type: "json" };
@@ -22,6 +22,7 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
   let pointers = null;   // pointer handling on the modelled controls, once installed
   let plugPlaces = null;   // per accessory: where each socket's mouth is, and which of its parts are the plug
   let cellSpace = null;   // the room the two cells take in the battery case
+  const windHolds = [];
   const hotlineHold = bindHoldButton($("hotline"), (active) => {
     operation({ type: "hotline", active });
     sync();
@@ -35,6 +36,7 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
   }
   function cancelControlHold() {
     pointers?.cancel();
+    for (const hold of windHolds) hold.cancel();
     hotlineHold?.cancel();
     if (state.hotline) {
       operation({ type: "hotline", active: false });
@@ -43,6 +45,23 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
   }
   function poseName() {
     return operatingPose(state);
+  }
+  function bindTransportButton(button) {
+    const {mode} = button.dataset;
+    let heldPointer = false;
+    if (mode === "ff" || mode === "rew") {
+      // STOP may release the transport before the finger lifts. The click
+      // from that finger still belongs to the original Cue or Review press.
+      button.addEventListener("pointerdown", event => {
+        if (event.button === 0) heldPointer = isCueControl(mode, state);
+      });
+      windHolds.push(bindHoldButton(button, active => modelAction(mode, active ? "press" : "release"),
+        () => !state.graphicsUnavailable && !state.cue && isCueControl(mode, state)));
+    }
+    button.onclick = event => {
+      if (heldPointer && event.detail > 0) return;
+      modelAction(mode, "click");
+    };
   }
   function operate(mode) {
     if (state.graphicsUnavailable) return;
@@ -84,7 +103,7 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
     }
     clearTour();
     operation(action);
-    if (action.type === "door" || action.type === "cassette") packages.ensure("mechanism").catch(() => {
+    if (action.type === "door" || action.type === "cassette" || action.type === "cue-start") packages.ensure("mechanism").catch(() => {
     });
     sync();
   }
@@ -154,23 +173,23 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
   /** Makes the modelled buttons and grips answer the pointer. Called once, when the model is on screen. */
   function installPointers() {
     const targets = new Map();   // the label of each accessory action last offered, by its id
-    pointers = installControlPointers({ canvas: $("canvas"), hitTest: (event) => {
+    pointers = installControlPointers({ canvas: $("canvas"), panMode: () => state.panMode, hitTest: (event) => {
       const hit = modelHit(event), extra = hit && modelControlsEnabled(state, spread()) && !CONTROL_BINDINGS[hit.partId] ? accessoryTarget(hit) : null;
       if (!extra) return hit;
       targets.set(extra.id, extra.label);
       return { ...hit, partId: extra.id };
     }, describe: (id) => {
       if (targets.has(id)) return { label: targets.get(id) };
-      const c = CONTROL_BINDINGS[id];
-      return c ? { label: c.label, hold: c.kind === "momentary", drag: c.kind === "slider" || c.id === "tone", toggle: c.id === "tone" } : null;
+      const c = CONTROL_BINDINGS[id], cue = !state.cue && isCueControl(id, state);
+      return c ? { label: c.label, cue, hold: cue || c.kind === "momentary", drag: c.kind === "slider" || c.id === "tone", toggle: c.id === "tone" } : null;
     }, enabled: () => modelControlsEnabled(state, spread()), value: (id) => controlValue(id, state), projectedAxis: controlScreenAxis,
     activate: (id, phase, value) => targets.has(id) ? phase === "click" && accessoryAction(id) : modelAction(id, phase, value),
-    inspect: (id) => { if (state.uiMode === "inspect") inspectPart(id); },   // with Parts open a click selects; otherwise only the player's own parts answer
+    inspect: (id) => { if (state.benchActive) stage.bench.pick(id); else if (state.uiMode === "inspect") inspectPart(id); },   // with Parts open a click selects; otherwise only the player's own parts answer
     hint: (text) => {
       $("controlHint").textContent = text;
       $("controlHint").hidden = !text;
     }, setOrbitEnabled });
   }
 
-  return { operation, cancelControlHold, poseName, operate, stopEject, modelAction, modelHit, controlScreenAxis, installPointers };
+  return { operation, cancelControlHold, poseName, operate, stopEject, modelAction, modelHit, controlScreenAxis, installPointers, bindTransportButton };
 }

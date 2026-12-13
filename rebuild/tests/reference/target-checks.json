@@ -2,7 +2,7 @@
   "what": "What each check measures on the shipped model. Used by test_target_measurements.mjs to show that the build still measures the same things the same way.",
   "checks": {
     "solids.single_closed_shell": {
-      "value": 40,
+      "value": 42,
       "status": "fail"
     },
     "body.height": {
@@ -18,7 +18,7 @@
       "status": "pass"
     },
     "body.depth": {
-      "value": 29.774,
+      "value": 29.68,
       "status": "pass"
     },
     "front.silver_strip": {
@@ -38,27 +38,27 @@
       "status": "pass"
     },
     "window.opening_width": {
-      "value": 24.51,
-      "status": "fail"
+      "value": 27.7,
+      "status": "pass"
     },
     "window.opening_height": {
-      "value": 66.26,
-      "status": "fail"
+      "value": 68.2,
+      "status": "pass"
     },
     "window.right_edge_to_strip": {
-      "value": 26.904,
+      "value": 27.334,
       "status": "pass"
     },
     "window.bottom_to_body_bottom": {
-      "value": 23.62,
+      "value": 23.75,
       "status": "pass"
     },
     "body.depth_over_width": {
-      "value": 0.3391,
+      "value": 0.338,
       "status": "fail"
     },
     "body.depth_minimum_from_stack": {
-      "value": 29.774,
+      "value": 29.68,
       "status": "pass"
     },
     "lid.height_over_width": {
@@ -74,11 +74,11 @@
       "status": "pass"
     },
     "lid.window_centre_fraction_of_lid_width": {
-      "value": 0.462,
-      "status": "fail"
+      "value": 0.4342,
+      "status": "pass"
     },
     "window.left_margin": {
-      "value": 21.37,
+      "value": 17.75,
       "status": "fail"
     },
     "cassette.thickness_body": {
@@ -458,11 +458,11 @@
       "status": "pass"
     },
     "flywheel.front_face_behind_pin_flange": {
-      "value": 4.66,
+      "value": 4.43,
       "status": "fail"
     },
     "cell.aa_diameter_max": {
-      "value": 14.5508,
+      "value": 14.54,
       "status": "pass"
     },
     "cell.aa_length_max": {
@@ -506,15 +506,15 @@
       "status": "pass"
     },
     "flywheel.groove_width": {
-      "value": 1.68,
+      "value": 1.83,
       "status": "pass"
     },
     "flywheel.upper_flange_thickness": {
-      "value": 0.82,
+      "value": 0.96,
       "status": "pass"
     },
     "flywheel.upper_flange_diameter": {
-      "value": 22.6,
+      "value": 21.6,
       "status": "pass"
     },
     "flywheel.hub_flange_diameter": {

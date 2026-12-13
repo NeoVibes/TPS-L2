@@ -3,13 +3,14 @@
 // controls in step with the state.
 // It is given the other controllers it calls (camera, transport, packages) and the few things it
 // needs from the tour and the inspector when a view changes.
+import {rememberFragment} from "./part-information.mjs";
 import * as T from "three";
-import {cancelStopCycle, cancelAutoStop} from "./operating-state.mjs";
+import {cancelStopCycle, cancelAutoStop, windEnd, powerSource} from "./operating-state.mjs";
 import {TOUR_SECONDS} from "./tour-timeline.mjs";
 import config from "../config/model.json" with {type: "json"};
 
 // One availability flag and selector keep controls and their handlers consistent after a graphics failure.
-export const GRAPHICS_CONTROLS = '#accessories, #cells, #showAll, [data-plug], [data-mode], [data-view], #viewMenu, [data-angle], [data-category], [data-context], #tour, #tourNext, #tourPause, #pause, #reset, #spread, #speed, #motionCues, #toggleLabels, #projection, #section, #sectionOffset, #subsystem, #homeCamera, #controlCamera, #inspectCassette, #batteryDoor, #eject, #door, #cassette, #focus, #isolate, #clearContext, #audioSource, #hotline, #volumeLeft, #volumeRight, #tone, #tapePosition, #tourSeek, #retryAssets';
+export const GRAPHICS_CONTROLS = '[data-step], #accessories, #cells, #showAll, #seeTransport, #takeApart, #transportBoards, #tapeSide, #driveClose, #wrapFinish, [data-plug], [data-mode], [data-view], #viewMenu, [data-angle], [data-category], [data-context], #tour, #tourNext, #tourPause, #pause, #reset, #spread, #speed, #motionCues, #toggleLabels, #projection, #section, #sectionOffset, #subsystem, #homeCamera, .camera-tools button, #controlCamera, #inspectCassette, #batteryDoor, #eject, #door, #cassette, #focus, #isolate, #clearContext, #audioSource, #hotline, #volumeLeft, #volumeRight, #tone, #tapePosition, #tourSeek, #retryAssets';
 export function syncUnavailable($, state, model) {
   if (!state.graphicsUnavailable) return false;
   $("shell").setAttribute("aria-busy", "false");
@@ -73,7 +74,7 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     if (name === "parts" && state.uiMode !== "inspect" && state.contextKey !== "ejectMechanism") setUIMode("inspect");
     else if (was === "parts" && name !== "parts") {
       if (!state.isolate) select(null);   // an isolated part stays on its own; Show all parts brings the rest back
-      if (state.uiMode === "inspect" && !state.contextKey) setUIMode("operate");
+      if (state.uiMode === "inspect" && (!state.contextKey || state.contextKey === "transport")) setUIMode("operate");
     }
     showAllButton();
     invalidate();
@@ -81,6 +82,17 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
   // Beside the model while it shows only some of its parts (an isolated part, an assembly, a subsystem) and Parts,
   // which has its own way back, is closed.
   function showAllButton() {
+    $("seeTransport").hidden = state.view !== "assembled" || state.tour >= 0 || state.graphicsUnavailable ||
+      state.uiMode !== "operate" || !!state.contextIds || state.isolate || state.subsystem !== "all" || document.body.dataset.drawer === "parts";
+    $("takeApart").hidden = state.benchActive || state.graphicsUnavailable || state.tour >= 0 || state.isolate || Boolean(state.contextKey && state.contextKey!=="transport");
+    const hideTransport = state.contextKey !== "transport" || state.isolate || document.body.dataset.drawer === "parts";
+    $("transportBoards").hidden = hideTransport || state.tapeSide;
+    $("tapeSide").hidden = $("driveClose").hidden = hideTransport;
+    $("tapeSide").textContent = state.tapeSide ? "Drive side" : "Tape path";
+    $("driveClose").textContent = state.tapeSide ? (state.driveClose ? "Full tape path" : "Head close-up") :
+      (state.driveClose ? "Full transport" : "Drive close-up");
+    $("transportBoards").textContent = state.boardsFitted ? "Lift boards" : "Fit boards";
+    $("showAll").textContent = state.contextKey === "transport" ? "Show player" : "Show all parts";
     $("showAll").hidden = !(state.isolate || state.contextIds || state.subsystem !== "all") || document.body.dataset.drawer === "parts";
   }
   function applySection() {
@@ -97,10 +109,11 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     $("tapePosition").value = state.tapePosition;
     $("tapeValue").textContent = Math.round(state.tapePosition * 100) + "%";
     $("stage").dataset.view = state.view;
+    $("stage").dataset.driveClose = String(Boolean(state.contextKey === "transport" && state.driveClose));
     const separated = state.explode > 0 || state.radial > 0;
     stage.syncBackdrop?.();
     for (const el of document.querySelectorAll("button[data-mode]")) {
-      el.setAttribute("aria-pressed", el.dataset.mode === state.mode);
+      el.setAttribute("aria-pressed", el.dataset.mode === state.mode || (Boolean(state.cue) && el.dataset.mode === "play"));
       el.disabled = state.explode > 1e-3 || state.radial > 1e-3;
     }
     for (const el of document.querySelectorAll("button[data-view]")) el.setAttribute("aria-pressed", el.dataset.view === state.view);
@@ -113,28 +126,44 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     $("cells").textContent = state.cells ? "Remove batteries" : "Put batteries in";
     $("accessories").textContent = state.accessories ? "Hide accessories" : "Show accessories";
     $("accessories").setAttribute("aria-pressed", String(state.accessories));
-    for (const id of ["batteryDoor", "door", "cassette", "cells"]) $(id).disabled = separated;
+    for (const id of ["batteryDoor", "door", "cassette", "cells", "eject"]) $(id).disabled = separated;
     // The transport line shows only when there is something to say.
-    const notes = [separated ? "Taken apart, transport off" : state.paused ? "Paused" : { stop: "", play: "Playing", ff: "Fast forward", rew: "Rewinding" }[state.mode]];
+    const power = powerSource(state);
+    const notes = [separated ? "Taken apart, transport off" : !power ? "No power · insert batteries or connect DC IN" : state.paused ? "Paused" : windEnd(state) ? "Tape end" : state.cue ? (state.cue === "ff" ? "Cue" : "Review") : { stop: "", play: "Playing", ff: "Fast forward", rew: "Rewinding" }[state.mode]];
     if (!separated) {
+      if (power && state.mode !== "stop") notes.push(power === "AA" ? "2 × AA" : power);
       if (state.ejectNeedsOpenCover) notes.push("Open the cassette door, then press stop / eject");
       else if (state.stopCycle) notes.push(state.stopCycle.kind === "stop" ? "Releasing the transport" : "Eject stroke");
-      else if (state.autoStop) notes.push("End of the tape: automatic shut-off");
+      else if (state.autoStop) notes.push("End of the tape · automatic shut-off");
+      else if (state.cue) notes.push("Release to play");
+      else if (windEnd(state)) notes.push("Press STOP");
       if (state.mode !== "stop" && state.media !== "loaded") notes.push("No cassette");
     }
     $("status").textContent = notes.filter(Boolean).join(" · ");
-    $("pause").textContent = state.paused ? "Resume motion" : "Pause motion";
+    const ended = state.tour >= 0 && tourPosition() >= TOUR_SECONDS;
+    $("pause").textContent = ended ? "Replay tour" : state.paused ? "Resume motion" : "Pause motion";
     $("spread").value = Math.round(Math.max(state.explode, state.radial) * 100);
     $("spreadValue").textContent = Math.round(Math.max(state.explode, state.radial) * 100) + "%";
     $("tour").textContent = state.tour >= 0 ? "End tour" : "Start guided tour";
-    $("tourNext").hidden = state.tour < 0;
+    $("tourNext").hidden = state.tour < 0 || ended;
     $("tourPause").hidden = state.tour < 0;
-    $("tourPause").textContent = state.paused ? "Resume tour" : "Pause tour";
+    $("tourPause").textContent = ended ? "Replay tour" : state.paused ? "Resume tour" : "Pause tour";
     $("tourSeek").value = tourPosition();
     $("tourClock").textContent = Math.floor(tourPosition()) + " / " + TOUR_SECONDS + " s";
     for (const el of document.querySelectorAll("[data-category]")) el.setAttribute("aria-pressed", el.dataset.category === state.category);
-    $("volumeLeft").value = state.volumeLeft;
-    $("volumeRight").value = state.volumeRight;
+    for (const id of ["volumeLeft", "volumeRight"]) {
+      const menu = $(id), percent = Math.round(100 * state[id]);
+      // Keep an exact reading when the grip sits between menu settings.
+      if (menu.options) {
+        if (menu.lastElementChild?.hasAttribute("data-grip")) menu.lastElementChild.remove();
+        if (percent % 5) {
+          const reading = new Option(percent + "%", String(percent / 100));
+          reading.setAttribute("data-grip", "");
+          menu.add(reading);
+        }
+      }
+      menu.value = percent / 100;
+    }
     $("tone").value = state.tone;
     $("hotline").setAttribute("aria-pressed", state.hotline);
     $("audioSource").value = state.audioEnabled ? state.audioSource : "mute";
@@ -149,13 +178,23 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     updateVisibility();
   }
   // Cancel immediately: the frame loop does not advance mechanical state while
-  // separated, and a slider can separate and reassemble before another frame.
+  // separated, and the controls can separate and reassemble before another frame.
   function prepareViewChange(fromTour = false) {
     cancelStopCycle(state);
     cancelAutoStop(state);
     state.ejectNeedsOpenCover = false;
     transport.cancelControlHold();
     if (!fromTour) clearTour();
+  }
+  function showSeparatedParts() {
+    packages.ensureAll();
+    state.cue = null; state.mode = "stop";
+    state.isolate = false;
+    state.subsystem = $("subsystem").value = "all";
+    state.category = "all";
+    state.section = $("section").value = "off";
+    applySection();
+    select(null);
   }
   function setSeparation(value) {
     if (state.graphicsUnavailable) return;
@@ -164,10 +203,16 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     value = Math.max(0, Math.min(1, value));
     prepareViewChange();
     const radial = state.view === "exploded";
+    if (value && (!state.explode && !state.radial || state.contextKey || state.selected ||
+        state.subsystem !== "all" || state.section !== "off" || state.category !== "all")) {
+      $("controlCamera").value = "";
+      clearInspectionContext();
+      showSeparatedParts();
+    }
     state.radial = radial ? value : 0;
     state.explode = radial ? 0 : value;
     state.view = value ? radial ? "exploded" : "catalog" : "assembled";
-    state.mode = "stop";
+    state.cue = null; state.mode = "stop";
     if (value > 0.08 && camera.position.distanceTo(orbit.target) < 800) cam.preset(state.view);
     if (value === 0) cam.preset("assembled");
     sync();
@@ -179,19 +224,11 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     $("controlCamera").value = "";
     state.view = view;
     clearInspectionContext();
-    if (view !== "assembled") packages.ensureAll();
+    if (view === "service") packages.ensureAll();
     state.explode = view === "catalog" ? 1 : 0;
     state.radial = view === "exploded" ? 1 : 0;
     if (view === "catalog" || view === "exploded") {
-      state.mode = "stop";
-      state.isolate = false;
-      state.subsystem = "all";
-      $("subsystem").value = "all";
-      state.category = "all";
-      state.section = "off";
-      $("section").value = "off";
-      applySection();
-      select(null);
+      showSeparatedParts();
     }
     if (view === "assembled") {
       state.isolate = false;
@@ -226,14 +263,52 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
   function updateVisibility() {
     if (syncUnavailable($, state, stage.model)) return;
     const { materials, highlightMaterials } = stage;
+    const driveSide = state.contextKey === "transport" && !state.tapeSide && !state.boardsFitted && !state.isolate;
     for (const p of parts) {
-      const covered = state.view === "assembled" && !state.door && !state.batteryOpen && state.uiMode === "operate" && !state.selected && state.subsystem === "all";
-      p.group.visible = (!covered || p.data.package === "exterior" || p.family === "tape") && (!state.isolate || p === state.selected) && (state.subsystem === "all" || p.data.group === state.subsystem) && (!state.contextIds || state.contextIds.includes(p.data.id)) && (!p.accessory || (isCell(p) ? state.cells : state.accessories));
+      const covered = !state.contextIds && state.view === "assembled" && !state.door && !state.batteryOpen && state.uiMode === "operate" && !state.selected && state.subsystem === "all";
+      // EJECT leaves the lifted cassette over the spindles. Once taken out,
+      // it must clear the player's face, even looking straight into the bay.
+      // The separated views and explicit part selection can still show it.
+      const takenOut = state.view === "assembled" && (!state.contextKey || state.contextKey === "transport") &&
+        state.media === "removed" && p.data.is_cassette && !state.selected?.data.is_cassette && state.tour < 0;
+      const accessoryVisible = !p.accessory || p === state.selected || (isCell(p) ? state.cells : state.accessories);
+      p.group.visible = !takenOut && (!covered || p.data.package === "exterior" || p.family === "tape") && (!state.isolate || p === state.selected) && (state.subsystem === "all" || p.data.group === state.subsystem) && (!state.contextIds || state.contextIds.includes(p.data.id)) && accessoryVisible;
       const highlighted = p === state.selected || state.category !== "all" && p.family === state.category;
       for (const m of p.group.children) {
         m.material = m.userData.cueMaterials?.[highlighted ? 1 : 0] || (highlighted ? highlightMaterials : materials)[m.userData.materialIndex];
         if (p.data.is_cassette) m.visible = m.userData.variant === (state.cassetteVariant === "refined" && packages.loaded.has("cassette") ? "refined" : "original");
-      if (m.userData.versions) m.visible = m.userData.versions.includes(state.exterior);   // lettering that only some exterior versions show
+        if (p.data.id === "DRV-020" && m.userData.materialIndex === 47) {
+          // Reveal the coaxial pinion and its two gear meshes behind
+          // the nylon web in the existing drive close-up. Keep the
+          // outside rim, belt, index mark and central screw distinct.
+          if (driveSide && state.driveClose && !highlighted) {
+            if (!m.userData.web) {
+              const web = m.material.clone();
+              Object.assign(web,{transparent:true,depthWrite:false,side:T.FrontSide});
+              web.onBeforeCompile = shader => {
+                const {x,y} = p.reference.center;
+                shader.vertexShader = 'varying vec2 webXY;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+                  `#include <begin_vertex>\nwebXY=position.xy-vec2(${x},${y});`);
+                shader.fragmentShader = 'varying vec2 webXY;\n'+shader.fragmentShader.replace('#include <color_fragment>',
+                  '#include <color_fragment>\ndiffuseColor.a*=mix(0.34,1.0,smoothstep(6.7,7.2,length(webXY)));');
+              };
+              m.userData.web = web;
+            }
+            m.material = m.userData.web;
+          }
+          m.castShadow = !m.material.transparent;
+        }
+        if (p.data.id === "DRV-001" || p.data.id === "MEC-001") {
+          // Expose the loaded tape behind the supply spindle in the existing cutaway.
+          if (driveSide && !highlighted) {
+            m.userData.cutaway ??= Object.assign(m.material.clone(),{transparent:true,opacity:.21,depthWrite:false});
+            m.material = m.userData.cutaway;
+          }
+          m.castShadow = !m.material.transparent;
+        }
+        if ((state.tapeSide || driveSide) && p.data.id === "MEDIA-002" && !state.isolate)
+          m.visible = packages.loaded.has("cassette") && ["roller", "hub", "screw", "ribbon", "felt", "spring"].includes(m.userData.semantic);
+        if (m.userData.versions) m.visible = m.userData.versions.includes(state.exterior);   // lettering that only some exterior versions show
       }
     }
     $("isolate").textContent = state.isolate ? "Show all parts" : "Isolate part";
@@ -272,14 +347,14 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     $("exteriorVersion").value = version;
     const params = new URLSearchParams(location.hash.slice(1));
     if (version === exterior.default) params.delete("exterior"); else params.set("exterior", version);
-    history.replaceState(null, "", location.pathname + location.search + (params.size ? "#" + params : ""));
+    rememberFragment(params.size ? "#" + params : "");
     updateVisibility();
     onExterior();
   }
 
-  /** Shows or hides the accessories (headphones, adapter, cells). */
+  /** The headphones and adapter are separate from the installed AA pair. */
   function setAccessories(on) {
-    state.accessories = state.cells = Boolean(on);
+    state.accessories = Boolean(on);
     if (!state.accessories) for (const key in config.accessories.plugs) state[key] = "out";   // shown again, they start unplugged
     sync();
   }

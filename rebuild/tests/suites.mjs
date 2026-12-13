@@ -1,13 +1,13 @@
 // Every executable test is classified here. New tests must declare their prerequisites;
 // the runner never guesses them by searching source text.
 const fast = [
-  'auto_stop', 'blend_privacy', 'blender_discovery', 'blender_supervisor', 'build_failure', 'build_integrity', 'build_lock', 'confirmation', 'control_pointers', 'directory_transaction',
-  'eject_behavior', 'evidence', 'exterior_versions', 'fingerprint', 'fit_camera', 'frame_timing', 'ledger', 'lists', 'master_list', 'motion_rules', 'music', 'offline', 'operating',
-  'operating_seek', 'parts_list_view', 'release_zip', 'render_quality', 'rig_links', 'secret_scan', 'stale_detection', 'stop_eject', 'tape', 'test_runner', 'theme', 'viewer_inputs', 'viewer_modules',
+  'auto_stop', 'blend_privacy', 'blender_discovery', 'blender_supervisor', 'build_failure', 'build_integrity', 'build_lock', 'cam_shutoff', 'confirmation', 'control_pointers', 'directory_transaction',
+  'eject_behavior', 'evidence', 'exterior_versions', 'fingerprint', 'fit_camera', 'frame_timing', 'gear_mesh', 'ledger', 'lists', 'master_list', 'motion_rules', 'music', 'offline', 'operating',
+  'operating_seek', 'parts_list_view', 'powered_drive', 'release_zip', 'render_quality', 'rig_links', 'secret_scan', 'spring_motion', 'stale_detection', 'stop_eject', 'tape', 'test_runner', 'theme', 'viewer_inputs', 'viewer_modules',
 ];
 const geometry = [
   'battery_attachments', 'control_geometry', 'door_motion', 'drive_motion', 'drive_repairs', 'eject_motion', 'exploded_layout',
-  'math', 'native_deformation', 'operability', 'operation_indicator', 'owner_geometry', 'plug_fit', 'stop_eject_geometry', 'wiring_contacts', 'wiring_isolation', 'workbench',
+  'math', 'native_deformation', 'operability', 'operation_indicator', 'owner_geometry', 'plug_fit', 'stop_eject_geometry', 'wiring_contacts', 'wiring_isolation', 'wiring_nets', 'workbench',
 ];
 export const TEST_SUITES = [
   ...fast.map(name => ({file: `tests/test_${name}.mjs`, suite: 'fast'})),

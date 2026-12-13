@@ -185,12 +185,12 @@
    ]
   },
   "BAS-001": {
-   "shape": "a9a99e2330a5ec2b",
+   "shape": "a1fccc65398fbeed",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
    "other": "5ea40e4a0d062c77",
-   "vertices": 25017,
-   "triangles": 14056,
+   "vertices": 25328,
+   "triangles": 14258,
    "size_mm": [
     68.7,
     19.55,
@@ -211,12 +211,12 @@
    ]
   },
   "BAT-001": {
-   "shape": "eb6239b620cab8c6",
+   "shape": "b2000fe99629dcfd",
    "poses": "79ebeaf67608f9b2",
-   "spin": "438b8d81e87102ce",
-   "other": "7712caeaad04ac6e",
-   "vertices": 12848,
-   "triangles": 10025,
+   "spin": "34e88fe9323c5187",
+   "other": "e1e817894f65e476",
+   "vertices": 12344,
+   "triangles": 9773,
    "size_mm": [
     60.35,
     30.7,
@@ -227,7 +227,7 @@
    "shape": "c668f458ec75c925",
    "poses": "79ebeaf67608f9b2",
    "spin": "b1b83f716fe9de83",
-   "other": "0542659ba8e15444",
+   "other": "5f2614f2c19fb855",
    "vertices": 4040,
    "triangles": 8036,
    "size_mm": [
@@ -240,7 +240,7 @@
    "shape": "4afb71faded6737e",
    "poses": "79ebeaf67608f9b2",
    "spin": "486cf0d56d549aa8",
-   "other": "1acdfbd48f08ac3c",
+   "other": "997dc8aff558dfcc",
    "vertices": 4040,
    "triangles": 8036,
    "size_mm": [
@@ -253,7 +253,7 @@
    "shape": "51c25da496e5b6a9",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
-   "other": "7fcd830f32706b7a",
+   "other": "375d28f8aedeea1d",
    "vertices": 1136,
    "triangles": 1668,
    "size_mm": [
@@ -266,7 +266,7 @@
    "shape": "777b16a0e46af4e7",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
-   "other": "2d69c412b32cbc6b",
+   "other": "f9839125487c6412",
    "vertices": 1136,
    "triangles": 1668,
    "size_mm": [
@@ -279,7 +279,7 @@
    "shape": "211720b92deff99f",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
-   "other": "a9a7d2d292e56b64",
+   "other": "45ccb7a75d2708df",
    "vertices": 624,
    "triangles": 900,
    "size_mm": [
@@ -366,6 +366,19 @@
     2.2
    ]
   },
+  "BAT-062": {
+   "shape": "3823cc10900db010",
+   "poses": "58b70df5e88689ac",
+   "spin": "54d598ec7659c19a",
+   "other": "de6fb88001424775",
+   "vertices": 1516,
+   "triangles": 791,
+   "size_mm": [
+    20.016,
+    5.959,
+    0.03
+   ]
+  },
   "BAY-010": {
    "shape": "c7bd2413fc7f31a8",
    "poses": "973bcdf278e64043",
@@ -383,7 +396,7 @@
    "shape": "e19e69e1da0f9646",
    "poses": "011b041adea9ac5a",
    "spin": "34e88fe9323c5187",
-   "other": "6f89ac0b5bbbebb4",
+   "other": "068c1e2681b62c79",
    "vertices": 216,
    "triangles": 140,
    "size_mm": [
@@ -409,7 +422,7 @@
    "shape": "b4a9aaa46737b640",
    "poses": "e960bd934af5b646",
    "spin": "4411165ee0e0b7b7",
-   "other": "5010a05c981181c9",
+   "other": "50960b08765b5feb",
    "vertices": 2269,
    "triangles": 3058,
    "size_mm": [
@@ -422,7 +435,7 @@
    "shape": "6176dc5dab0c5032",
    "poses": "4c0527ecb3d41d44",
    "spin": "769296f2b97852cf",
-   "other": "a00a16215b25264c",
+   "other": "b3f47fa38b8be4ea",
    "vertices": 3072,
    "triangles": 1728,
    "size_mm": [
@@ -435,7 +448,7 @@
    "shape": "464983149a9fbd02",
    "poses": "9b6d8b706a398a34",
    "spin": "7e4e1a397176daf7",
-   "other": "d17c15769595fdf1",
+   "other": "08d9962ddc1c23bd",
    "vertices": 1776,
    "triangles": 2272,
    "size_mm": [
@@ -448,7 +461,7 @@
    "shape": "9d4980ad4b1ef417",
    "poses": "4c0527ecb3d41d44",
    "spin": "becb1dfce93fd31b",
-   "other": "7819f9b53c64504e",
+   "other": "d686030f462a993d",
    "vertices": 3048,
    "triangles": 1740,
    "size_mm": [
@@ -513,7 +526,7 @@
    "shape": "6210a692cdc8cb3b",
    "poses": "c9b805b6d054ef85",
    "spin": "438b8d81e87102ce",
-   "other": "dc10f8057a3c2086",
+   "other": "1e8a3f9b1cf4c984",
    "vertices": 1202,
    "triangles": 1248,
    "size_mm": [
@@ -526,7 +539,7 @@
    "shape": "28edeb7fca378f6b",
    "poses": "03242e22f302651b",
    "spin": "438b8d81e87102ce",
-   "other": "950ed6457facfd70",
+   "other": "04874ccbc521e43a",
    "vertices": 1202,
    "triangles": 1248,
    "size_mm": [
@@ -562,12 +575,12 @@
    ]
   },
   "BAY-060": {
-   "shape": "1c13a4fb75ede2c4",
+   "shape": "45f2dbe4da5efe74",
    "poses": "4e5cae778a166417",
-   "spin": "07a6d95043686dca",
-   "other": "de72db2733b5332d",
-   "vertices": 2484,
-   "triangles": 1938,
+   "spin": "83cbd2e0af1cdabf",
+   "other": "ef16cf17864d9afd",
+   "vertices": 3001,
+   "triangles": 2682,
    "size_mm": [
     6.66,
     15.8,
@@ -630,7 +643,7 @@
    "shape": "928976a2b7026f29",
    "poses": "58b70df5e88689ac",
    "spin": "34e88fe9323c5187",
-   "other": "e0723b468115dd42",
+   "other": "8aa8caafe09f44c6",
    "vertices": 24,
    "triangles": 12,
    "size_mm": [
@@ -708,7 +721,7 @@
    "shape": "19b691b0d85c3d50",
    "poses": "b1b1e3828562b254",
    "spin": "60c5f591e72880bc",
-   "other": "f3bf82e6f7e90942",
+   "other": "dbe67419622e12ef",
    "vertices": 2352,
    "triangles": 1920,
    "size_mm": [
@@ -721,7 +734,7 @@
    "shape": "bc5c029a31d53a95",
    "poses": "39389eaed4045380",
    "spin": "34e88fe9323c5187",
-   "other": "7b1716f980bd7b71",
+   "other": "7f4c1081cecc9caa",
    "vertices": 1672,
    "triangles": 1668,
    "size_mm": [
@@ -734,7 +747,7 @@
    "shape": "784d9656f9109da2",
    "poses": "39389eaed4045380",
    "spin": "34e88fe9323c5187",
-   "other": "4a07e1ccaa88d835",
+   "other": "9425fd510cf5005b",
    "vertices": 512,
    "triangles": 512,
    "size_mm": [
@@ -760,7 +773,7 @@
    "shape": "90ddef578e51cdd8",
    "poses": "39389eaed4045380",
    "spin": "34e88fe9323c5187",
-   "other": "c9743cad14543f88",
+   "other": "e743f7ea8b266c58",
    "vertices": 424,
    "triangles": 412,
    "size_mm": [
@@ -773,7 +786,7 @@
    "shape": "1cbff60cad725a14",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "a6370aa657ebe76b",
+   "other": "f388be5aa38c7c0e",
    "vertices": 3288,
    "triangles": 1860,
    "size_mm": [
@@ -786,7 +799,7 @@
    "shape": "228df88b87abd960",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "3f2d0ee6c7669826",
+   "other": "ec3df10cfa50fdc5",
    "vertices": 3288,
    "triangles": 1860,
    "size_mm": [
@@ -799,7 +812,7 @@
    "shape": "82e8941a48e04b9e",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "ce56ee1f0b0f7521",
+   "other": "8ca73f0c8085fe87",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -812,7 +825,7 @@
    "shape": "6fe1469bdcafac8f",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "173a36cb4167ba9d",
+   "other": "51090b79a166774d",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -825,7 +838,7 @@
    "shape": "37bd2f131f8d4f37",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "8f579cccf7200f0c",
+   "other": "874950aa902e0a71",
    "vertices": 4008,
    "triangles": 2236,
    "size_mm": [
@@ -838,7 +851,7 @@
    "shape": "5ece442c0336ae91",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "5df3f1b23c651371",
+   "other": "c5b941863c4de5b1",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -851,7 +864,7 @@
    "shape": "59efa26ddea3a193",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "f7732bf66c060798",
+   "other": "4947ae929c8eee14",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -864,7 +877,7 @@
    "shape": "87757acf1d753a5b",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "b64b1d2701ad9fc0",
+   "other": "619037777fcdd493",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -877,7 +890,7 @@
    "shape": "199e7ccf744f147f",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "f6649d6124957937",
+   "other": "a5db319baf5ae584",
    "vertices": 3308,
    "triangles": 1872,
    "size_mm": [
@@ -890,7 +903,7 @@
    "shape": "82c0525cf5dc9f3e",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "9dc723bf85c748b9",
+   "other": "d5b8a8193f98a1ab",
    "vertices": 3348,
    "triangles": 1892,
    "size_mm": [
@@ -903,7 +916,7 @@
    "shape": "251f9e71b449d986",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "849ba99e7b41ef2d",
+   "other": "c33980c371eb5fc3",
    "vertices": 3316,
    "triangles": 1880,
    "size_mm": [
@@ -916,7 +929,7 @@
    "shape": "973593dd53fe5a16",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "59bf7054d1d01e88",
+   "other": "16463ea753e7b784",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -929,7 +942,7 @@
    "shape": "3bc4580c6991ecdd",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "6cbcb7c9b248df89",
+   "other": "1eac4dd5e66bc408",
    "vertices": 3326,
    "triangles": 1882,
    "size_mm": [
@@ -942,7 +955,7 @@
    "shape": "2329a0a943a37d89",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "6c77930a0aa7f3e5",
+   "other": "edb7342573bd1627",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -955,7 +968,7 @@
    "shape": "414c387bb691d84b",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "b165cdd031a0f887",
+   "other": "5d57ad8d42c2f309",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -968,7 +981,7 @@
    "shape": "88988bd28db54801",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "adb4c78461da3d17",
+   "other": "0cce6947b31f1c1a",
    "vertices": 3724,
    "triangles": 2064,
    "size_mm": [
@@ -981,7 +994,7 @@
    "shape": "1397648b54d3ba82",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "6c2d73d29497e589",
+   "other": "d814c76d7d52ce05",
    "vertices": 4008,
    "triangles": 2236,
    "size_mm": [
@@ -994,7 +1007,7 @@
    "shape": "b3a13eb942a48785",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "fbbf5e5ce012069c",
+   "other": "9b3be2744a5a5c54",
    "vertices": 4008,
    "triangles": 2236,
    "size_mm": [
@@ -1007,7 +1020,7 @@
    "shape": "83cbac25526ee992",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "6c5b94167f00cdb3",
+   "other": "d75581e28de0fca5",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -1020,7 +1033,7 @@
    "shape": "d56d0866a90d6c88",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "7844e0340632dfc1",
+   "other": "f997d142d087afbc",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -1033,7 +1046,7 @@
    "shape": "cf0989f7a7ea8048",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "5a996f398efde4af",
+   "other": "390b58c54ddb8315",
    "vertices": 3284,
    "triangles": 1864,
    "size_mm": [
@@ -1046,7 +1059,7 @@
    "shape": "ad75bbe0137fd3e9",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "6b1f32bce2bf30f5",
+   "other": "16528eeb753d4ce4",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -1059,7 +1072,7 @@
    "shape": "856de7a8951c348c",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "bd2bfb32d4b105da",
+   "other": "29bd9da810484a0c",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -1072,7 +1085,7 @@
    "shape": "760ecde32e7e0e2c",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "eb402b9592021902",
+   "other": "d515895f62afb952",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -1085,7 +1098,7 @@
    "shape": "055fd5b4b5112e4f",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "7d5e8d7b5b842523",
+   "other": "c0c29e60d7d9cdeb",
    "vertices": 3328,
    "triangles": 1884,
    "size_mm": [
@@ -1098,7 +1111,7 @@
    "shape": "0364cd409b4d97b0",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "a36a4394dce44600",
+   "other": "1a0c131c9c1a3215",
    "vertices": 4008,
    "triangles": 2236,
    "size_mm": [
@@ -1111,7 +1124,7 @@
    "shape": "92a1d2a416727b22",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "d653d32af70d6716",
+   "other": "11e0d4ba33485d5c",
    "vertices": 3288,
    "triangles": 1860,
    "size_mm": [
@@ -1124,7 +1137,7 @@
    "shape": "85661737fa0b937b",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "e4512e22bfad945c",
+   "other": "11ab323e77568229",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -1137,7 +1150,7 @@
    "shape": "ae1feda2a4aa6101",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "bf83f1a07fcd0595",
+   "other": "07ef27c5fa486127",
    "vertices": 3336,
    "triangles": 1886,
    "size_mm": [
@@ -1150,7 +1163,7 @@
    "shape": "9ef6484e071bf176",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "33607078bcb2d5db",
+   "other": "43d81056e99a903a",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -1163,7 +1176,7 @@
    "shape": "ffc0d7fe4fbb213a",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "cf078bfb67f076c1",
+   "other": "4d13773a81e822a7",
    "vertices": 4080,
    "triangles": 2388,
    "size_mm": [
@@ -1176,7 +1189,7 @@
    "shape": "6e1e48165d31a138",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "e704d46e5e5c75f4",
+   "other": "43ef5730a4e2988a",
    "vertices": 4038,
    "triangles": 2282,
    "size_mm": [
@@ -1189,7 +1202,7 @@
    "shape": "6be074d6717a37b8",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "b651b5f9fb3baaf4",
+   "other": "0607713079de4193",
    "vertices": 3322,
    "triangles": 1878,
    "size_mm": [
@@ -1293,7 +1306,7 @@
    "shape": "391f109d74326dc0",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "3dd791d4a8720adf",
+   "other": "d90a0ffa40b30c80",
    "vertices": 1236,
    "triangles": 2034,
    "size_mm": [
@@ -1303,7 +1316,7 @@
    ]
   },
   "CAP-901": {
-   "shape": "512796a1665a7f61",
+   "shape": "bd6b6dfcc3fa6e31",
    "poses": "79ebeaf67608f9b2",
    "spin": "fa17432f63e87349",
    "other": "499b58615fb6892c",
@@ -1407,16 +1420,16 @@
    ]
   },
   "CLT-041": {
-   "shape": "defa228bc2ab29be",
+   "shape": "d1ce48915831b95e",
    "poses": "7b0055e5d0ef182b",
-   "spin": "34e88fe9323c5187",
-   "other": "a5fda9f7c35058e3",
-   "vertices": 2440,
-   "triangles": 2432,
+   "spin": "438b8d81e87102ce",
+   "other": "5cd37a59e21fed8e",
+   "vertices": 2560,
+   "triangles": 2472,
    "size_mm": [
     8.493,
     6.6,
-    1.19
+    1.22
    ]
   },
   "CLT-042": {
@@ -1516,7 +1529,7 @@
    "shape": "80808659e2b5a28e",
    "poses": "e02586848f62e92d",
    "spin": "34e88fe9323c5187",
-   "other": "bb3e5b76d5285cc1",
+   "other": "6fd2a7f2fbcd81b1",
    "vertices": 7096,
    "triangles": 11440,
    "size_mm": [
@@ -1570,7 +1583,7 @@
    "shape": "fda160b51d6f80b5",
    "poses": "2bcf5e6b3f9b5646",
    "spin": "34e88fe9323c5187",
-   "other": "1d9f6a8f3396ef84",
+   "other": "1163b00f57cd0053",
    "vertices": 8238,
    "triangles": 8234,
    "size_mm": [
@@ -1583,7 +1596,7 @@
    "shape": "d3c05316025d8e18",
    "poses": "56a850d9cd2727ce",
    "spin": "cd47e5a7861c5a5d",
-   "other": "968b4868521bf81a",
+   "other": "048dc59dea32101c",
    "vertices": 3992,
    "triangles": 4052,
    "size_mm": [
@@ -1596,7 +1609,7 @@
    "shape": "03b2e029ea7a2194",
    "poses": "245b6446a213028f",
    "spin": "9066debe4c28c0a7",
-   "other": "c4d5c3066af77e97",
+   "other": "18c61e55c7177406",
    "vertices": 8505,
    "triangles": 6876,
    "size_mm": [
@@ -1609,7 +1622,7 @@
    "shape": "8392bd6ff167f756",
    "poses": "b22756a56d43eeb4",
    "spin": "9aeb77b5d0248356",
-   "other": "0b58aa256cd65568",
+   "other": "b2b51cbf10ed5bc5",
    "vertices": 1440,
    "triangles": 1112,
    "size_mm": [
@@ -1622,7 +1635,7 @@
    "shape": "70c93f01efa8b8fe",
    "poses": "f707b893f4e1f316",
    "spin": "732825942832166e",
-   "other": "a45340ecfef86a9b",
+   "other": "bb4b566c17879e9d",
    "vertices": 3176,
    "triangles": 3128,
    "size_mm": [
@@ -1635,7 +1648,7 @@
    "shape": "a6d4515040b53075",
    "poses": "6a8cb3edef6d32c0",
    "spin": "09c1b9f303a03bec",
-   "other": "9eb4259b83165793",
+   "other": "71440b903bc3bfa2",
    "vertices": 5024,
    "triangles": 4208,
    "size_mm": [
@@ -1648,7 +1661,7 @@
    "shape": "45809f04031d36dc",
    "poses": "9657589201f382e2",
    "spin": "a70ca2d6179747e7",
-   "other": "ca2ec5930a52210f",
+   "other": "eb037b75b1bf8840",
    "vertices": 1440,
    "triangles": 1424,
    "size_mm": [
@@ -1661,7 +1674,7 @@
    "shape": "a5d4f2c0cd69374f",
    "poses": "27edda8fdccfe335",
    "spin": "702467dee32225b7",
-   "other": "2732b7a5f7dc68dd",
+   "other": "1d5cb326958de6b1",
    "vertices": 1504,
    "triangles": 1160,
    "size_mm": [
@@ -1674,7 +1687,7 @@
    "shape": "5288c584cde3dddb",
    "poses": "d498e05973a60a5f",
    "spin": "9996dcdb9e486319",
-   "other": "0db2c09ecd94f218",
+   "other": "1fceef35f6cc5a10",
    "vertices": 1600,
    "triangles": 1296,
    "size_mm": [
@@ -1684,12 +1697,12 @@
    ]
   },
   "DRV-020": {
-   "shape": "593152fbb1b61f77",
+   "shape": "3dd00967a661c81b",
    "poses": "19281042ea0de6c6",
-   "spin": "f1bd8513dcaeba36",
-   "other": "07a0f6f4d26cb01d",
-   "vertices": 2542,
-   "triangles": 3328,
+   "spin": "8f68dcf6d39ed4a3",
+   "other": "5ac8dad7f69cfccb",
+   "vertices": 3979,
+   "triangles": 5192,
    "size_mm": [
     16.5,
     16.5,
@@ -1713,7 +1726,7 @@
    "shape": "f4ce0eff0212f2fe",
    "poses": "e05c84e6618edc79",
    "spin": "df151c07873a85f7",
-   "other": "b282bf81546b13d4",
+   "other": "eebb12a9363c230e",
    "vertices": 1728,
    "triangles": 1920,
    "size_mm": [
@@ -1726,7 +1739,7 @@
    "shape": "03a113e0b13ed1f9",
    "poses": "205fc8921ba9750a",
    "spin": "e98a6587b49d759e",
-   "other": "89af378677457a83",
+   "other": "603f7eef6dc5d7cd",
    "vertices": 1152,
    "triangles": 1152,
    "size_mm": [
@@ -1739,7 +1752,7 @@
    "shape": "5bf093b02521c81b",
    "poses": "b54902f68f3d97ee",
    "spin": "8fa22fc1899784ed",
-   "other": "745137e34c8863c5",
+   "other": "3f3c9571d1c0c5a2",
    "vertices": 1154,
    "triangles": 1152,
    "size_mm": [
@@ -1752,7 +1765,7 @@
    "shape": "14228ef60573d13f",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "a8e00ad59166eecb",
+   "other": "de3500025938f109",
    "vertices": 1523,
    "triangles": 1624,
    "size_mm": [
@@ -1765,7 +1778,7 @@
    "shape": "74bf71be5b0364ea",
    "poses": "f9d5a75404705b88",
    "spin": "34e88fe9323c5187",
-   "other": "c62dcc9f66bb3cc8",
+   "other": "1f83a713cdd2421b",
    "vertices": 1523,
    "triangles": 1624,
    "size_mm": [
@@ -1778,7 +1791,7 @@
    "shape": "ec1ddb9a61ebaedc",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "b362639c04859473",
+   "other": "5082d96b6d305394",
    "vertices": 1520,
    "triangles": 1624,
    "size_mm": [
@@ -1791,7 +1804,7 @@
    "shape": "b1a6fdfbca6d8b36",
    "poses": "e89f600bce8ba3db",
    "spin": "d549a71b05bc4c00",
-   "other": "c816ca3da2c39fb3",
+   "other": "b9004085352e12a4",
    "vertices": 258,
    "triangles": 256,
    "size_mm": [
@@ -1804,7 +1817,7 @@
    "shape": "679911c38440aae7",
    "poses": "cf857ae67ba43324",
    "spin": "34e88fe9323c5187",
-   "other": "04c4ce60386ba51a",
+   "other": "535e398ab5e48230",
    "vertices": 1672,
    "triangles": 1668,
    "size_mm": [
@@ -1817,7 +1830,7 @@
    "shape": "e524cac01a23e05b",
    "poses": "8b2b1b87b9dbd9f8",
    "spin": "34e88fe9323c5187",
-   "other": "0a9a28b02440ccc0",
+   "other": "ad76f6629613fb74",
    "vertices": 1524,
    "triangles": 1624,
    "size_mm": [
@@ -1830,7 +1843,7 @@
    "shape": "0a7b7fd3c64804a8",
    "poses": "47ef1efce34f1b37",
    "spin": "34e88fe9323c5187",
-   "other": "abba036188656c78",
+   "other": "4fa87ec39c60cc3e",
    "vertices": 2948,
    "triangles": 2944,
    "size_mm": [
@@ -1843,7 +1856,7 @@
    "shape": "572153530354a96c",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "fec7e7f78420cdc3",
+   "other": "5a5f025ca771ecc0",
    "vertices": 384,
    "triangles": 380,
    "size_mm": [
@@ -1856,7 +1869,7 @@
    "shape": "89f61105a3e6f956",
    "poses": "58b70df5e88689ac",
    "spin": "34e88fe9323c5187",
-   "other": "c1a810a9d7397e56",
+   "other": "3667d1d2ef744b81",
    "vertices": 258,
    "triangles": 256,
    "size_mm": [
@@ -1869,7 +1882,7 @@
    "shape": "fccc6701f61058ae",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "0f80e192a0106258",
+   "other": "f74cda99a95e084a",
    "vertices": 512,
    "triangles": 512,
    "size_mm": [
@@ -1882,7 +1895,7 @@
    "shape": "3376353d89833c9a",
    "poses": "7fbcdaba332ccd83",
    "spin": "34e88fe9323c5187",
-   "other": "d5d41522a3de687e",
+   "other": "18a3b4b47d0d3f3f",
    "vertices": 768,
    "triangles": 512,
    "size_mm": [
@@ -1895,7 +1908,7 @@
    "shape": "14f5fc6b5e6275b5",
    "poses": "59c656fbc1135ab5",
    "spin": "34e88fe9323c5187",
-   "other": "c40d73ca9254931f",
+   "other": "e391e4df6ac32753",
    "vertices": 1242,
    "triangles": 768,
    "size_mm": [
@@ -1908,7 +1921,7 @@
    "shape": "f468aa9a0cbd817e",
    "poses": "7fbcdaba332ccd83",
    "spin": "34e88fe9323c5187",
-   "other": "54da3fa85eb06d1e",
+   "other": "5a5a6ad5ca9b6f3c",
    "vertices": 512,
    "triangles": 512,
    "size_mm": [
@@ -1934,7 +1947,7 @@
    "shape": "0a0afede1d79f3be",
    "poses": "cae0118508e6a8de",
    "spin": "34e88fe9323c5187",
-   "other": "f03aebc3b4fd24e9",
+   "other": "a4a1ce9293d7ed35",
    "vertices": 1256,
    "triangles": 768,
    "size_mm": [
@@ -1947,7 +1960,7 @@
    "shape": "6eb348890520b8da",
    "poses": "8b2b1b87b9dbd9f8",
    "spin": "34e88fe9323c5187",
-   "other": "0c232631b2cafdb8",
+   "other": "3ff6416e1bd42d4f",
    "vertices": 512,
    "triangles": 512,
    "size_mm": [
@@ -1960,7 +1973,7 @@
    "shape": "3e8c0c42c6a36e9a",
    "poses": "47ef1efce34f1b37",
    "spin": "34e88fe9323c5187",
-   "other": "ba8e194f93498b02",
+   "other": "1715aaadbd10fa84",
    "vertices": 512,
    "triangles": 512,
    "size_mm": [
@@ -2025,7 +2038,7 @@
    "shape": "b95654a92f03a374",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "c1fbeb7e64c19fd2",
+   "other": "faa45227917a7de1",
    "vertices": 424,
    "triangles": 412,
    "size_mm": [
@@ -2038,7 +2051,7 @@
    "shape": "1e3b9c83f3f5a8aa",
    "poses": "7fbcdaba332ccd83",
    "spin": "34e88fe9323c5187",
-   "other": "2fb930d862c52943",
+   "other": "355b3c839de1ebc1",
    "vertices": 424,
    "triangles": 412,
    "size_mm": [
@@ -2051,7 +2064,7 @@
    "shape": "c5a76608ad6fa400",
    "poses": "8b2b1b87b9dbd9f8",
    "spin": "34e88fe9323c5187",
-   "other": "7d7b76cd0c8344b6",
+   "other": "689f32de438d80d7",
    "vertices": 424,
    "triangles": 412,
    "size_mm": [
@@ -2064,7 +2077,7 @@
    "shape": "46bcba0e1cde1d28",
    "poses": "2bcf5e6b3f9b5646",
    "spin": "34e88fe9323c5187",
-   "other": "a0356b1459139925",
+   "other": "70adae29e78b5f5c",
    "vertices": 586,
    "triangles": 560,
    "size_mm": [
@@ -2077,7 +2090,7 @@
    "shape": "8d2aca6323f6ead2",
    "poses": "2bcf5e6b3f9b5646",
    "spin": "34e88fe9323c5187",
-   "other": "728df012778168fb",
+   "other": "fd1debea480cfa80",
    "vertices": 586,
    "triangles": 560,
    "size_mm": [
@@ -2090,7 +2103,7 @@
    "shape": "8d235b7ec3bbd8eb",
    "poses": "2bcf5e6b3f9b5646",
    "spin": "34e88fe9323c5187",
-   "other": "6051f10c39a32856",
+   "other": "770ec4334f0634b8",
    "vertices": 586,
    "triangles": 560,
    "size_mm": [
@@ -2100,12 +2113,12 @@
    ]
   },
   "EXT-010": {
-   "shape": "ea17c7a86b6d0e0a",
+   "shape": "1c923ccdb279cafd",
    "poses": "79ebeaf67608f9b2",
-   "spin": "54d598ec7659c19a",
-   "other": "64b5fdae1ea76a30",
-   "vertices": 295885,
-   "triangles": 453024,
+   "spin": "fa17432f63e87349",
+   "other": "c069c0bd748ccd56",
+   "vertices": 27844,
+   "triangles": 40234,
    "size_mm": [
     72.8,
     124.6,
@@ -2116,7 +2129,7 @@
    "shape": "dde10cb8896d96fa",
    "poses": "79ebeaf67608f9b2",
    "spin": "07a6d95043686dca",
-   "other": "b5e7da3c6d1f4ba8",
+   "other": "c0fbbd2cb892df42",
    "vertices": 8524,
    "triangles": 9611,
    "size_mm": [
@@ -2126,10 +2139,10 @@
    ]
   },
   "EXT-030": {
-   "shape": "db4ca815d712eaad",
+   "shape": "be7232fe1868c392",
    "poses": "b090e4996b3106ba",
    "spin": "bd5ded21cdeef867",
-   "other": "e413d944ebae2dbb",
+   "other": "2e3181923369fe44",
    "vertices": 4451,
    "triangles": 4428,
    "size_mm": [
@@ -2139,28 +2152,28 @@
    ]
   },
   "EXT-031": {
-   "shape": "6af995c146eefcb1",
+   "shape": "29c635de82b88e1b",
    "poses": "a2d72b77289b8f7e",
    "spin": "34e88fe9323c5187",
    "other": "ecb869b9c458b886",
    "vertices": 216,
    "triangles": 140,
    "size_mm": [
-    24.51,
-    66.26,
+    27.7,
+    68.2,
     0.52
    ]
   },
   "EXT-032": {
-   "shape": "50c9acb6d1c25f5e",
+   "shape": "b2f849b6c4637967",
    "poses": "dfbb10d126d82594",
-   "spin": "34e88fe9323c5187",
-   "other": "fe60515a6cd84e74",
-   "vertices": 436,
-   "triangles": 292,
+   "spin": "438b8d81e87102ce",
+   "other": "b6cb7765a75b1d16",
+   "vertices": 1520,
+   "triangles": 1440,
    "size_mm": [
-    26.15,
-    67.9,
+    29.56,
+    70.06,
     0.36
    ]
   },
@@ -2168,7 +2181,7 @@
    "shape": "1b5ae8fa4af98c19",
    "poses": "cb55e90df87e1ae7",
    "spin": "438b8d81e87102ce",
-   "other": "7d3d80df30190a4f",
+   "other": "8b04e1557990e3ae",
    "vertices": 3016,
    "triangles": 2300,
    "size_mm": [
@@ -2181,7 +2194,7 @@
    "shape": "6c342fbf1325a29e",
    "poses": "5cf4503b3f9d3648",
    "spin": "fa17432f63e87349",
-   "other": "4f79f5822e1b6308",
+   "other": "f4a508bc51c2fc4b",
    "vertices": 6026,
    "triangles": 5952,
    "size_mm": [
@@ -2207,7 +2220,7 @@
    "shape": "0bc1ca6c34fceabb",
    "poses": "79ebeaf67608f9b2",
    "spin": "fa17432f63e87349",
-   "other": "5d108955aab11f97",
+   "other": "7fac5b1557bfb292",
    "vertices": 61845,
    "triangles": 100313,
    "size_mm": [
@@ -2233,7 +2246,7 @@
    "shape": "ef21a87aeeb0d9d1",
    "poses": "c82aa5b2cfcff3ee",
    "spin": "fa17432f63e87349",
-   "other": "6a0b03f23927afc6",
+   "other": "d470652658e585aa",
    "vertices": 3183,
    "triangles": 6110,
    "size_mm": [
@@ -2243,12 +2256,12 @@
    ]
   },
   "FCL-001": {
-   "shape": "eb7f7b1b3cfe2060",
+   "shape": "3196182ee20a32dc",
    "poses": "eae60159e7481cb6",
    "spin": "34e88fe9323c5187",
    "other": "114d12e3ebd5f83a",
-   "vertices": 5978,
-   "triangles": 8774,
+   "vertices": 8633,
+   "triangles": 5110,
    "size_mm": [
     61.79,
     11.499,
@@ -2256,7 +2269,7 @@
    ]
   },
   "FCL-010": {
-   "shape": "078855912f93dbf8",
+   "shape": "363acced63316f11",
    "poses": "eae60159e7481cb6",
    "spin": "34e88fe9323c5187",
    "other": "41c2fbe3edd965c5",
@@ -2265,7 +2278,7 @@
    "size_mm": [
     2.5,
     2.5,
-    5.65
+    5.53
    ]
   },
   "FCL-011": {
@@ -2282,15 +2295,15 @@
    ]
   },
   "FCR-001": {
-   "shape": "23b16c4043f5c0a7",
+   "shape": "2b8750718901fbd2",
    "poses": "232257c81d499142",
    "spin": "34e88fe9323c5187",
-   "other": "d35eaa750ea9f242",
+   "other": "a0b65fbf02b25e82",
    "vertices": 815,
    "triangles": 740,
    "size_mm": [
-    45.79,
-    7.368,
+    42.77,
+    7.432,
     3.7
    ]
   },
@@ -2298,7 +2311,7 @@
    "shape": "df3e24959e01bbdf",
    "poses": "c92715273ab69c23",
    "spin": "34e88fe9323c5187",
-   "other": "ae743a6e9eb84558",
+   "other": "47a55de852703865",
    "vertices": 740,
    "triangles": 688,
    "size_mm": [
@@ -2308,7 +2321,7 @@
    ]
   },
   "FCR-010": {
-   "shape": "f5f5cd5b09b03db9",
+   "shape": "be8f49df29843904",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
    "other": "7b38dc5fafc65b53",
@@ -2316,8 +2329,8 @@
    "triangles": 356,
    "size_mm": [
     4,
-    10.1,
-    3.8
+    9.02,
+    3.14
    ]
   },
   "FCR-011": {
@@ -2402,7 +2415,7 @@
    "shape": "0ca535a398c129f5",
    "poses": "22d41183af25d2f5",
    "spin": "34e88fe9323c5187",
-   "other": "309cd095eab5b628",
+   "other": "c2d58649431c2cb9",
    "vertices": 3508,
    "triangles": 3974,
    "size_mm": [
@@ -2415,7 +2428,7 @@
    "shape": "243910fd62ef2656",
    "poses": "ae9490010487f208",
    "spin": "34e88fe9323c5187",
-   "other": "8d7cb974c8cf57ca",
+   "other": "d3f94f4e31a49f7d",
    "vertices": 1260,
    "triangles": 1260,
    "size_mm": [
@@ -2425,10 +2438,10 @@
    ]
   },
   "FRL-010": {
-   "shape": "dc9782dda2da2c06",
+   "shape": "5cb9e50d268eb403",
    "poses": "5fd4ed216e902e9d",
    "spin": "34e88fe9323c5187",
-   "other": "7f3f10291f432555",
+   "other": "ddcfbf3b8d1d0f0e",
    "vertices": 2100,
    "triangles": 2114,
    "size_mm": [
@@ -2441,7 +2454,7 @@
    "shape": "e5c0cd75ff5f92f2",
    "poses": "2ef733997c7b8df8",
    "spin": "34e88fe9323c5187",
-   "other": "e4137fa9b2c9b84b",
+   "other": "e71d0b03698d19d6",
    "vertices": 258,
    "triangles": 256,
    "size_mm": [
@@ -2454,7 +2467,7 @@
    "shape": "b2df621b00afbdb6",
    "poses": "5fd4ed216e902e9d",
    "spin": "34e88fe9323c5187",
-   "other": "b26f68e9c98ab567",
+   "other": "2aa8ac4d8c833cec",
    "vertices": 1152,
    "triangles": 764,
    "size_mm": [
@@ -2480,7 +2493,7 @@
    "shape": "0ac459b678916651",
    "poses": "2ef733997c7b8df8",
    "spin": "34e88fe9323c5187",
-   "other": "98ff186fe2cb0ecc",
+   "other": "7a562bc7cf8fc702",
    "vertices": 396,
    "triangles": 392,
    "size_mm": [
@@ -2493,7 +2506,7 @@
    "shape": "0876bd1321768817",
    "poses": "79ebeaf67608f9b2",
    "spin": "9d4c2dc544af3442",
-   "other": "c7d5657cbc66eb1f",
+   "other": "878da67f25c96fd4",
    "vertices": 6100,
    "triangles": 3056,
    "size_mm": [
@@ -2506,7 +2519,7 @@
    "shape": "fb79817f65a9f367",
    "poses": "58b70df5e88689ac",
    "spin": "34e88fe9323c5187",
-   "other": "2c19626a52ada07b",
+   "other": "962e5651a081f4ad",
    "vertices": 7832,
    "triangles": 7756,
    "size_mm": [
@@ -2519,7 +2532,7 @@
    "shape": "9d1c37f4b7e8cb70",
    "poses": "58b70df5e88689ac",
    "spin": "34e88fe9323c5187",
-   "other": "b17ae8a5f5ef0b08",
+   "other": "f6b5e1b1731b2b86",
    "vertices": 130,
    "triangles": 128,
    "size_mm": [
@@ -2571,7 +2584,7 @@
    "shape": "66c293bd2c706fd2",
    "poses": "57a60b45b94bb1ca",
    "spin": "097f53cf5a3eab5a",
-   "other": "5d32a91a5aae527c",
+   "other": "844cd1ad0f07b99e",
    "vertices": 2072,
    "triangles": 2048,
    "size_mm": [
@@ -2597,7 +2610,7 @@
    "shape": "294f20afe83f4bca",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "1e3a924b280b39e9",
+   "other": "bd96ad610fc9a69f",
    "vertices": 1796,
    "triangles": 1792,
    "size_mm": [
@@ -2610,7 +2623,7 @@
    "shape": "dee09cd12797acac",
    "poses": "37b839b065cdbe1c",
    "spin": "34e88fe9323c5187",
-   "other": "6a4e4b4f318f01c0",
+   "other": "c9c71edf57a72963",
    "vertices": 1028,
    "triangles": 1024,
    "size_mm": [
@@ -2623,7 +2636,7 @@
    "shape": "e44c0895d0924953",
    "poses": "25b92a43ff18c8ba",
    "spin": "34e88fe9323c5187",
-   "other": "f1dcfe2528c27684",
+   "other": "228861a85ce7717b",
    "vertices": 768,
    "triangles": 764,
    "size_mm": [
@@ -2675,7 +2688,7 @@
    "shape": "5d0329cdf79295a7",
    "poses": "37b839b065cdbe1c",
    "spin": "34e88fe9323c5187",
-   "other": "01783d590ddfb2fc",
+   "other": "4511e4149de01555",
    "vertices": 558,
    "triangles": 618,
    "size_mm": [
@@ -2688,7 +2701,7 @@
    "shape": "3e3afddcf0eead58",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "a0130b1b7db62a7c",
+   "other": "c32a2b7496ab3187",
    "vertices": 592,
    "triangles": 648,
    "size_mm": [
@@ -2766,7 +2779,7 @@
    "shape": "655834a995d1d7e1",
    "poses": "748b87a2aff31a67",
    "spin": "34e88fe9323c5187",
-   "other": "a25f4fc0c90baef1",
+   "other": "143445b33841a2c8",
    "vertices": 598,
    "triangles": 724,
    "size_mm": [
@@ -2802,23 +2815,23 @@
    ]
   },
   "HDC-005": {
-   "shape": "9d07ec0f04278b1a",
+   "shape": "83e78e5a8d9396b8",
    "poses": "748b87a2aff31a67",
-   "spin": "34e88fe9323c5187",
-   "other": "dd2dff0c380828d2",
-   "vertices": 108,
-   "triangles": 108,
+   "spin": "54d598ec7659c19a",
+   "other": "4e503448ac7d7a41",
+   "vertices": 684,
+   "triangles": 964,
    "size_mm": [
     3.81,
     9.24,
-    6.852
+    7.05
    ]
   },
   "HDC-010": {
    "shape": "458bdb89afed4f2c",
    "poses": "748b87a2aff31a67",
    "spin": "34e88fe9323c5187",
-   "other": "8d7b6b0bc94286c0",
+   "other": "e30128b7362a5266",
    "vertices": 1078,
    "triangles": 760,
    "size_mm": [
@@ -2831,7 +2844,7 @@
    "shape": "aad52427855059b4",
    "poses": "748b87a2aff31a67",
    "spin": "34e88fe9323c5187",
-   "other": "9afbcab7d4df6a1b",
+   "other": "ebedca8af60f15fa",
    "vertices": 1072,
    "triangles": 760,
    "size_mm": [
@@ -2857,7 +2870,7 @@
    "shape": "8899579026cfe970",
    "poses": "0d2fa55041be2fa9",
    "spin": "34e88fe9323c5187",
-   "other": "637aed13a12cee11",
+   "other": "0443f0da4d325e07",
    "vertices": 512,
    "triangles": 508,
    "size_mm": [
@@ -2870,7 +2883,7 @@
    "shape": "a26b990526c04b27",
    "poses": "748b87a2aff31a67",
    "spin": "34e88fe9323c5187",
-   "other": "fa9958883072bf7c",
+   "other": "aaf2e9b0347a066f",
    "vertices": 768,
    "triangles": 764,
    "size_mm": [
@@ -2883,7 +2896,7 @@
    "shape": "7c4f00e522419e5e",
    "poses": "748b87a2aff31a67",
    "spin": "34e88fe9323c5187",
-   "other": "ad26b8369a5e8745",
+   "other": "d7551051a8799c8d",
    "vertices": 440,
    "triangles": 428,
    "size_mm": [
@@ -2896,7 +2909,7 @@
    "shape": "f8d59aee6f5821ae",
    "poses": "748b87a2aff31a67",
    "spin": "34e88fe9323c5187",
-   "other": "65d664f30fb56f38",
+   "other": "a270b0db8992d908",
    "vertices": 4512,
    "triangles": 9020,
    "size_mm": [
@@ -2909,7 +2922,7 @@
    "shape": "fc8d064fad9df1db",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "3d5e3c760a06b390",
+   "other": "239ad9d4ed1b9961",
    "vertices": 576,
    "triangles": 636,
    "size_mm": [
@@ -2922,7 +2935,7 @@
    "shape": "f0b97080e40f577c",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "dc45d1c534a36968",
+   "other": "faf4023ac6bdf274",
    "vertices": 768,
    "triangles": 764,
    "size_mm": [
@@ -2935,7 +2948,7 @@
    "shape": "c334a0d09b772d63",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "4d99f434ffe7bed9",
+   "other": "3d9b8a14af5c0337",
    "vertices": 440,
    "triangles": 428,
    "size_mm": [
@@ -2961,7 +2974,7 @@
    "shape": "374eadaa9775c0fe",
    "poses": "748b87a2aff31a67",
    "spin": "34e88fe9323c5187",
-   "other": "13605dc5ae660900",
+   "other": "3cd14f958e566224",
    "vertices": 590,
    "triangles": 568,
    "size_mm": [
@@ -3130,7 +3143,7 @@
    "control": "a39e5971489f23ac"
   },
   "IC-601": {
-   "shape": "8edc4ba1b14ed74d",
+   "shape": "1c8cfa641eb1560b",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
    "other": "41301471af7047a7",
@@ -3169,12 +3182,12 @@
    ]
   },
   "JB-001": {
-   "shape": "94a03e31a26fd603",
+   "shape": "8bd3f5581f092930",
    "poses": "79ebeaf67608f9b2",
-   "spin": "ce087abdc4e8f2f7",
-   "other": "45ffb534e10ca922",
-   "vertices": 94655,
-   "triangles": 85484,
+   "spin": "9fae77f73ce11e16",
+   "other": "41a2b2adb7c00c7e",
+   "vertices": 85967,
+   "triangles": 80804,
    "size_mm": [
     68.315,
     17.086,
@@ -3185,7 +3198,7 @@
    "shape": "31996a8837d9609e",
    "poses": "97b5d3070229a9ac",
    "spin": "34e88fe9323c5187",
-   "other": "1686560d56a9b328",
+   "other": "1a7b37308a492cf5",
    "vertices": 7241,
    "triangles": 7008,
    "size_mm": [
@@ -3195,12 +3208,12 @@
    ]
   },
   "JCK-03": {
-   "shape": "e3d9f6b69c6a8fda",
+   "shape": "9a73dab054bb7704",
    "poses": "b4e59cde6925afee",
    "spin": "34e88fe9323c5187",
    "other": "8f875d43af52e2de",
-   "vertices": 6338,
-   "triangles": 3816,
+   "vertices": 6366,
+   "triangles": 3846,
    "size_mm": [
     7.44,
     21.03,
@@ -3237,7 +3250,7 @@
    "shape": "5453f9e0156a47dc",
    "poses": "b4e59cde6925afee",
    "spin": "54d598ec7659c19a",
-   "other": "585677e469074fd9",
+   "other": "708dac2707bb2dc1",
    "vertices": 4258,
    "triangles": 2880,
    "size_mm": [
@@ -3377,14 +3390,14 @@
    ]
   },
   "JCK-35": {
-   "shape": "8c45c4504bdc2fb4",
+   "shape": "ed41d777b67fdfe9",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
-   "other": "b0d10d441ae749de",
-   "vertices": 2693,
-   "triangles": 3478,
+   "other": "9e4c64df3d4b0c1f",
+   "vertices": 2762,
+   "triangles": 3530,
    "size_mm": [
-    2.26,
+    6.76,
     8.2,
     4.41
    ]
@@ -3393,7 +3406,7 @@
    "shape": "759de6ef5513a8ce",
    "poses": "79ebeaf67608f9b2",
    "spin": "244c6c148a814820",
-   "other": "22f32a55a016b4fb",
+   "other": "74b1ae82dd2d5b57",
    "vertices": 1794,
    "triangles": 2122,
    "size_mm": [
@@ -3471,7 +3484,7 @@
    "shape": "4a7c4523df22168a",
    "poses": "79ebeaf67608f9b2",
    "spin": "0eb36e2333c26246",
-   "other": "ed7a0abc9652b1f3",
+   "other": "89425d8e17914d5d",
    "vertices": 21014,
    "triangles": 10516,
    "size_mm": [
@@ -3484,7 +3497,7 @@
    "shape": "dc8ea16ddd487717",
    "poses": "79ebeaf67608f9b2",
    "spin": "735dfaf3e03da167",
-   "other": "e89f331f3836f9af",
+   "other": "1b5f86b3f270df56",
    "vertices": 8140,
    "triangles": 4076,
    "size_mm": [
@@ -3494,15 +3507,15 @@
    ]
   },
   "LCK-001": {
-   "shape": "5c78e9c6f1618ccb",
+   "shape": "dfdf16b3c912084b",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "0bc759b2ee0df173",
-   "vertices": 1502,
+   "other": "e836feaff65d39b4",
+   "vertices": 1521,
    "triangles": 1056,
    "size_mm": [
-    12.6,
-    22.7,
+    11.76,
+    22,
     2.75
    ]
   },
@@ -3533,14 +3546,14 @@
    ]
   },
   "LCK-010": {
-   "shape": "54fae0a93d649973",
+   "shape": "0c01df3cc0d428fd",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
    "other": "3cabcbaaa6f659fc",
-   "vertices": 2681,
-   "triangles": 1824,
+   "vertices": 3998,
+   "triangles": 2670,
    "size_mm": [
-    15,
+    8.29,
     23.25,
     7.95
    ]
@@ -3559,16 +3572,16 @@
    ]
   },
   "LCK-020": {
-   "shape": "a0d7ece373f21c37",
+   "shape": "ad81bf74f768de5c",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
    "other": "332ab886aae47095",
    "vertices": 49232,
    "triangles": 98460,
    "size_mm": [
-    10.278,
     1.48,
-    5.378
+    10.278,
+    4.398
    ]
   },
   "LVB-001": {
@@ -3614,7 +3627,7 @@
    "shape": "88f9025b190ad3b4",
    "poses": "5bed655419d0cd7f",
    "spin": "34e88fe9323c5187",
-   "other": "e25efadb0c068284",
+   "other": "a3d3239bd6a84978",
    "vertices": 1116,
    "triangles": 740,
    "size_mm": [
@@ -3637,16 +3650,16 @@
    ]
   },
   "MB-001": {
-   "shape": "185b37914a757e0e",
+   "shape": "178650c9d79da294",
    "poses": "79ebeaf67608f9b2",
-   "spin": "1c6bf74f9c0214c5",
-   "other": "a9008c3436eb3062",
-   "vertices": 268745,
-   "triangles": 160856,
+   "spin": "db8fa6473dcb49bd",
+   "other": "0a8877f0e8fc1cc6",
+   "vertices": 293922,
+   "triangles": 247148,
    "size_mm": [
     79.544,
     51.126,
-    1.653
+    1.72
    ]
   },
   "MB-010": {
@@ -4069,7 +4082,7 @@
    "shape": "50b883decc82db6f",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "701aae0de71678fc",
+   "other": "e6819f816fab2cb0",
    "vertices": 12995,
    "triangles": 7888,
    "size_mm": [
@@ -4079,16 +4092,16 @@
    ]
   },
   "MEC-011": {
-   "shape": "fb92b0145ba83438",
+   "shape": "81c7797e6756cdf0",
    "poses": "ca0299f7b21560e2",
    "spin": "decbac4fed4dd5da",
-   "other": "12ace8bd6ab80653",
+   "other": "f7d0a49bccaf915a",
    "vertices": 5888,
    "triangles": 6400,
    "size_mm": [
     25.8,
     25.8,
-    8.68
+    8.91
    ]
   },
   "MEC-012": {
@@ -4154,6 +4167,19 @@
     2.44,
     2.44,
     4.15
+   ]
+  },
+  "MEC-017": {
+   "shape": "3d163c74bd685ca6",
+   "poses": "58b70df5e88689ac",
+   "spin": "fa17432f63e87349",
+   "other": "54102e2de05b3127",
+   "vertices": 1330,
+   "triangles": 1042,
+   "size_mm": [
+    7.936,
+    0.08,
+    24.385
    ]
   },
   "MEDIA-001": {
@@ -4352,12 +4378,12 @@
    ]
   },
   "MTR-001": {
-   "shape": "702688035e20ca63",
+   "shape": "a7be0a359b309ee6",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "1b8454cbfd95709a",
-   "vertices": 1381,
-   "triangles": 924,
+   "other": "cf2ff5805cffc987",
+   "vertices": 827,
+   "triangles": 812,
    "size_mm": [
     15.45,
     33.8,
@@ -4365,10 +4391,10 @@
    ]
   },
   "MTR-002": {
-   "shape": "9f1a07a1e6b13dc7",
+   "shape": "40bce2ae724092d6",
    "poses": "79ebeaf67608f9b2",
-   "spin": "438b8d81e87102ce",
-   "other": "aa8722bd4efbed23",
+   "spin": "34e88fe9323c5187",
+   "other": "49c48a691d313c45",
    "vertices": 1160,
    "triangles": 1280,
    "size_mm": [
@@ -4391,10 +4417,10 @@
    ]
   },
   "MTR-004": {
-   "shape": "68e78cd380b5e165",
+   "shape": "b6f5da34cc02d035",
    "poses": "de3848d36a065f84",
-   "spin": "d931408598324ce1",
-   "other": "564161ebc936a5be",
+   "spin": "b472b1b6e67e2edc",
+   "other": "4f07ad207cc8157f",
    "vertices": 2604,
    "triangles": 2588,
    "size_mm": [
@@ -4407,7 +4433,7 @@
    "shape": "74c94f85edb0beb3",
    "poses": "de3848d36a065f84",
    "spin": "b472b1b6e67e2edc",
-   "other": "4553a4f283161a0b",
+   "other": "d31813cba52a94d8",
    "vertices": 1514,
    "triangles": 1920,
    "size_mm": [
@@ -4420,7 +4446,7 @@
    "shape": "6c2a96a408fc8e7b",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "6800a7919efc20d5",
+   "other": "357b48ba05276692",
    "vertices": 622,
    "triangles": 540,
    "size_mm": [
@@ -4612,10 +4638,10 @@
    ]
   },
   "MTR-030": {
-   "shape": "389f5bb3c1c9c8c5",
+   "shape": "8f6d50c5665d3250",
    "poses": "79ebeaf67608f9b2",
-   "spin": "438b8d81e87102ce",
-   "other": "ce28960018dde5c7",
+   "spin": "34e88fe9323c5187",
+   "other": "5b5f0f04b573cdb0",
    "vertices": 4841,
    "triangles": 4138,
    "size_mm": [
@@ -4628,7 +4654,7 @@
    "shape": "3647562eb10760ac",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
-   "other": "f98213e752e58a28",
+   "other": "f52e897aa71c52bb",
    "vertices": 1950,
    "triangles": 1002,
    "size_mm": [
@@ -4641,7 +4667,7 @@
    "shape": "62a929a21e836cdc",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
-   "other": "3c9328e6ea76891a",
+   "other": "e044b3ca291dc37d",
    "vertices": 1953,
    "triangles": 1004,
    "size_mm": [
@@ -4654,7 +4680,7 @@
    "shape": "ba56c9c065f7b2c7",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
-   "other": "6d9b782f925978a7",
+   "other": "0c3146d62a11fda9",
    "vertices": 1663,
    "triangles": 1124,
    "size_mm": [
@@ -4667,7 +4693,7 @@
    "shape": "97a340239e6a3473",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "60047dd2d0c92c01",
+   "other": "884bb754aebe28f6",
    "vertices": 1044,
    "triangles": 1042,
    "size_mm": [
@@ -4726,6 +4752,19 @@
     2.4,
     2.55,
     2.4
+   ]
+  },
+  "MTR-051": {
+   "shape": "e3b27ace8ee2a530",
+   "poses": "58b70df5e88689ac",
+   "spin": "bd5ded21cdeef867",
+   "other": "91ca807860557991",
+   "vertices": 14727,
+   "triangles": 5387,
+   "size_mm": [
+    9.056,
+    1.964,
+    21.84
    ]
   },
   "MTR-201": {
@@ -4911,11 +4950,11 @@
    ]
   },
   "RES-111": {
-   "shape": "5d83ba32402f1b2d",
+   "shape": "c81a2b27f16a1e60",
    "poses": "79ebeaf67608f9b2",
    "spin": "bd5ded21cdeef867",
    "other": "973001dfb832edae",
-   "vertices": 5128,
+   "vertices": 5130,
    "triangles": 3348,
    "size_mm": [
     5.515,
@@ -5093,11 +5132,11 @@
    ]
   },
   "RES-211": {
-   "shape": "c81a2b27f16a1e60",
+   "shape": "5d83ba32402f1b2d",
    "poses": "79ebeaf67608f9b2",
    "spin": "bd5ded21cdeef867",
    "other": "0550d645bab9bfab",
-   "vertices": 5130,
+   "vertices": 5128,
    "triangles": 3348,
    "size_mm": [
     5.515,
@@ -5431,23 +5470,23 @@
    ]
   },
   "RET-101": {
-   "shape": "66fb5da2ecbd0554",
+   "shape": "840a022ae62229f6",
    "poses": "79ebeaf67608f9b2",
    "spin": "0e70647037863dbd",
-   "other": "a6c0e9a8947cfdf1",
-   "vertices": 11718,
-   "triangles": 16112,
+   "other": "0d569df279cc02d3",
+   "vertices": 70642,
+   "triangles": 141112,
    "size_mm": [
-    11.67,
-    18.925,
-    1.457
+    12.882,
+    31.88,
+    1.379
    ]
   },
   "RET-102": {
    "shape": "b222d8e85c3371c6",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "c40643554b221a7b",
+   "other": "f55a3ea1bfd43415",
    "vertices": 4843,
    "triangles": 3596,
    "size_mm": [
@@ -5482,6 +5521,32 @@
     2.87
    ]
   },
+  "RET-105": {
+   "shape": "d6d952485f0d3e6e",
+   "poses": "58b70df5e88689ac",
+   "spin": "34e88fe9323c5187",
+   "other": "c1a6ab472f69cf54",
+   "vertices": 4710,
+   "triangles": 9416,
+   "size_mm": [
+    12.339,
+    5.748,
+    5.787
+   ]
+  },
+  "RET-106": {
+   "shape": "19fc6d0549f3f85b",
+   "poses": "58b70df5e88689ac",
+   "spin": "34e88fe9323c5187",
+   "other": "298f281fd3fea465",
+   "vertices": 4710,
+   "triangles": 9416,
+   "size_mm": [
+    12.339,
+    5.747,
+    5.938
+   ]
+  },
   "RLC-001": {
    "shape": "8caddafd7c77afb5",
    "poses": "b6a30984974c975f",
@@ -5512,7 +5577,7 @@
    "shape": "af511f9e101600b0",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "6f839a90581ad53d",
+   "other": "7ffbf7dffaf0bb5c",
    "vertices": 1190,
    "triangles": 1172,
    "size_mm": [
@@ -5525,7 +5590,7 @@
    "shape": "c6cdf031a14d1caa",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "1483ccab54f1f92b",
+   "other": "1670c8a184bce183",
    "vertices": 1536,
    "triangles": 1532,
    "size_mm": [
@@ -5535,23 +5600,23 @@
    ]
   },
   "SB-001": {
-   "shape": "8ef7edf408ebf3a5",
+   "shape": "1203fd575f28633b",
    "poses": "79ebeaf67608f9b2",
-   "spin": "9e45ad1a3ec01583",
-   "other": "b27fe97e05db9a6e",
-   "vertices": 145143,
-   "triangles": 125128,
+   "spin": "35f7fbfd41058d3e",
+   "other": "13ba917d8dbcbd41",
+   "vertices": 146215,
+   "triangles": 126096,
    "size_mm": [
     44.698,
     31.44,
-    1.26
+    1.37
    ]
   },
   "SB-101": {
    "shape": "abfee37132a6578d",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "c393dd4507a6166f",
+   "other": "f2c754799827f667",
    "vertices": 15560,
    "triangles": 29372,
    "size_mm": [
@@ -5561,10 +5626,10 @@
    ]
   },
   "SB-102": {
-   "shape": "94e86bd5d065ef6a",
+   "shape": "e3638c90c5c5b0f5",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "def12d4e766145aa",
+   "other": "8e128dbf1e190744",
    "vertices": 7241,
    "triangles": 14478,
    "size_mm": [
@@ -5577,7 +5642,7 @@
    "shape": "76c91184e5df54b1",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "c332507554a90c46",
+   "other": "b1316f20d2668bd8",
    "vertices": 7082,
    "triangles": 14160,
    "size_mm": [
@@ -5759,7 +5824,7 @@
    "shape": "59c57b8e8e321a07",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "4fdf4dc25346ceb6",
+   "other": "d93a6fd97df7bd60",
    "vertices": 1116,
    "triangles": 740,
    "size_mm": [
@@ -5850,7 +5915,7 @@
    "shape": "7642278f72bd3f06",
    "poses": "39389eaed4045380",
    "spin": "34e88fe9323c5187",
-   "other": "9b3768039c7e4b7f",
+   "other": "5266190d79eac30f",
    "vertices": 1796,
    "triangles": 1792,
    "size_mm": [
@@ -5863,7 +5928,7 @@
    "shape": "c01e0c2114f2434a",
    "poses": "39389eaed4045380",
    "spin": "34e88fe9323c5187",
-   "other": "896970a33aaa69ec",
+   "other": "9287c4053ee66b8c",
    "vertices": 512,
    "triangles": 512,
    "size_mm": [
@@ -5876,7 +5941,7 @@
    "shape": "b111bd3b21681dc2",
    "poses": "39389eaed4045380",
    "spin": "34e88fe9323c5187",
-   "other": "cf6afa0fdcefd8fc",
+   "other": "1ff30ece78bbc1d8",
    "vertices": 424,
    "triangles": 412,
    "size_mm": [
@@ -5941,7 +6006,7 @@
    "shape": "218190dd82278737",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "1872176a3a845188",
+   "other": "fc31058bdd2d4832",
    "vertices": 1028,
    "triangles": 1024,
    "size_mm": [
@@ -5954,7 +6019,7 @@
    "shape": "e53108373d5b0239",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "03c3230a88a24e23",
+   "other": "b04c25549761e264",
    "vertices": 1028,
    "triangles": 1024,
    "size_mm": [
@@ -5980,7 +6045,7 @@
    "shape": "1dabf173c42830c4",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "8a83851caced5278",
+   "other": "47f50c3ee07d620b",
    "vertices": 2464,
    "triangles": 3716,
    "size_mm": [
@@ -5993,7 +6058,7 @@
    "shape": "b77dbbdbaf4b689b",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "347e39821568044f",
+   "other": "770c9a4aaef4eace",
    "vertices": 586,
    "triangles": 560,
    "size_mm": [
@@ -6006,7 +6071,7 @@
    "shape": "ca7c9e1b057044f7",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "e2ab721fed8104d9",
+   "other": "69c0adca43e51b63",
    "vertices": 586,
    "triangles": 560,
    "size_mm": [
@@ -6019,7 +6084,7 @@
    "shape": "0f4d246b5c153fd9",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "d7c152cd520fe884",
+   "other": "d97a76eab77b15d1",
    "vertices": 586,
    "triangles": 560,
    "size_mm": [
@@ -6032,7 +6097,7 @@
    "shape": "202fc061d6412b52",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "f2c801cf8d2e659d",
+   "other": "f03f0bf0e8947d61",
    "vertices": 2464,
    "triangles": 3716,
    "size_mm": [
@@ -6045,7 +6110,7 @@
    "shape": "76c5e3599a5ef707",
    "poses": "79ebeaf67608f9b2",
    "spin": "fa36bb494288d2e3",
-   "other": "e5c2fbb8b8681791",
+   "other": "7684802271dff91c",
    "vertices": 5616,
    "triangles": 11228,
    "size_mm": [
@@ -6185,27 +6250,27 @@
    ]
   },
   "SWT-002": {
-   "shape": "06e9e343e9725a83",
+   "shape": "33ae3e813af3c097",
    "poses": "79ebeaf67608f9b2",
    "spin": "6598cfff161172bb",
-   "other": "396289c34ac792a1",
+   "other": "502912dcb4b4ba3a",
    "vertices": 928,
    "triangles": 1300,
    "size_mm": [
-    0.55,
+    0.475,
     9.5,
     1.6
    ]
   },
   "SWT-003": {
-   "shape": "23fabe7316e9d994",
+   "shape": "b0b3d6baf2a4b102",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
-   "other": "d25bcbbbc3f62ce3",
+   "other": "02299c94029efba8",
    "vertices": 920,
    "triangles": 1300,
    "size_mm": [
-    0.55,
+    0.475,
     8.7,
     1.6
    ]
@@ -6214,7 +6279,7 @@
    "shape": "cf5b1d2738af6e06",
    "poses": "79ebeaf67608f9b2",
    "spin": "07ec0dae47814733",
-   "other": "b87e02b1b6706596",
+   "other": "9e1f229ad9e4ded1",
    "vertices": 512,
    "triangles": 508,
    "size_mm": [
@@ -6227,7 +6292,7 @@
    "shape": "0a84194be77f2fa3",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "e422d2d1edbdc55a",
+   "other": "72a348599bae70a3",
    "vertices": 516,
    "triangles": 508,
    "size_mm": [
@@ -6240,7 +6305,7 @@
    "shape": "85d11a7a1179ed55",
    "poses": "79ebeaf67608f9b2",
    "spin": "34e88fe9323c5187",
-   "other": "ec63d05bd221115c",
+   "other": "f2c8af17cb425304",
    "vertices": 587,
    "triangles": 562,
    "size_mm": [
@@ -6305,7 +6370,7 @@
    "shape": "2ea71bdecdda53ee",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "954ab886b8badc06",
+   "other": "1cab31a84648b4ea",
    "vertices": 792,
    "triangles": 524,
    "size_mm": [
@@ -6318,7 +6383,7 @@
    "shape": "c6afe982d432e5f4",
    "poses": "151c0d106ca9ecc3",
    "spin": "34e88fe9323c5187",
-   "other": "829e941415e3f779",
+   "other": "8694d02379af7584",
    "vertices": 842,
    "triangles": 560,
    "size_mm": [
@@ -6331,7 +6396,7 @@
    "shape": "c3f8904c62ac0e1b",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "355d0f5dc3ab8251",
+   "other": "002449ebba4d5989",
    "vertices": 843,
    "triangles": 562,
    "size_mm": [
@@ -6344,7 +6409,7 @@
    "shape": "d1a601e3e798d7b2",
    "poses": "e89f600bce8ba3db",
    "spin": "34e88fe9323c5187",
-   "other": "f5d8ae481df12308",
+   "other": "1213c0eb214c513d",
    "vertices": 1280,
    "triangles": 1536,
    "size_mm": [
@@ -6487,12 +6552,12 @@
    ]
   },
   "TR-101": {
-   "shape": "cdcd43afb28e218f",
+   "shape": "b77a5e73b1b70b3e",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
    "other": "49b4ada407360807",
-   "vertices": 5902,
-   "triangles": 3234,
+   "vertices": 754,
+   "triangles": 830,
    "size_mm": [
     4.8,
     4.8,
@@ -6500,12 +6565,12 @@
    ]
   },
   "TR-201": {
-   "shape": "d43eef28d601a0de",
+   "shape": "fa9165bd1e638dca",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
    "other": "8c2e62303c3eecd9",
-   "vertices": 5920,
-   "triangles": 3242,
+   "vertices": 767,
+   "triangles": 834,
    "size_mm": [
     4.8,
     4.8,
@@ -6909,15 +6974,15 @@
    ]
   },
   "WIR-902": {
-   "shape": "afc4044b25becc30",
+   "shape": "96387eabfb23e836",
    "poses": "79ebeaf67608f9b2",
    "spin": "bd5ded21cdeef867",
    "other": "ccfbee2601a6f577",
    "vertices": 1912,
    "triangles": 3496,
    "size_mm": [
-    38.824,
-    6.602,
+    38.814,
+    5.362,
     3.844
    ]
   },
@@ -7013,29 +7078,29 @@
    ]
   },
   "WIR-MTR-01": {
-   "shape": "5e854e4cd01564f5",
+   "shape": "5285bb78efea7566",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "96fb1cf6a8ca6b1b",
-   "vertices": 14312,
-   "triangles": 28440,
+   "other": "1afcf16d97726915",
+   "vertices": 19280,
+   "triangles": 38328,
    "size_mm": [
-    20.89,
-    15.903,
-    7.375
+    20.195,
+    28.138,
+    8.365
    ]
   },
   "WIR-MTR-02": {
-   "shape": "d8de62ed2f9ecc5b",
+   "shape": "309534767089c39a",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
-   "other": "61fe3b70ab8a6691",
-   "vertices": 16032,
-   "triangles": 31880,
+   "other": "4c75271016cac573",
+   "vertices": 17712,
+   "triangles": 35192,
    "size_mm": [
-    18.47,
-    19.817,
-    7.171
+    17.402,
+    28.666,
+    5.179
    ]
   },
   "WIR-MTR-03": {
@@ -7065,42 +7130,42 @@
    ]
   },
   "WIR-OUT-01": {
-   "shape": "d49cb73e9b6a08d4",
+   "shape": "527aa32b438c8ecc",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
    "other": "2dcdcc82c00e0d9b",
-   "vertices": 50328,
-   "triangles": 100424,
+   "vertices": 55160,
+   "triangles": 110088,
    "size_mm": [
-    32.065,
+    32.037,
     95.213,
-    24.417
+    24.415
    ]
   },
   "WIR-OUT-02": {
-   "shape": "c9425d9eb61ad008",
+   "shape": "d335dd7bae0d1967",
    "poses": "79ebeaf67608f9b2",
    "spin": "54d598ec7659c19a",
    "other": "73db2ce59fa9ca91",
-   "vertices": 47128,
-   "triangles": 94024,
+   "vertices": 51424,
+   "triangles": 102616,
    "size_mm": [
-    32.679,
+    32.631,
     75.055,
-    25.401
+    25.362
    ]
   },
   "WIR-OUT-03": {
-   "shape": "cf86c62f674c8350",
+   "shape": "e53c4891afefdc2e",
    "poses": "79ebeaf67608f9b2",
    "spin": "438b8d81e87102ce",
    "other": "4d06beb3918c4da3",
-   "vertices": 748,
-   "triangles": 1400,
+   "vertices": 3146,
+   "triangles": 6196,
    "size_mm": [
-    42.535,
-    71.507,
-    26.044
+    42.533,
+    71.636,
+    26.049
    ]
   },
   "WIR-PB-01": {
@@ -7299,23 +7364,23 @@
    ]
   },
   "exterior early EXT-010": {
-   "shape": "edc50427cd09aa08",
+   "shape": "e2f31d31b7540864",
    "poses": "79ebeaf67608f9b2",
    "spin": "fa17432f63e87349",
-   "other": "75a4ac3982fa7508",
-   "vertices": 301493,
-   "triangles": 455495,
+   "other": "4c41206354573a4c",
+   "vertices": 10470,
+   "triangles": 9274,
    "size_mm": [
     72.8,
     124.6,
-    24.524
+    24.43
    ]
   },
   "exterior intermediate EXT-020": {
    "shape": "edf814fe61064f7b",
    "poses": "79ebeaf67608f9b2",
    "spin": "8afb91a1ab9de24d",
-   "other": "b0337c8d3078ad50",
+   "other": "c6857241f3111185",
    "vertices": 10026,
    "triangles": 10482,
    "size_mm": [
@@ -7328,7 +7393,7 @@
    "shape": "15417b7e2e38f763",
    "poses": "79ebeaf67608f9b2",
    "spin": "eafe200fb39ace0c",
-   "other": "3581918e9711a014",
+   "other": "ef01574a41faf98a",
    "vertices": 10428,
    "triangles": 10495,
    "size_mm": [
@@ -7338,10 +7403,10 @@
    ]
   },
   "exterior intermediate+early EXT-030": {
-   "shape": "5b1c51834cfe7208",
+   "shape": "bbd1cc08d23b8055",
    "poses": "b090e4996b3106ba",
    "spin": "fa17432f63e87349",
-   "other": "3ab270c152a5a7c0",
+   "other": "0ce537b9fba989be",
    "vertices": 9546,
    "triangles": 6257,
    "size_mm": [
@@ -7455,7 +7520,7 @@
    ]
   }
  },
- "settings": "ece8552c729cf323",
+ "settings": "aee79da9c049e1a8",
  "controls": "2e177d18da6b05b7",
  "targets": {
   "cassette.width": {
@@ -7580,11 +7645,11 @@
   },
   "window.opening_width": {
    "definition": "43c4a5ab8ae030b2",
-   "outcome": "fail"
+   "outcome": "pass"
   },
   "window.opening_height": {
    "definition": "291eacae2b83daea",
-   "outcome": "fail"
+   "outcome": "pass"
   },
   "window.right_edge_to_strip": {
    "definition": "feec6483a33fff12",
@@ -7940,7 +8005,7 @@
   },
   "lid.window_centre_fraction_of_lid_width": {
    "definition": "7b47fe41f937fe1d",
-   "outcome": "fail"
+   "outcome": "pass"
   },
   "lid.height_over_width": {
    "definition": "5b367be125e0e6eb",

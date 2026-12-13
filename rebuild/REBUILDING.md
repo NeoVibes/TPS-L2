@@ -1,16 +1,30 @@
 # Rebuilding the viewer
 
-You need **Blender 5.2 or newer** and **Node 24**. Open a terminal in this folder (`rebuild/`).
+The kit supports Blender 5.2 or newer and Node 24. For reproducible release builds use **Blender 5.2.1**, **Node 24.22.0** and the supplied `package-lock.json`. Open a terminal in this folder (`rebuild/`). On an 8 GB Mac, run `export PTP_BLENDER_SERIAL=1` first to keep the native export to one Blender process at a time.
 
 ```sh
-npm ci            # once: installs the two build dependencies (needs the internet)
-npm run build     # Blender reads the model, then view/ is rebuilt
+npm ci            # install the locked build and test dependencies
+npm run build     # export the native assembly and rebuild view/
 npm test          # checks the result and lists what changed
 ```
 
-Then open `../view/index.html`.
+Then open [the folder viewer](../view/index.html). The first install requires internet access unless the locked packages are cached. With a complete cache you can use `npm ci --offline`.
 
-- `npm run build:viewer` rebuilds the page and the lists beside it in a few seconds, without Blender. Use it after changing files in `viewer/`, the wording in `config/release.json`, or a list in `../edit/`.
+## Build the standalone HTML
+
+After any full or viewer-only build, check the result in `rebuild/` and return to the kit root before running the standalone builder.
+
+```sh
+npm run check
+cd ..
+node publish/build_offline_player.mjs ../TPS-L2.html
+```
+
+Choose a destination ending in `.html` in an existing folder outside the kit. The command reads the built viewer, checks the package hashes and embeds the geometry, music, licences and scripts in one file. Open that file by itself in a fresh browser profile with networking disabled. Try playback, the inspection views, the parts CSV and the service bench. Run the builder again whenever you change the viewer.
+
+## Other commands in `rebuild/`
+
+- `npm run build:viewer` rebuilds the page and the lists beside it in a few seconds, without Blender. Use it after changing files in `viewer/`, `../LICENSES.md`, the wording in `config/release.json`, or one of the four editable lists. A changed `.blend`, recording, model configuration, ID registry or native export script requires `npm run build`.
 - `npm run accept` records the current build as the accepted state, once you have checked that the listed changes are what you meant. It also ties new assessments to the model.
 - `npm test -- name` runs only the tests whose file name contains `name`.
 - `npm run test:fast` runs all behavioral and build-tool checks without Blender; any skip fails.
@@ -19,7 +33,7 @@ Then open `../view/index.html`.
 
 Each supplied test filter must match a discovered test and run at least one test. Filters combine with OR; overlapping tests run once. A typo or an entirely skipped filter fails even when another filter passes. The summary names skipped tests and their prerequisites.
 
-An explicit `BLENDER_BIN` is authoritative: an invalid or outdated executable fails without fallback. Automatic discovery checks `PATH`, then the usual install folders, continuing past broken or outdated candidates. The kit is tested with Blender 5.2; a newer one works with a note.
+An explicit `BLENDER_BIN` is authoritative: an invalid or outdated executable fails without fallback. Automatic discovery checks `PATH`, then the usual install folders, continuing past broken or outdated candidates. A newer Blender version triggers a note and can produce different output.
 
 ## What a build does
 
@@ -39,6 +53,12 @@ An external Node supervisor holds the Blender child lifetime to a pipe from the 
 
 After normal lock acquisition, recognized abandoned stages/backups can be deleted only when the live output verifies. Missing or invalid live output with leftovers stops for manual inspection; recovery never deletes the only valid copy. `git restore view/` is an optional manual recovery from committed output; the build never runs it. There is a brief interval between renames when the live path is absent; this is not continuous-read or power-loss durability.
 
+## Reproduce a build
+
+Extract a fresh copy of the editable kit. Use the same operating system, CPU architecture, Blender and Node versions for both builds. Keep at least 10 GB free. On an 8 GB Mac, run one Blender process at a time, close idle viewers and check swap with `sysctl vm.swapusage`.
+
+Install the locked packages and run `npm run build` in the fresh copy's `rebuild/` folder. Repeat the standalone command with a different output path. Compare the complete `view/` file list and every file byte for byte, including `build-record.json`. Compare both standalone files the same way. For example, from the parent folder on macOS or Linux, use `diff -qr first/view second/view` and `cmp first.html second.html` with your own folder and file names.
+
 ## What the tests mean
 
 - **Rules** hold for any valid kit: every part has a registered ID, the files in `view/` match the build record, the lists in `../edit/` are sound.
@@ -48,13 +68,13 @@ After normal lock acquisition, recognized abandoned stages/backups can be delete
 
 A fresh download has no `build/` folder. Geometry tests report that prerequisite, while the entire fast suite still runs. Suite membership and prerequisites are explicit in `tests/suites.mjs`.
 
-The validation workflow runs software checks on macOS, Linux and Windows. The Windows job also checks that a blocked directory rename leaves the existing output intact.
+Contributor targets are macOS, Linux and Windows. Local validation has been performed on macOS; Linux and Windows CI coverage is configured but has not been validated locally. The Windows job includes open-file rename denial, where an editor or browser can keep a file handle open and cause rollback.
 
 ## Where things are
 
 | Folder | Holds |
 |---|---|
-| `viewer/` | The viewer's source. `app.js` wires the page's buttons; `app-core.mjs` holds the scene and creates the controllers (`app-camera.mjs`, `app-views.mjs` and so on), each given what it uses. `page.html` and `page.css` are the page. |
+| `viewer/` | The viewer's source. `app.js` wires the page's buttons; `app-core.mjs` holds the scene and creates the controllers (`app-camera.mjs`, `app-views.mjs` and so on), each given what it uses. `page.html.in` and `page.css` are the source template and styles. Opening `page.html` takes you to the built player in `view/index.html`. |
 | `tools/` | The build. `build.mjs` runs it; the `.py` files run inside Blender. `targets.mjs` holds the target checks, `confirmation.mjs` the levels and the lists. |
 | `config/` | Viewer settings, the list of issued part IDs, the release wording. |
 | `tests/` | The tests. |

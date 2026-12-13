@@ -4,9 +4,36 @@ import {test} from 'node:test';
 import path from 'node:path';
 import {KIT, hash} from '../tools/integrity.mjs';
 import {zipFiles, shippingFiles} from '../../publish/release.mjs';
-import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, mkdir, writeFile, rm, symlink, link, realpath, stat} from 'node:fs/promises';
 import os from 'node:os';
 import {verifyZip} from '../../publish/verify-zip.mjs';
+import {outputFolder} from '../../publish/output-folder.mjs';
+
+test('The ZIP and standalone destinations stay outside the kit even through aliases and missing folders', async t => {
+  const parent = await mkdtemp(path.join(os.tmpdir(), 'ptp-output-'));
+  t.after(() => rm(parent, {recursive: true, force: true}));
+  const kit = path.join(parent, 'Kit'), view = path.join(kit, 'view'), alias = path.join(parent, 'alias');
+  await mkdir(view, {recursive: true});
+  await symlink(view, alias, 'junction');
+  const outputs = ['kit.zip', 'index.html'];
+  for (const folder of [kit, view, alias, path.join(alias, 'missing', 'child')]) {
+    assert.throws(() => outputFolder(kit, folder, outputs), /outside the kit/);
+  }
+  await assert.rejects(stat(path.join(view, 'missing')), {code: 'ENOENT'});
+  const otherCase = path.join(parent, 'kit');
+  if (await stat(otherCase).catch(() => null)) {
+    assert.throws(() => outputFolder(kit, path.join(otherCase, 'view'), outputs), /outside the kit/);
+  }
+  const outside = path.join(parent, 'Kit copies');
+  await mkdir(outside);
+  await writeFile(path.join(outside, 'kit.zip'), 'previous archive');
+  assert.equal(outputFolder(kit, outside, outputs), await realpath(outside));
+  assert.equal(outputFolder(kit, path.join(outside, 'a', 'b'), outputs), path.join(await realpath(outside), 'a', 'b'));
+  const source = path.join(view, 'index.html');
+  await writeFile(source, 'original');
+  await link(source, path.join(outside, 'index.html'));
+  assert.throws(() => outputFolder(kit, outside, outputs), /link/);
+});
 
 // Equal-length names let the duplicate/name-corruption cases retain otherwise
 // valid offsets. These are real source files; no build or native files are needed.

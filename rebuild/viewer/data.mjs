@@ -1,7 +1,7 @@
 // Everything the build writes for the page lives in view/geometry/ as small scripts. Each one
 // calls portableTapePlayerLoaded(name, payload). A script loads when the page is opened straight
 // from disk as well as from a web server; a fetched file does not, which is why nothing is fetched.
-// The page defines portableTapePlayerLoaded before the first data file runs (see page.html).
+// The page defines portableTapePlayerLoaded before the first data file runs (see page.html.in).
 const store = () => (globalThis.portableTapePlayerData ||= {});
 const waiting = () => (globalThis.portableTapePlayerWaiting ||= {});
 

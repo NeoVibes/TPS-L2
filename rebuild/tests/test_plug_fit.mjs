@@ -3,6 +3,7 @@
 // centre band on its pin) may press up to 0.05 mm into what it rides on. Everything else: at least 0.01 mm apart.
 // Cords: the whole length within 0.5%, the moving end bending no tighter than 3 x the cord's width.
 import './test_setup.mjs';
+import {batteryReleasePosition} from '../viewer/operating-state.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -14,11 +15,11 @@ import config from '../config/model.json' with {type: 'json'};
 const model = JSON.parse(readFileSync('build/exports/model.json')), raw = gunzipSync(readFileSync('build/exports/model.bin.gz'));
 const parts = new Map(model.parts.map(p => [p.id, p])), PLUGS = config.accessories.plugs;
 const METAL = /tin|solder|copper|brass|plated|plating|phosphor|steel|metal|bronze|zinc|eyelet|terminal|contact|\blead|conductor|blade|nickel|bright/i;
-// What each plug meets on purpose: where it comes to rest, and which of its contacts each socket spring presses on
-// (the headphone plug's tip and ring by how far they reach in; the DC plug's centre band, its one metal inside).
+// Each plug must reach its stop and touch the designated socket contacts.
+// Identify the headphone tip and ring by reach and the two DC contacts by part number.
 const SOCKETS = {
   headphones: {A: {stop: 'JCK-11', springs: {tip: 'JCK-21', ring: 'JCK-22'}}, B: {stop: 'JCK-12', springs: {tip: 'JCK-23', ring: 'JCK-24'}}},
-  adapter: {'DC IN': {stop: 'JCK-03', springs: {centre: 'JCK-13'}}},
+  adapter: {'DC IN': {stop: 'JCK-03', springs: {centre: 'JCK-13', barrel: 'JCK-35'}}},
 };
 const SPRINGS = ['JCK-21', 'JCK-22', 'JCK-23', 'JCK-24'], STEPS = Array.from({length: 11}, (_, i) => i / 10);
 
@@ -73,6 +74,22 @@ const player = model.parts.filter(p => !config.accessories.assemblies.includes(p
 const boxes = new Map(player.map(id => [id, chunks(id).reduce((b, c) => { for (const p of c.points) b.expandByPoint(p); return b; }, new Box3())]));
 const trees = new Map(), still = id => { if (!trees.has(id)) trees.set(id, treeOf(chunks(id))); return trees.get(id); };
 const around = (box, e) => player.filter(id => !boxes.get(id).isEmpty() && near(box, boxes.get(id), e));
+// Check the changeover through the full animation, including the initial
+// spring preload. The battery must open before the positive barrel makes.
+const adapter = 'DC IN', curve = parts.get('JCK-36').meshes.flatMap(c=>c.deformation?.targets || [])
+  .find(t=>t.plug?.accessory==='adapter').plug;
+const release = batteryReleasePosition(curve), lug=still('JCK-35'), pin=still('JCK-13');
+const atDC = t => ({adapter:{shown:adapter,insertion:t}});
+const leafAt = t => treeOf(chunks('JCK-36',null,atDC(t)));
+assert(pair(lug,leafAt(release-.0001),0) && !pair(lug,leafAt(release+.0001),0),'DC jack opening does not match the viewer');
+for(const {value:t} of curve.samples) {
+  const leaf=leafAt(t);
+  const barrel=treeOf(chunks('AC31-011',placed('AC31-011',adapter,t),atDC(t)).filter(c=>c.metal));
+  const normal=pair(lug,leaf), supplied=pair(lug,barrel);
+  assert.equal(normal,t<=release,'Battery continuity at '+t);
+  assert(!(normal && supplied) && !pair(leaf,barrel) && !pair(pin,barrel),'DC polarity or backfeed at '+t);
+}
+console.log('DC changeover:',curve.samples.length,'positions, battery opens at',release.toFixed(4));
 const failures = [], cords = {}; let checks = 0, deepest = 0;
 const fail = (...what) => failures.push(what.join(' '));
 
@@ -87,7 +104,9 @@ for (const [key, plug] of Object.entries(PLUGS)) {
       const plugChunks = moved.flatMap(id => chunks(id, placed(id, state, t), plugs));
       // which plug contact each spring presses on
       const metal = plugChunks.filter(c => c.metal).map(c => ({c, reach: Math.max(...c.points.map(p => p.dot(slide)))})).sort((a, b) => b.reach - a.reach);
-      const role = {tip: metal[0]?.c, ring: metal[1]?.c, centre: plugChunks.find(c => c.metal && c.id === moved.at(-1))};
+      const role = {tip: metal[0]?.c, ring: metal[1]?.c,
+        centre: plugChunks.find(c => c.metal && c.id === 'AC31-012'),
+        barrel: plugChunks.find(c => c.metal && c.id === 'AC31-011')};
       // the cord's moving end, its ring centres in native order; it joins the rest of the cord at its first ring
       const cordChunks = chunks(cord.part, placed(cord.part, state, t), plugs), endAt = cordChunks.findIndex(c => c.chunk.deformation), end = cordChunks[endAt];
       const source = end.chunk.deformation.source_vertices, ringOf = i => Math.floor(source[i] / cord.sides);
@@ -115,7 +134,7 @@ for (const [key, plug] of Object.entries(PLUGS)) {
           if (presses || (SPRINGS.includes(id) && t < 1)) {   // a spring on its contact, or riding over the travelling plug
             const d = pair(b.tree, other, .002) ? depth({points: b.c.points, tree: b.tree}, {points: pointsOf(id), tree: other}) : 0;
             deepest = Math.max(deepest, d); if (d > .05) fail(key, state, t, b.name, 'presses', d.toFixed(4), 'mm into', id);
-            if (presses && t === 1 && !pair(b.tree, other, .002)) fail(key, state, 'seated:', b.name, presses, 'does not touch', id);
+
             continue;
           }
           if (id === plan.stop && t === 1 && pair(b.tree, other, .002)) {   // resting on its stop
@@ -125,7 +144,14 @@ for (const [key, plug] of Object.entries(PLUGS)) {
           if (pair(b.tree, other, .01)) fail(key, state, t, b.name, 'within 0.01 of', id);
         }
       }
-      if (t === 1 && !bodies.some(b => b.tree && pair(b.tree, still(plan.stop), .002))) fail(key, state, 'seated: the plug does not reach its stop', plan.stop);
+      if (t === 1) {
+        if (!bodies.some(b => b.tree && pair(b.tree, still(plan.stop), .002))) fail(key, state, 'seated: the plug does not reach its stop', plan.stop);
+        for (const [r,id] of Object.entries(plan.springs)) {
+          const contact = bodies.find(b => b.c === role[r]);
+          if (!contact?.tree || !pair(contact.tree, springs.get(id) || still(id), .002))
+            fail(key, state, 'seated:', r, 'does not touch', id);
+        }
+      }
     }
   }
 }

@@ -1,23 +1,26 @@
-// node publish/walkthrough/run.mjs [--file | --hosted] [--only=name,name]
+// node publish/walkthrough/run.mjs [--file | --hosted | --offline=PATH] [--only=name,name]
 //
 // Uses the built viewer in a headless Chrome the way a visitor does, and says plainly what is wrong. Opened from
 // disk it runs every check below; served from a web-host style subfolder on this computer (hosted) it runs the
-// ones that loading over HTTP can change. It needs Chrome (set CHROME_BIN if it is somewhere unusual) and the
+// same checks plus a missing-file test. It needs Chrome (set CHROME_BIN if it is somewhere unusual) and the
 // packages from `npm ci` in rebuild/ (axe-core). Results and a few pictures go to rebuild/build/walkthrough/.
 // Every wait follows what the page reports, not the clock: on a machine that draws 3D in software (GitHub's
 // runners) one frame can take seconds, and the same checks then take about 20 minutes instead of one.
-import {readFileSync, writeFileSync, mkdirSync, createReadStream, statSync, realpathSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, createReadStream, statSync, realpathSync} from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {openBrowser} from './chrome.mjs';
+import {parseMasterList} from '../../rebuild/viewer/app-master-list.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), kit = path.resolve(here, '../..');
 const view = path.join(kit, 'view'), out = path.join(kit, 'rebuild/build/walkthrough');
 const config = JSON.parse(readFileSync(path.join(kit, 'rebuild/config/model.json'), 'utf8'));
 const axeSource = readFileSync(path.join(kit, 'rebuild/node_modules/axe-core/axe.min.js'), 'utf8');
 const args = process.argv.slice(2), only = args.find(a => a.startsWith('--only='))?.slice(7).split(',');
-const protocols = args.includes('--file') ? ['file'] : args.includes('--hosted') ? ['hosted'] : ['file', 'hosted'];
+const offline = args.find(a => a.startsWith('--offline='))?.slice(10);
+if (args.includes('--offline') || offline === '') throw Error('Supply the standalone HTML file with --offline=PATH.');
+const protocols = offline ? ['offline'] : args.includes('--file') ? ['file'] : args.includes('--hosted') ? ['hosted'] : ['file', 'hosted'];
 mkdirSync(out, {recursive: true});
 
 // A small read-only server on this computer only, so the page can be tried the way a web host serves it.
@@ -30,7 +33,7 @@ const server = http.createServer((req, res) => {
   } catch { res.writeHead(404).end(); }
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
-const urls = {file: pathToFileURL(path.join(view, 'index.html')).href, hosted: 'http://127.0.0.1:' + server.address().port + prefix};
+const urls = {offline: offline && pathToFileURL(offline).href, file: pathToFileURL(path.join(view, 'index.html')).href, hosted: 'http://127.0.0.1:' + server.address().port + prefix};
 const browser = await openBrowser(), sleep = browser.sleep;
 
 // ---- helpers
@@ -46,6 +49,15 @@ async function open(url, {width = 1280, height = 800, scheme = 'light', init = [
   const page = await context.page({width, height, colorScheme: scheme, reducedMotion: 'reduce', init});
   page.done = () => { contexts.delete(context); return context.close(); };
   await page.send('Page.bringToFront');
+  if (offline) {
+    await page.send('Network.emulateNetworkConditions', {offline:true, downloadThroughput:0, uploadThroughput:0, latency:0});
+    const close = page.done;
+    page.done = async () => {
+      const requests = page.log.requests.filter(u => !/^(blob|data):/.test(u));
+      expect(requests.length && requests.every(u => u.split('#')[0] === urls.offline), 'standalone requested another file or network resource');
+      await close();
+    };
+  }
   if (before) await before(page);
   await page.goto(url, {until: 'load'});
   await page.waitFor(`document.getElementById('shell').getAttribute('aria-busy')==='false'||window.portableTapePlayerError`, 240);
@@ -53,7 +65,7 @@ async function open(url, {width = 1280, height = 800, scheme = 'light', init = [
 }
 /** What the viewer reports about itself. */
 const look = page => page.evaluate(`(()=>{const s=window.portableTapePlayer.snapshot(),r=JSON.parse(document.getElementById('stage').dataset.test||'null');
-  return {state:s.state,audio:s.audio,loaded:s.loaded,lettering:s.lettering,controls:s.controls,diagnostics:s.diagnostics,packageErrors:s.packageErrors,
+  return {state:s.state,bench:s.bench,audio:s.audio,loaded:s.loaded,lettering:s.lettering,controls:s.controls,diagnostics:s.diagnostics,packageErrors:s.packageErrors,
     visible:s.parts.filter(p=>p.visible).length,phase:s.parts.find(p=>p.id==='MEC-011')?.phase,render:r,drawer:document.body.dataset.drawer,solo:document.body.classList.contains('solo')}})()`);
 /** Waits until the viewer's state passes test (a function of look()), or fails with what. */
 async function until(page, test, what, seconds = 90) {
@@ -67,9 +79,41 @@ const frames = page => page.evaluate('new Promise(r=>requestAnimationFrame(()=>r
 /** Waits until the camera and the parts have come to rest. */
 async function settle(page) { await until(page, s => s.render?.settled, 'the model never comes to rest'); await frames(page); }
 const shown = (page, selector) => page.visible(selector);
-/** Sets a slider or other input as a person would, with its input event. */
+/** Sets an input as a person would, with its input event. */
 const setInput = (page, id, value) => page.call((id, value) => { const e = document.getElementById(id); e.value = value; e.dispatchEvent(new Event('input', {bubbles: true})); return true; }, id, String(value));
 const text = (page, id) => page.evaluate(`document.getElementById(${JSON.stringify(id)})?.textContent.trim()`);
+/** The full list and its download also work in the catalogue-only fallback. */
+async function checkPartsList(page) {
+  const csv = readFileSync(path.join(view, 'master-parts.csv')), rows = parseMasterList(csv.toString('utf8'));
+  if (!await page.evaluate('document.getElementById("masterList").open')) await page.press('#masterList > summary');
+  const pieces = new Set(rows.filter(r => r.status === 'modelled').map(r => r.piece));
+  const count = status => rows.filter(r => r.status === status).length;
+  const summary = await text(page, 'masterSummary');
+  expect(summary.startsWith(pieces.size + ' pieces modelled and ' + count('to make') + ' still to make.'), 'Parts counts rows instead of physical pieces');
+  for (const status of ['modelled', 'not in this unit', 'not part of the player', 'to make']) {
+    await page.select('#masterStatus', status);
+    expect(await text(page, 'masterCount') === 'Showing ' + Math.min(60, count(status)) + ' of ' + count(status) + ' rows', status + ' count differs from the CSV');
+  }
+  await page.select('#masterLevel', '0');
+  await page.fill('#masterSearch', 'P-0578');
+  await page.press('#masterResults button', {text: 'P-0578'});
+  const detail = await text(page, 'masterDetail');
+  for (const value of ['Confirmation level 0', 'Sony view 6-1 B4', 'holds GRL-716 to GRL-001'])
+    expect(detail.includes(value), 'P-0578 is missing ' + value);
+  // Download with the filters still applied. The file must include every row.
+  const folder = mkdtempSync(path.join(out, 'csv-')), file = path.join(folder, 'master-parts.csv');
+  try {
+    await page.send('Page.setDownloadBehavior', {behavior: 'allow', downloadPath: folder});
+    await page.press('#masterDownload');
+    for (let i = 0; i < 150 && !existsSync(file); ++i) await sleep(100);
+    expect(existsSync(file) && readFileSync(file).equals(csv), 'CSV download is missing or differs from master-parts.csv');
+  } finally {
+    rmSync(folder, {recursive: true, force: true});
+  }
+  await page.press('#masterClear');
+  expect(!await shown(page, '#masterDetail'), 'a stale part remains visible after clearing the filters');
+  await page.press('#masterList > summary');
+}
 /** Where a point of the model (mm) is on the screen now. */
 const toScreen = (page, point) => page.call(p => {
   const c = window.portableTapePlayer.snapshot({appearance: true}).appearanceInvariant.camera, [qx, qy, qz, qw] = c.quaternion;
@@ -82,6 +126,25 @@ const toScreen = (page, point) => page.call(p => {
   return {x: r.left + (X / W + 1) / 2 * r.width, y: r.top + (1 - Y / W) / 2 * r.height};
 }, point);
 const mouse = (page, type, {x, y}, held = false) => page.send('Input.dispatchMouseEvent', {type, x, y, button: 'left', buttons: held ? 1 : 0, clickCount: 1});
+// Keep the pointer down until the wind actually engages. A click alone ends
+// Cue or Review before a slow renderer necessarily draws the pressed key.
+async function checkWindHold(page, mode, point) {
+  const at = point || await page.call(mode => {
+    const r = document.querySelector('button[data-mode=' + mode + ']').getBoundingClientRect();
+    return {x: r.left + r.width/2, y: r.top + r.height/2};
+  }, mode);
+  await mouse(page, 'mouseMoved', at);
+  await mouse(page, 'mousePressed', at, true);
+  try {
+    const held = s => s.state.mode === mode && s.state.cue === mode;
+    const a = await until(page, held, mode + ' did not engage while held');
+    await until(page, s => held(s) && (mode === 'ff' ? s.state.tapePosition > a.state.tapePosition : s.state.tapePosition < a.state.tapePosition), mode + ' did not wind the tape');
+  } finally {
+    await mouse(page, 'mouseReleased', at);
+  }
+  const a = await until(page, s => s.state.mode === 'play' && !s.state.cue, mode + ' did not release to PLAY');
+  await until(page, s => s.state.mode === 'play' && s.state.tapePosition > a.state.tapePosition, 'playback did not resume after ' + mode);
+}
 async function clickAt(page, p) { await mouse(page, 'mouseMoved', p); await mouse(page, 'mousePressed', p, true); await mouse(page, 'mouseReleased', p); await frames(page); }
 /** The words the model shows under the pointer at p. */
 async function hintAt(page, p) { await mouse(page, 'mouseMoved', p); await frames(page); return page.evaluate(`document.getElementById('controlHint').hidden?'':document.getElementById('controlHint').textContent`); }
@@ -117,7 +180,58 @@ async function contrast(page, label) {
 
 // ---- the checks. Each opens its own page; file: true runs from disk, hosted: true from the web-style server.
 
+// The tool slider is the only range input, and only a live bench job may use it.
+async function checkToolSlider(page, active) {
+  expect(await page.call(enabled => {
+    const ranges = document.querySelectorAll('input[type=range]');
+    const tool = document.querySelector('#bench > #benchAction > input#benchTravel');
+    return ranges.length === 1 && ranges[0] === tool && tool.disabled === !enabled &&
+      Boolean(tool.getClientRects().length) === enabled;
+  }, active), 'unexpected range control or tool slider available outside its job');
+}
 const CHECKS = {
+  async bench(url) {
+    const page = await open(url);
+    await checkToolSlider(page, false);
+    const enter = async () => {
+      await page.press('#takeApart');
+      await waitFor(page, 'window.portableTapePlayer.snapshot().bench?.step==="trim"', 'bench did not open');
+      await checkToolSlider(page, true);
+    };
+    const job = () => page.evaluate('window.portableTapePlayer.snapshot().bench');
+    await enter();
+    await setInput(page, 'benchTravel', 1000);
+    await page.press('#benchTray');
+    await checkToolSlider(page, false);
+    await page.press('#benchReturn');
+    await checkToolSlider(page, true);
+    await setInput(page, 'benchTravel', 400);
+    const suspended = await job();
+    expect(suspended.completed.length === 1 && suspended.progress === .4, 'the manual tool did not move');
+    await page.press('#benchExit');
+    await checkToolSlider(page, false);
+    await enter();
+    expect(JSON.stringify(await job()) === JSON.stringify(suspended), 'the teardown did not resume');
+    // The bench exit also resets the player. It must keep the incoming link and the suspended tool.
+    await page.evaluate("location.hash='part=EXT-010&exterior=early'");
+    await until(page, s => !s.bench && s.state.selectedId === 'EXT-010' && s.state.exterior === 'early', 'leaving teardown lost the incoming part link');
+    await checkToolSlider(page, false);
+    await page.click('#closeDrawer');
+    await enter();
+    expect(JSON.stringify(await job()) === JSON.stringify(suspended), 'a part link erased the suspended job');
+    // Transport links set the camera's focus part and leave the Parts drawer closed.
+    await page.evaluate("location.hash='context=transport&part=MEC-011&exterior=early'");
+    await until(page, s => !s.bench && s.state.contextKey === 'transport' && s.state.exterior === 'early', 'leaving teardown lost the incoming context');
+    await waitFor(page, "new URLSearchParams(location.hash.slice(1)).get('part')==='MEC-011'", 'transport link lost its focus part');
+    await enter();
+    expect(JSON.stringify(await job()) === JSON.stringify(suspended), 'a context link erased the suspended job');
+    await page.reload({until: 'load'});
+    await waitFor(page, 'window.portableTapePlayer?.snapshot().ready && !window.portableTapePlayer.snapshot().bench', 'reload did not return to the player');
+    await enter();
+    const fresh = await job();
+    expect(!fresh.completed.length && !fresh.progress, 'reload kept the teardown');
+    await page.done();
+  },
   async opens(url, protocol) {
     const page = await open(url);
     await until(page, s => s.render?.draws > 0 && s.render.triangles > 0, 'the model is never drawn');
@@ -127,7 +241,7 @@ const CHECKS = {
     expect(!page.log.errors.length, 'the page threw: ' + page.log.errors[0]?.split('\n')[0]);
     expect(!page.log.console.some(l => l.startsWith('error')), 'the console shows an error: ' + page.log.console.find(l => l.startsWith('error')));
     expect(!page.log.failed.length, 'a request failed: ' + JSON.stringify(page.log.failed[0]));
-    const origin = protocol === 'file' ? 'file:' : new URL(url).origin, outside = page.log.requests.filter(u => !/^(blob|data):/.test(u) && !u.startsWith(origin));
+    const origin = protocol === 'hosted' ? new URL(url).origin : 'file:', outside = page.log.requests.filter(u => !/^(blob|data):/.test(u) && !u.startsWith(origin));
     expect(!outside.length, 'the page reached outside its own folder: ' + outside[0]);
     expect(!s.diagnostics.violations.length && !s.diagnostics.errors.length, 'the page broke its own content rules: ' + JSON.stringify([...s.diagnostics.violations, ...s.diagnostics.errors][0]));
     expect(Array.isArray(s.diagnostics.integrityNotChecked), 'the page does not say whether it checked its geometry files');
@@ -194,7 +308,7 @@ const CHECKS = {
     const page = await open(url);
     await settle(page);
     await setInput(page, 'speed', .5);
-    expect((await look(page)).state.speed === .5, 'the speed slider does not set the speed');
+    expect((await look(page)).state.speed === .5, 'the speed menu does not set the speed');
     for (const combo of ['Control+0', 'Meta+0']) { await page.key(combo); expect((await look(page)).state.speed === .5, combo.replace('Meta', 'Cmd').replace('Control', 'Ctrl') + ' resets the viewer; that key belongs to the browser'); }
     for (const combo of ['Control+Space', 'Meta+Space']) { await page.key(combo); expect(!(await look(page)).state.paused, combo.replace('Meta', 'Cmd').replace('Control', 'Ctrl') + ' pauses the viewer; that key belongs to the browser'); }
     await page.key('Space'); expect((await look(page)).state.paused, 'Space does not pause');
@@ -239,13 +353,68 @@ const CHECKS = {
     expect((await look(page)).drawer === '', 'Escape does not close the drawer');
     await page.done();
   },
+  async power(url) {
+    const page = await open(url);
+    await settle(page);
+    await checkToolSlider(page, false);
+    await page.press('button[data-drawer=explore]');
+    await page.select('#speed', '0.1');
+    expect((await look(page)).state.speed === .1, 'slow motion does not set the drive speed');
+    await page.select('#speed', '1');
+    await page.press('[data-step=tapePosition][data-by="30"]');
+    const cue = (await look(page)).state;
+    expect(near(cue.tapePosition * cue.tapeDuration, 30, .01), 'the tape did not cue to 30 seconds');
+    await page.press('#closeDrawer');
+    await page.press('button[data-mode=play]');
+    const running = await until(page, s => s.state.powerSource === 'AA' && s.audio.state === 'playing', 'playback did not start on battery power');
+    await page.press('#seeTransport');
+    await until(page, s => s.state.contextKey === 'transport' && s.state.tapePosition > running.state.tapePosition && s.audio.state === 'playing', 'exposing the drive interrupted the tape');
+    const cutaway = await until(page, s => s.controls['CTL-01']?.inFrustum && s.loaded.includes('mechanism') && s.loaded.includes('electronics'), 'no FF cap in the cutaway');
+    expect(cutaway.state.uiMode === 'operate', 'the cutaway prevents operating the keys');
+    await frames(page);
+    const ff = (await look(page)).controls['CTL-01'];
+    // Look for an exposed point on the cap. Its projected centre can
+    // coincide with an edge of the linkage at some viewport heights.
+    let press;
+    for (const [dx,dy] of [[0,0],[1,0],[4,0],[0,4],[-4,0],[0,-4]]) {
+      const point = {x:ff.x+dx,y:ff.y+dy};
+      if (/CUE.*hold/i.test(await hintAt(page,point))) { press = point; break; }
+    }
+    expect(press, 'the FF cap cannot start Cue in the cutaway');
+    await checkWindHold(page, 'ff', press);
+    await page.press('#showAll');
+    await until(page, s => !s.state.contextKey && s.state.mode === 'play', 'closing the drive stopped playback');
+    await page.press('#actionsButton');
+    await page.press('#cells');
+    const stop = await until(page, s => !s.state.powerSource && s.audio.state !== 'playing', 'battery removal did not stop playback');
+    await frames(page);
+    const idle = await look(page);
+    expect(idle.state.mode === 'play' && idle.state.tapePosition === stop.state.tapePosition && idle.phase === stop.phase, 'the key, tape or motor changed without power');
+    await page.select('[data-plug=adapter]', 'DC IN');
+    await until(page, s => s.state.powerSource === 'DC IN' && s.state.tapePosition > idle.state.tapePosition && s.audio.state === 'playing', 'DC power did not resume playback');
+    await page.done();
+  },
   async transport(url) {
     const page = await open(url);
+    await setInput(page, 'tapePosition', .5);
     await page.press('button[data-mode=play]');
     const a = await until(page, s => s.state.mode === 'play', 'play does not start');
-    await until(page, s => s.phase !== a.phase, 'play starts but nothing turns');
-    for (const mode of ['ff', 'rew']) { await page.press(`button[data-mode=${mode}]`); await until(page, s => s.state.mode === mode, mode + ' does not start'); }
-    await page.press('#eject'); await until(page, s => s.state.mode === 'stop' && !s.state.stopCycle, 'stop does not stop');
+    await until(page, s => s.phase !== a.phase && s.state.tapePosition > a.state.tapePosition, 'play starts but nothing turns');
+    for (const mode of ['ff', 'rew']) await checkWindHold(page, mode);
+    const stop = async () => {
+      await page.press('#eject');
+      await until(page, s => s.state.mode === 'stop' && s.render?.mode === 'stop' && !s.render.stopCycle, 'STOP did not release the key');
+    };
+    await stop();
+    for (const [mode, end] of [['ff', 1], ['rew', 0]]) {
+      await setInput(page, 'tapePosition', end ? .999 : .001);
+      await page.press(`button[data-mode=${mode}]`);
+      const atEnd = await until(page, s => s.state.tapePosition === end, mode + ' did not reach the tape end');
+      expect(atEnd.state.mode === mode && !atEnd.state.cue, mode + ' released automatically at the tape end');
+      const running = await until(page, s => s.phase !== atEnd.phase, 'the drive stopped before STOP');
+      expect(running.state.mode === mode && running.state.tapePosition === end, mode + ' did not stay latched');
+      await stop();
+    }
     await page.done();
   },
   async actions(url) {
@@ -258,8 +427,9 @@ const CHECKS = {
     await step('#cassette', s => s.state.door && s.state.media === 'removed', 'Remove cassette does not open the door and take the cassette out');
     await step('#cassette', s => s.state.media === 'loaded', 'Put cassette in does not put it back');
     await step('#door', s => !s.state.door, 'the door does not close again');
-    await step('#cells', s => s.state.batteryOpen && s.state.cells, 'Put batteries in does not open the cover and put them in');
-    await step('#cells', s => !s.state.cells, 'Remove batteries does not take them out');
+    expect((await look(page)).state.powerSource === 'AA', 'the player must start with its AA cells installed');
+    await step('#cells', s => s.state.batteryOpen && !s.state.cells && !s.state.powerSource, 'Remove batteries must open the cover and cut power');
+    await step('#cells', s => s.state.cells && s.state.powerSource === 'AA', 'Put batteries in must restore AA power');
     await step('#batteryDoor', s => !s.state.batteryOpen, 'Close battery cover does not close it');
     const before = (await look(page)).visible;
     await step('#accessories', s => s.state.accessories && s.visible > before, 'Show accessories shows nothing');
@@ -317,7 +487,7 @@ const CHECKS = {
     await drag(page, along(grip), along(grip + .35));
     s = await look(page);
     expect(!near(s.state.volumeLeft, .5, .01), 'dragging the left volume grip does not change the volume');
-    expect(near(+await page.evaluate(`document.getElementById('volumeLeft').value`), s.state.volumeLeft, .011), 'the left volume slider does not follow the grip');
+    expect(near(+await page.evaluate(`document.getElementById('volumeLeft').value`), s.state.volumeLeft, .011), 'the left volume menu does not follow the grip');
     await page.done();
   },
   async sound(url) {
@@ -329,7 +499,7 @@ const CHECKS = {
     await page.select('#audioSource', 'tone'); await until(page, s => s.audio.state === 'playing' && /test signal/.test(s.audio.message), 'the test tone does not play');
     await setInput(page, 'volumeRight', .2); await page.select('#tone', 'low');
     s = await look(page);
-    expect(near(s.state.volumeRight, .2, 1e-9) && s.state.tone === 'low', 'the volume slider or the tone choice does not reach the player');
+    expect(near(s.state.volumeRight, .2, 1e-9) && s.state.tone === 'low', 'the volume menu or the tone choice does not reach the player');
     await page.select('#audioSource', 'music');
     await page.press('button[data-drawer=explore]'); await page.press('#reset');
     expect((await look(page)).state.audioEnabled && await page.evaluate(`document.getElementById('audioSource').value`) === 'music', 'Reset changes the sound choice');
@@ -339,6 +509,7 @@ const CHECKS = {
   async parts(url) {
     const page = await open(url);
     await page.press('button[data-drawer=parts]');
+    await checkPartsList(page);
     await page.fill('#search', '8-835-008-11');
     await waitFor(page, `/8-835-008-11/.test(document.getElementById('serviceResults').textContent)`, 'searching for a Sony part number finds nothing');
     await page.fill('#search', 'MEC-011'); await page.press('#results button', {text: '^MEC-011 ·'});
@@ -368,7 +539,9 @@ const CHECKS = {
     expect(ids.length === 3, 'there are not three exterior versions');
     for (const id of ids) {
       await page.select('#exteriorVersion', id); await frames(page);
-      const wrong = (await look(page)).lettering.filter(line => { const [, versions, state] = line.split(' '); return versions.split('+').includes(id) !== (state === 'shown'); });
+      const lettering = (await look(page)).lettering;
+      expect(lettering.filter(line => line.startsWith('EXT-010 ') && line.endsWith(' shown')).length === 1, id + ': rear lettering missing or doubled');
+      const wrong = lettering.filter(line => { const [, versions, state] = line.split(' '); return versions.split('+').includes(id) !== (state === 'shown'); });
       expect(!wrong.length, id + ': the wrong lettering shows: ' + wrong.slice(0, 3).join(', '));
     }
     await page.done();
@@ -382,6 +555,48 @@ const CHECKS = {
     await page.press('#tour'); await until(page, s => s.state.tour === -1 && s.state.uiMode === 'operate', 'End tour does not end it');
     expect(!await shown(page, '#story'), 'the caption stays after the tour');
     await page.done();
+  },
+  async appearance(url) {
+    const page = await open(url + '#part=MEC-011');
+    await until(page, s => s.state.selectedId === 'MEC-011', 'the flywheel link did not select the part');
+    await settle(page);
+    // Sample synchronously so no playback frame can advance between the two snapshots.
+    const choose = async preference => {
+      const same = await page.call(value => {
+        const capture = () => {
+          const {appearanceInvariant, state} = portableTapePlayer.snapshot({appearance:true});
+          return JSON.stringify([appearanceInvariant, state]);
+        };
+        const before = capture(), picker = document.getElementById('theme-select');
+        picker.value = value;
+        picker.dispatchEvent(new Event('change'));
+        return capture() === before && (document.documentElement.dataset.theme || 'system') === value;
+      }, preference);
+      expect(same, 'appearance changed the selection, camera, model, sound or transport');
+    };
+    await choose('dark');
+    await page.reload({until:'load'});
+    await waitFor(page, 'window.portableTapePlayer?.snapshot().ready', 'theme reload failed');
+    expect(await page.evaluate("document.documentElement.dataset.theme === 'dark'"), 'lost the explicit preference on reload');
+    await page.press('button[data-drawer=explore]');
+    await page.press('#reset');
+    await page.press('#closeDrawer');
+    expect(await page.evaluate("document.documentElement.dataset.theme === 'dark'"), 'reset changed the theme');
+    await page.press('button[data-mode=play]');
+    await until(page, s => s.audio.state === 'playing', 'theme test did not start the tape');
+    await choose('light');
+    await page.click('#eject');
+    await choose('system');
+    const backdrop = () => page.evaluate("getComputedStyle(document.getElementById('stage')).getPropertyValue('--stage-backdrop')");
+    const light = await backdrop();
+    await page.media({colorScheme:'dark'});
+    await frames(page);
+    expect(await backdrop() !== light, 'System did not follow the device');
+    await page.done();
+    const denied = await open(url, {init:["Object.defineProperty(window,'localStorage',{get(){throw new Error('unavailable')}})"]});
+    await denied.select('#theme-select','dark');
+    expect(await denied.evaluate("document.documentElement.dataset.theme === 'dark'"), 'storage failure blocked the theme choice');
+    await denied.done();
   },
   async contrast(url) {
     for (const scheme of ['light', 'dark']) {
@@ -401,6 +616,13 @@ const CHECKS = {
     expect((await page.evaluate('document.body.dataset.drawer')) === 'parts' && await shown(page, '#loadingRetry'), 'without 3D the parts list is not offered');
     await page.fill('#search', 'motor');
     await waitFor(page, `document.querySelectorAll('#results .part-result').length>0`, 'without 3D the search finds nothing');
+    await checkPartsList(page);
+    await page.done();
+  },
+  async 'missing-model'(url) {
+    const page = await open(url, {before: p => p.route('geometry/model.js', r => r.fail())});
+    expect(await shown(page, '#loadingRetry') && await shown(page, '#masterSearch'), 'missing metadata hid the fallback catalogue');
+    await checkPartsList(page);
     await page.done();
   },
   async 'missing-file'(url) {
@@ -413,14 +635,14 @@ const CHECKS = {
     await page.done();
   },
 };
-const WHERE = {opens: ['file', 'hosted'], links: ['file', 'hosted'], sound: ['file', 'hosted'], 'missing-file': ['hosted']};
+const WHERE = {'missing-file': ['hosted'], 'missing-model': ['hosted']};
 
 // ---- run
 
 const results = [], started = Date.now();
 try {
   for (const protocol of protocols) for (const [name, check] of Object.entries(CHECKS)) {
-    if (!(WHERE[name] || ['file']).includes(protocol) || (only && !only.includes(name))) continue;
+    if (!(WHERE[name] || ['file', 'hosted', 'offline']).includes(protocol) || (only && !only.includes(name))) continue;
     const start = Date.now(), result = {check: name, protocol, passed: true};
     try { await check(urls[protocol], protocol); } catch (error) { result.passed = false; result.error = String(error.message || error).split('\n')[0]; }
     for (const context of contexts) await context.close();

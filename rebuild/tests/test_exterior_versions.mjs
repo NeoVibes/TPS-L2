@@ -79,7 +79,7 @@ assert.equal(row('EXT-020/early').manual_part_no, '', 'the manual has no separat
 const bad = copy(catalog); bad[0].partStates = {'EXT-030': ['no such state']};
 assert.match(catalogStateProblems(bad, rows).join(' | '), /EXT-030\/no such state/);
 
-// The printed lettering of the early version lies on the moulded letters it covers. Coordinates are mm in the part's own frame.
+// Compare the three versions in the exported geometry. Coordinates are mm in the part's own frame.
 function points(part, mesh) {
   const buffer = view.packages[part.package], q = new Uint16Array(buffer.buffer.slice(buffer.byteOffset + mesh.p[0], buffer.byteOffset + mesh.p[0] + mesh.p[1] * 2)), out = [];
   for (let i = 0; i < q.length; i += 3) out.push([0, 1, 2].map(k => q[i + k] * mesh.pscale[k] + mesh.pmin[k]));
@@ -93,7 +93,9 @@ function triangles(part, mesh) {
 }
 const area = faces => faces.reduce((sum, [a, b, c]) => { const u = [0, 1, 2].map(k => b[k] - a[k]), v = [0, 1, 2].map(k => c[k] - a[k]); return sum + Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }, 0);
 const box = pts => { const b = [[Infinity, -Infinity], [Infinity, -Infinity], [Infinity, -Infinity]]; for (const p of pts) for (const k of [0, 1, 2]) { if (p[k] < b[k][0]) b[k][0] = p[k]; if (p[k] > b[k][1]) b[k][1] = p[k]; } return b; };
-for (const [id, piece, stroke] of [['EXT-010', 'ART • rear STEREO print', 0.87], ['GRL-001', 'ART • legends print', 0]]) {
+// Early control keys still carry their dark lettering on the shared moulding.
+{
+  const id = 'GRL-001', piece = 'ART • legends print';
   const part = meta.parts.find(p => p.id === id), print = part.meshes.find(m => m.piece === piece), pb = box(points(part, print));
   const sizes = pb.map(([lo, hi]) => hi - lo), flat = sizes.indexOf(Math.min(...sizes)), plane = pb[flat][0];    // the print is flat: this is the axis it faces along
   assert(sizes[flat] < 0.005, piece + ' is flat');
@@ -106,34 +108,52 @@ for (const [id, piece, stroke] of [['EXT-010', 'ART • rear STEREO print', 0.87
     const drift = Math.abs((ub[k][0] + ub[k][1]) / 2 - (pb[k][0] + pb[k][1]) / 2);
     assert(drift < 0.05, piece + ' is centred on the moulded letters to ' + drift.toFixed(3) + ' mm');
     const wider = (pb[k][1] - pb[k][0]) - (ub[k][1] - ub[k][0]);
-    // A bold outline is centred on the hairline it traces, so it reaches about half its stroke beyond it on each side (a little more at corners).
-    assert(wider > -0.01 && wider < stroke * 1.5 + 0.1, piece + ' covers the moulded letters and reaches ' + wider.toFixed(3) + ' mm beyond them in all');
+    assert(wider > -0.01 && wider < 0.1, piece + ' covers the moulded letters and reaches ' + wider.toFixed(3) + ' mm beyond them in all');
   }
   const gap = (plane - ub[flat][sign > 0 ? 1 : 0]) * sign;
   assert(gap > 0.005 && gap < 0.03, piece + ' sits ' + gap.toFixed(3) + ' mm outside the letters');
-  // A stroke follows the moulded line everywhere. A face of it that lies off the line would cut across a letter.
-  if (stroke) {
-    const [u, v] = [0, 1, 2].filter(k => k !== flat); let worst = 0;
-    for (const t of triangles(part, print)) {
-      const cu = (t[0][u] + t[1][u] + t[2][u]) / 3, cv = (t[0][v] + t[1][v] + t[2][v]) / 3; let best = Infinity;
-      for (const p of under) { const d = (p[u] - cu) ** 2 + (p[v] - cv) ** 2; if (d < best) best = d; }
-      if (best > worst) worst = best;
-    }
-    assert(Math.sqrt(worst) < stroke / 2 + 0.1, piece + ' has a face ' + Math.sqrt(worst).toFixed(2) + ' mm from the moulded line');
+  const top = ub[flat][sign > 0 ? 1 : 0], faces = part.meshes.filter(m => !m.versions).flatMap(m => triangles(part, m))
+    .filter(t => t.every(p => Math.abs(p[flat] - top) < 0.002 && [0, 1, 2].every(k => k === flat || p[k] > pb[k][0] - 1 && p[k] < pb[k][1] + 1)));
+  const printed = area(triangles(part, print)), moulded = area(faces);
+  assert(Math.abs(printed - moulded) < moulded * 0.03, piece + ' covers ' + printed.toFixed(2) + ' mm², the moulded letters ' + moulded.toFixed(2) + ' mm²');
+}
+
+// Rear lettering is registered to the flat blue panel, independently of the lettering on the front door.
+// Photo estimates use its top seam at 57.6 mm, silver edge at 28.35 mm and first rib at -28.8 mm.
+{
+  const rear = meta.parts.find(p => p.id === 'EXT-010');
+  const relief = rear.meshes.find(m => m.piece === 'ART • rear STEREO relief');
+  const ink = rear.meshes.find(m => m.piece === 'ART • rear STEREO print');
+  assert.deepEqual(relief.versions, ['later', 'intermediate']);
+  assert.deepEqual(ink.versions, ['early']);
+  const shell = rear.meshes.filter(m => !m.versions);
+  assert(shell.some(m => m.m === relief.m) && ink.m !== relief.m, 'blue moulding and contrasting print');
+  const surface = box(shell.flatMap(m => points(rear, m)))[2][0];
+  assert(Math.abs(surface + 14.84) < 0.005, 'no leftover moulding on the Early shell');
+  const rb = box(points(rear, relief)), ib = box(points(rear, ink));
+  assert(rb[2][1] > surface && Math.abs(surface - rb[2][0] - 0.094) < 0.005, 'blue relief meets the rear skin');
+  assert(ib[2][1] - ib[2][0] < 0.005 && Math.abs(surface - ib[2][0] - 0.02) < 0.005, 'flat early print');
+  const screw = meta.parts.find(p => p.id === 'SCR-R01');
+  const screwEdge = box(screw.meshes.flatMap(m => points(screw, m)))[0][0];
+  for (const [[left, right], [bottom, top]] of [rb, ib]) {
+    assert(Math.abs(right - left - 45) < .6 && Math.abs(top - bottom - 9) < .5, 'rear STEREO size');
+    assert(Math.abs(28.35 - (left + right) / 2 - 30.4) < .5, 'offset from silver seam');
+    assert(Math.abs(57.6 - (top + bottom) / 2 - 9) < .4, 'offset from top seam');
+    assert(screwEdge - right > 2 && left + 28.8 > 3.5, 'clear of screw and first rib');
   }
-  // A print that copies the letters themselves (no outline) has their area: no gap of a letter is filled in.
-  if (!stroke) {
-    const top = ub[flat][sign > 0 ? 1 : 0], faces = part.meshes.filter(m => !m.versions).flatMap(m => triangles(part, m))
-      .filter(t => t.every(p => Math.abs(p[flat] - top) < 0.002 && [0, 1, 2].every(k => k === flat || p[k] > pb[k][0] - 1 && p[k] < pb[k][1] + 1)));
-    const printed = area(triangles(part, print)), moulded = area(faces);
-    assert(Math.abs(printed - moulded) < moulded * 0.03, piece + ' covers ' + printed.toFixed(2) + ' mm², the moulded letters ' + moulded.toFixed(2) + ' mm²');
+  const crest = points(rear, relief).filter(p => p[2] < surface - .09);
+  for (const [a, b, c] of triangles(rear, ink)) {
+    const x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3;
+    assert(crest.some(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 < .4 ** 2), 'white outline follows the same six glyphs');
   }
 }
-// The STEREO on the door is the lettering on the back, smaller: the same proportions, and the same share of its box covered.
+// Preserve the door lettering independently. Its proportions differ from the corrected rear mark.
 const lettering = (id, piece) => { const part = meta.parts.find(p => p.id === id), mesh = part.meshes.find(m => m.piece === piece), sizes = box(points(part, mesh)).map(([lo, hi]) => hi - lo).sort((a, b) => b - a); return {proportion: sizes[1] / sizes[0], covered: area(triangles(part, mesh)) / (sizes[0] * sizes[1])}; };
-const back = lettering('EXT-010', 'ART • rear STEREO print'), door = lettering('EXT-030', 'ART • lid STEREO');
-assert(Math.abs(door.proportion / back.proportion - 1) < 0.01 && Math.abs(door.covered / back.covered - 1) < 0.02, 'door STEREO ' + JSON.stringify(door) + ', back ' + JSON.stringify(back));
-// Top panel in viewer coordinates. Axis 0 runs across, 1 points up and 2 points toward the front.
+const door = lettering('EXT-030', 'ART • lid STEREO'), back = lettering('EXT-010', 'ART • rear STEREO print');
+assert(Math.abs(door.proportion - .2338) < .002 && Math.abs(door.covered - .43345) < .008, 'door STEREO ' + JSON.stringify(door));
+assert(Math.abs(back.proportion - .207) < .003 && Math.abs(back.covered - .359) < .01, 'rear STEREO ' + JSON.stringify(back));
+// On top (viewer axes: 0 across, 1 up, 2 toward the front). Positions come from one photograph of two top panels,
+// with the sockets taken as 12 mm apart.
 {
   const upper = meta.parts.find(p => p.id === 'EXT-020'), sockets = meta.parts.find(p => p.id === 'JCK-01'), green = sockets.meshes.flatMap(m => points(sockets, m));
   const top = Math.max(...green.map(p => p[1])), rings = green.filter(p => p[1] > top - 0.05);      // the green rings as seen from above

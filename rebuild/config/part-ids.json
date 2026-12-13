@@ -2922,6 +2922,31 @@
       "id": "AA-002",
       "origin": "manual-reconciliation",
       "state_at_registration": "active"
+    },
+    {
+      "id": "RET-105",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "RET-106",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "BAT-062",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "MEC-017",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "MTR-051",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
     }
   ]
 }

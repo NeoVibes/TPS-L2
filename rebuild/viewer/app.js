@@ -1,21 +1,26 @@
-// The page's start-up: wires every button, slider and key to its function, then starts the viewer.
+// The page's start-up: wires every button, menu and key to its function, then starts the viewer.
 // The work itself is in the app-*.mjs modules beside this file; shared state lives in app-core.mjs.
 import config from "../config/model.json" with { type: "json" };
 import {copyTarget} from "./part-information.mjs";
 import {TOUR_SECONDS} from "./tour-timeline.mjs";
 import {GRAPHICS_CONTROLS, markGraphicsUnavailable, saveViewerPreferences, motionCueEnabled, $, state, model, camera, V, audio, metrics, invalidate, cam, reset, init, packages, transport, views, inspect, tour} from "./app-core.mjs";
 
-for (const b of document.querySelectorAll("button[data-mode]")) b.onclick = () => transport.operate(b.dataset.mode);
-for (const b of document.querySelectorAll("button[data-view]")) b.onclick = () => views.setView(b.dataset.view);
+for (const b of document.querySelectorAll("button[data-mode]")) transport.bindTransportButton(b);
+for (const b of document.querySelectorAll("button[data-view]")) b.onclick = () => { cancelPending(); views.setView(b.dataset.view); };
 for (const b of document.querySelectorAll("[data-category]")) b.onclick = () => views.focusCategory(b.dataset.category);
+$("tapeSide").onclick = () => inspect.toggleTapeSide();
+$("driveClose").onclick = () => inspect.toggleDriveView();
+$("transportBoards").onclick = () => inspect.toggleBoards();
+$("seeTransport").onclick = () => inspect.focusContext("transport");
 $("inspectCassette").onclick = () => inspect.focusContext("cassette");
 $("cassetteVariant").onchange = (e) => {
   if (state.graphicsUnavailable) { state.cassetteVariant = e.target.value; inspect.refreshPartInformation(); }
   else packages.setCassetteVariant(e.target.value);
 };
-$("batteryDoor").onclick = () => transport.modelAction(config.roles.batteryDoor[0], "click");
+$("batteryDoor").onclick = () => { clearTimeout(pending.cells); transport.modelAction(config.roles.batteryDoor[0], "click"); };
 $("eject").onclick = transport.stopEject;
 $("door").onclick = () => {
+  clearTimeout(pending.cassette);
   tour.clear();
   transport.operation({ type: "door" });
   packages.ensure("mechanism").catch(() => {
@@ -23,38 +28,57 @@ $("door").onclick = () => {
   views.sync();
 };
 // A menu item does the step it needs first: the door before the cassette, the cover before the batteries.
-let followUp = 0;
-function then(milliseconds, step) {
-  clearTimeout(followUp);
-  followUp = setTimeout(() => { step(); views.sync(); }, milliseconds);
+const pending = {cassette:0, cells:0};
+function cancelPending() {
+  for(const timer of Object.values(pending))clearTimeout(timer);
+}
+function afterOpening(key, milliseconds, step) {
+  pending[key] = setTimeout(() => {
+    if(state.benchActive || state.graphicsUnavailable || state.tour >= 0 || state.explode || state.radial)return;
+    step();
+    views.sync();
+  }, milliseconds);
 }
 $("cassette").onclick = () => {
+  clearTimeout(pending.cassette);
   tour.clear();
   const inserted = state.media === "removed";
   if (state.door) transport.operation({ type: "cassette", inserted });
   else {
     transport.operation({ type: "door", open: true });
-    then(700, () => { if (state.door) transport.operation({ type: "cassette", inserted }); });
+    afterOpening("cassette",700, () => { if (state.door) transport.operation({ type: "cassette", inserted }); });
   }
   packages.ensure("mechanism").catch(() => {
   });
   views.sync();
 };
 $("cells").onclick = () => {
+  clearTimeout(pending.cells);
   tour.clear();
   const put = !state.cells;
   if (state.batteryOpen) views.setCells(put);
   else {
     transport.modelAction(config.roles.batteryDoor[0], "click");
-    then(900, () => { if (state.batteryOpen) views.setCells(put); });
+    afterOpening("cells",900, () => { if (state.batteryOpen) views.setCells(put); });
   }
 };
-$("pause").onclick = () => {
+$("takeApart").onclick = () => {
+  cancelPending();
+  menus.forEach(m=>m.set(false));
+  if(document.body.classList.contains("solo"))setSolo(false);
+  cam.bench?.enter();
+};
+function togglePause() {
+  if (state.tour >= 0 && tour.position >= TOUR_SECONDS) {
+    state.tapeRevision++;
+    tour.seek(0);
+  }
   transport.operation({ type: "pause" });
   views.sync();
-};
-$("reset").onclick = reset;
-$("spread").oninput = (e) => views.setSeparation(+e.target.value / 100);
+}
+$("pause").onclick = togglePause;
+$("reset").onclick = () => { cancelPending(); reset(); };
+$("spread").oninput = (e) => { cancelPending(); views.setSeparation(+e.target.value / 100); };
 $("motionCues").onchange = (e) => {
   motionCueEnabled.value = e.target.checked ? 1 : 0;
   saveViewerPreferences();
@@ -88,6 +112,7 @@ $("showAll").onclick = () => {
   views.sync();
 };
 $("tour").onclick = () => {
+  cancelPending();
   if (state.tour >= 0) {
     tour.clear();
     views.sync();
@@ -121,7 +146,7 @@ document.addEventListener("fullscreenchange", () => {
 // The drawers, one at a time.
 for (const b of document.querySelectorAll("button[data-drawer]")) b.onclick = () => views.setDrawer(document.body.dataset.drawer === b.dataset.drawer ? "" : b.dataset.drawer);
 $("closeDrawer").onclick = () => views.setDrawer("");
-$("viewMenu").onchange = (e) => views.setView(e.target.value);
+$("viewMenu").onchange = (e) => { cancelPending(); views.setView(e.target.value); };
 // The two popup menus of the bottom row. A press anywhere else closes them.
 const menus = [["actionsButton", "actionsMenu"], ["moreControls", "moreMenu"]].map(([button, menu]) => {
   const set = (open) => {
@@ -149,7 +174,12 @@ $("toggleLabels").onclick = () => {
   $("toggleLabels").setAttribute("aria-pressed", state.labels);
   invalidate();
 };
-$("homeCamera").onclick = () => {
+$("orbitCamera").onclick = () => cam.setPanMode(false);
+$("panCamera").onclick = () => cam.setPanMode(true);
+$("zoomIn").onclick = () => cam.handleKey("+");
+$("zoomOut").onclick = () => cam.handleKey("-");
+$("fitCamera").onclick = $("homeCamera").onclick = () => {
+  if (state.benchActive) return cam.bench.fit();
   if (camera) state.isolate ? inspect.focusPart() : state.contextKey ? inspect.fitInspectionContext(state.contextKey) : cam.preset(state.view);
 };
 for (const b of document.querySelectorAll("[data-angle]")) b.onclick = () => {
@@ -162,6 +192,7 @@ for (const b of document.querySelectorAll("[data-angle]")) b.onclick = () => {
     cam.fitExploded({ front: [0, 0, 1], back: [0, 0, -1], side: [1, 0, 0], top: [0, 1, 1e-3] }[b.dataset.angle]);
     return;
   }
+  camera.up.set(0, 1, 0);
   const target = state.view === "catalog" ? [0, 500, 90] : [0, 0, 0], d = state.view === "catalog" ? 1850 : state.view === "service" ? 480 : 340;
   const positions = { front: [0, 0, d], back: [0, 0, -d], side: [d, 0, 0], top: [0, d, 0.01] };
   if (!positions[b.dataset.angle]) return;   // "Tape edge" belongs to the cassette view only
@@ -169,9 +200,11 @@ for (const b of document.querySelectorAll("[data-angle]")) b.onclick = () => {
 };
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.target.tagName === "SELECT") return;
+  if (state.benchActive) return cam.bench.key(e);
   if (e.key === "Escape") {   // closes what is open, one thing at a time
     const menu = menus.find((m) => m.open);
     if (menu) { menu.set(false); return; }
+    if (state.panMode) { cam.setPanMode(false); return; }
     if (document.body.classList.contains("solo")) { setSolo(false); return; }
     const busy = Boolean(state.selected) || state.tour >= 0 || state.isolate;
     tour.clear();
@@ -187,10 +220,9 @@ document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;   // Cmd+0, Ctrl+0 and the like belong to the browser
   if (e.code === "Space") {
     e.preventDefault();
-    transport.operation({ type: "pause" });
-    views.sync();
+    if(!e.repeat)togglePause();
   }
-  if (e.key === "0") reset();
+  if (e.key === "0") { cancelPending(); reset(); }
 });
 $("tourSeek").oninput = (e) => {
   const seconds = +e.target.value;
@@ -199,10 +231,7 @@ $("tourSeek").oninput = (e) => {
   tour.seek(seconds);
   views.sync();
 };
-$("tourPause").onclick = () => {
-  transport.operation({ type: "pause" });
-  views.sync();
-};
+$("tourPause").onclick = togglePause;
 $("projection").onchange = (e) => cam.setProjection(e.target.value);
 $("clearContext").onclick = () => {
   inspect.clearInspectionContext();
@@ -223,10 +252,12 @@ $("section").onchange = (e) => {
   views.applySection();
 };
 $("sectionOffset").oninput = (e) => {
-  state.sectionOffset = +e.target.value;
+  if (e.target.value === "") return;
+  state.sectionOffset = Math.min(+e.target.max, Math.max(+e.target.min, +e.target.value));
   $("sectionValue").textContent = state.sectionOffset + " mm";
   views.applySection();
 };
+$("sectionOffset").onchange = () => { $("sectionOffset").value = state.sectionOffset; };
 async function copyText(text, button, success) {
   if (!text) return;
   const selectedDetails = inspect.copiedDetails();
@@ -255,7 +286,7 @@ $("copyPartDetails").onclick = () => copyText(inspect.copiedDetails(), $("copyPa
 // The page opens with the music chosen. A browser lets sound start only after a press, so the first press anywhere
 // starts it; a press after the browser blocked it tries again.
 function wakeSound() {
-  if (state.audioEnabled && !state.graphicsUnavailable && ["off", "blocked"].includes(audio.status.state)) audio.enable(state);
+  if (state.audioEnabled && !state.graphicsUnavailable && !state.benchActive && ["off", "blocked"].includes(audio.status.state)) audio.enable(state);
 }
 for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, wakeSound, true);
 // One choice: mute, the tape's music, or the test tone. Choosing a sound turns the sound on.
@@ -273,6 +304,7 @@ $("tone").oninput = (e) => {
 };
 $("controlCamera").onchange = (e) => views.controlCloseup(e.target.value);
 $("tapePosition").oninput = (e) => {
+  tour.clear();
   transport.operation({ type: "seek", position: +e.target.value });
   views.sync();
 };
@@ -290,9 +322,13 @@ $("accessories").onclick = () => {
   if (state.view === "assembled") cam.preset("assembled");   // step back to take them in, or forward again
 };
 for (const el of document.querySelectorAll("[data-plug]")) el.onchange = () => views.setPlug(el.dataset.plug, el.value);
-window.addEventListener("hashchange", () => {
-  views.setExterior(new URLSearchParams(location.hash.slice(1)).get("exterior") || model?.exterior?.default);
-  inspect.applyPartLink();
+window.addEventListener("hashchange", (event) => {
+  // Leaving the bench resets the player and clears the current inspection URL.
+  const params = new URLSearchParams(new URL(event.newURL || location.href).hash.slice(1));
+  cancelPending();
+  cam.bench?.leave();
+  views.setExterior(params.get("exterior") || model?.exterior?.default);
+  inspect.applyPartLink(params);
 });
 window.addEventListener("blur", transport.cancelControlHold);
 $("canvas").addEventListener("webglcontextlost", (e) => {
@@ -301,11 +337,33 @@ $("canvas").addEventListener("webglcontextlost", (e) => {
 });
 $("canvas").addEventListener("keydown", (e) => {
   // With Cmd, Ctrl or Alt held, minus, plus and the arrows are the browser's own zoom and history keys.
-  if (!state.graphicsUnavailable && !e.metaKey && !e.ctrlKey && !e.altKey && cam.handleKey(e.key)) e.preventDefault();
+  if (state.graphicsUnavailable || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Home" || e.key === "f" || e.key === "F") {
+    if (state.selected && e.key !== "Home") inspect.focusPart();
+    else $("fitCamera").click();
+    e.preventDefault();
+  } else if (cam.handleKey(e.key)) e.preventDefault();
 });
-$("tourSeek").max = TOUR_SECONDS;
+// Keep these actions on the same path as direct transport input.
+for (const button of document.querySelectorAll("[data-step]")) button.onclick = () => {
+  const {step: id, by} = button.dataset, field = $(id);
+  const max = id === "tourSeek" ? TOUR_SECONDS : id === "spread" ? 100 : 1;
+  const delta = Number(by) / (id === "tapePosition" ? state.tapeDuration : 1);
+  // The tape display refreshes only every 15 frames while winding.
+  const current = id === "tapePosition" ? state.tapePosition : Number(field.value);
+  field.value = by === "min" ? 0 : by === "max" ? max : Math.max(0, Math.min(max, current + delta));
+  field.dispatchEvent(new Event("input", {bubbles: true}));
+};
+for (const id of ["volumeLeft", "volumeRight"]) {
+  for (let value = 0; value <= 100; value += 5) $(id).add(new Option(value + "%", String(value / 100)));
+  $(id).value = String(state[id]);
+}
 $("tourDuration").textContent = TOUR_SECONDS + "-second tour ";
-for (const key of ["min", "max", "step"]) $("speed")[key] = config.viewer.speedSlider[key];
+const speedRange = config.viewer.speedSlider;
+for (let k = 0; k <= Math.round((speedRange.max - speedRange.min) / speedRange.step); ++k) {
+  const speed = Number((speedRange.max - k * speedRange.step).toFixed(4));
+  $("speed").add(new Option(speed === 1 ? "1× · Normal" : speed.toFixed(2) + "×", String(speed)));
+}
 $("speed").value = state.speed;
 $("speedValue").textContent = state.speed.toFixed(2) + "×";
 $("audioDuration").textContent = Math.round(state.tapeDuration / 60);

@@ -48,6 +48,7 @@ export function parseLedger(text) {
   if (missing.length) throw Error('parts-ledger.csv has no ' + missing.map(n => '"' + n + '"').join(', ') + ' column');
   return lines.map(line => {
     const cell = name => (line[header.indexOf(name)] ?? '').trim(), formula = line.find(formulaCell);
+    if (line.length > header.length) throw Error('parts-ledger.csv: ' + cell('piece') + ' has extra fields. Put double quotes around any field that contains a comma.');
     if (formula !== undefined) throw Error('parts-ledger.csv: the cell "' + formula.slice(0, 40) + '" of ' + cell('piece') + ' begins with =, + or @, which a spreadsheet would run as a formula; reword it');
     return {piece: cell('piece'), partIds: cell('part_ids').split(/\s+/).filter(Boolean), name: cell('name'), sonyEntry: cell('sony_entry'), sonyView: cell('sony_view'),
       sitsOn: cell('sits_on'), shapeFrom: cell('shape_from'), basis: cell('basis'), note: cell('note')};

@@ -1,6 +1,10 @@
 // The tape (viewer/tape.mjs): pack sizes, reel rates, winding and the keys that follow them, against the physics
 // they stand for, and the model's own numbers they are taken from.
 import './test_setup.mjs';
+import {BufferAttribute, BufferGeometry, Mesh, MeshPhysicalMaterial, ShaderLib} from 'three';
+import {geometryBuffer} from './kit_files.mjs';
+import {installTapePath, stepTapePath} from '../viewer/tape-path.mjs';
+import {installContact} from '../viewer/tape-contact.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import config from '../config/model.json' with {type: 'json'};
@@ -79,3 +83,61 @@ assert.equal(config.deformation.channels.tape['MEDIA-004'], 'supply'); assert.eq
 console.log(`tape: ${(TAPE_LENGTH_MM / 1000).toFixed(1)} m, side ${(SIDE_SECONDS / 60).toFixed(1)} min; packs, rates, winding, keys and reel parts agree with the physics and the model`);
 // A key drawn at the full pack's own radius takes the whole weight there; it must not divide by nothing.
 assert.deepEqual(tapeKeyWeights([{tape: {side: 'supply', radius: TAPE.fullPackRadiusMm}}], 0), [1], 'a key at the full pack radius must weigh 1 when the pack is full');
+
+// Use the same indexed ribbon, pack shape keys and guide surfaces as the page.
+{
+ const bytes=geometryBuffer('cassette');
+ const attr=([offset,count],type=Float32Array,n=3)=>new BufferAttribute(new type(bytes.buffer,bytes.byteOffset+offset,count),n);
+ let count=0;
+ const contacts=new Map();
+ for (const owner of model.meta.alternatives.cassette.parts) for (const spec of owner.meshes) {
+  const mesh = new Mesh(new BufferGeometry(),new MeshPhysicalMaterial()), base = mesh.material;
+  const geom=mesh.geometry;
+  geom.setAttribute('position',attr(spec.p));
+  geom.setAttribute('normal',attr(spec.n));
+  geom.setIndex(attr(spec.i,Uint32Array,1));
+  if(spec.deformation) geom.morphAttributes.position=spec.deformation.targets.map(t=>attr(t.positions));
+  installContact(mesh,spec);
+  if(mesh.userData.followHead) contacts.set(spec.features[0].kind,mesh);
+  installTapePath(mesh,spec,model.meta.parts.find(p=>p.id===owner.id).poses.stop);
+  if(!mesh.userData.tapePath) { assert.equal(mesh.material,base); continue; }
+  count++;
+  const {kind,u} = mesh.userData.tapePath;
+  for(const m of mesh.userData.cueMaterials) {
+   assert.notEqual(m,base);
+   const shader = {...ShaderLib.physical,uniforms:{}}; m.onBeforeCompile(shader);
+   assert.ok(shader.vertexShader.includes('tapeFrame*vec4(transformed'));
+   if(kind.startsWith('guide_roller')) assert.ok(shader.vertexShader.includes('guideTurn*(transformed.xy-axle)'));
+   assert.ok(shader.fragmentShader.includes('cue*tapeCues'));
+   assert.equal(shader.uniforms.tapeTravel,u.tapeTravel);
+  }
+  const p=12/TAPE_LENGTH_MM;
+  stepTapePath(mesh,p,0,true);
+  assert.equal(u.tapeCues.value,1);
+  if(kind==='tape_ribbon') {
+   close(u.tapeTravel.value,12,1e-8,'ribbon mm'); assert.ok(u.wraps.value.y>u.wraps.value.x);
+  } else if(kind!=='wound_tape_pack') close(u.tapeTravel.value,12/3.9,1e-8,'roller radians');
+  stepTapePath(mesh,0,p,false); assert.equal(u.tapeTravel.value,0); assert.equal(u.tapeCues.value,0);
+  if(kind!=='wound_tape_pack') assert.ok(u.tapeSweep.value<0);
+  stepTapePath(mesh,0,0,true); assert.equal(u.tapeSweep.value,0);
+ }
+ assert.equal(count,5,'two winding packs, ribbon and both roller surfaces');
+ assert.equal(contacts.size,3);
+ const g=contacts.get('tape_ribbon').geometry;
+ const pos=g.attributes.position;
+ for(const key of g.morphAttributes.position) assert.equal(key.count,pos.count);
+ assert.equal(g.attributes.normal.count,pos.count);
+ for(const i of g.index.array) assert.ok(i<pos.count);
+ const section=y=>Array.from({length:pos.count},(_,i)=>i).filter(i=>Math.abs(pos.getY(i)-y)<1e-4 && pos.getX(i)>20).map(i=>pos.getX(i));
+ for (const retreat of [2.3,.15,0,.20,2.3]) {
+  for(const m of contacts.values()) m.userData.followHead(retreat,true);
+  close(Math.min(...section(13.7)),21.501,.001,'ribbon tangent to capstan');
+  close(Math.max(...section(-10.3)),Math.min(22.42,22.1+retreat),.001,'head approach');
+  const front=20.9+contacts.get('pressure_pad').position.x;
+  close(Math.min(...section(-10.3)),front,.001,'felt backing');
+  const spring=contacts.get('pad_spring').geometry.attributes.position;
+  let face=-Infinity;
+  for(let i=0;i<spring.count;++i) if(Math.abs(spring.getY(i)+10.3)<.01) face=Math.max(face,spring.getX(i));
+  close(face,front-1.05,.001,'spring behind the felt');
+ }
+}

@@ -56,7 +56,7 @@ for(const packed of [false,true]){
  for(const [k,pin,land] of [[101,1,copper(28)],[201,2,inputSide]]){
   const s=mb('New main solder C'+k+' pin'+pin);assert(pair(get('CAP-'+k,'','tinned'),s)&&pair(s,land),tag+' C'+k+' input');
  }
- for(const [wid,col,far] of [['WIR-901','yellow','Servo PCB solder D901 yellow far'],['WIR-902','blue','Servo PCB solder L601 terminal 3']]){
+ for(const [wid,col,far] of [['WIR-901','yellow','Servo PCB solder D901 yellow far'],['WIR-902','blue','Servo PCB solder D901 blue far']]){
   const wire=get(wid,'D901 '+col+' board jumper core');assert(pair(wire,get('SB-001','Servo PCB solder D901 '+col))&&pair(wire,get('SB-001',far)),tag+' D901 '+col+' across board');
  }
  const trim109=mb('New main copper • R109 continuation'),trim105=mb('New main copper • R105 continuation');
@@ -80,8 +80,8 @@ for(const packed of [false,true]){
  const sleeve='Jack copper • headphone sleeves';
  assert(!pair(jb(feed[0]),jb(feed[1])),'Stereo feed copper short');
  for(const [n,ch,branch,pin,lug] of [
-  [801,0,'Jack PCB conductor region 09',3,'JCK-22'],[802,1,'Jack PCB conductor region 16',1,'JCK-21'],
-  [803,0,'Jack copper • socket 2 signal',4,'JCK-24'],[804,1,'Jack PCB conductor region 07',6,'JCK-23']]){
+  [801,0,'Jack PCB conductor region 09',1,'JCK-21'],[802,1,'Jack PCB conductor region 16',3,'JCK-22'],
+  [803,0,'Jack copper • socket 2 signal',6,'JCK-23'],[804,1,'Jack PCB conductor region 07',4,'JCK-24']]){
   const a=jb('Jack PCB solder R'+n+' terminal 1'),b=jb('Jack PCB solder R'+n+' terminal 2'),metal=get('RES-'+n,'','plated');
   assert(pair(jb(feed[ch]),jb('Jack PCB solder output '+(ch?'blue':'white')))&&pair(jb(feed[ch]),a)&&!pair(jb(feed[1-ch]),a),tag+' feed R'+n);
   assert(pair(metal,a)&&pair(metal,b),tag+' resistor solder '+n);

@@ -98,6 +98,25 @@ function tiffCarries(bytes) {
 }
 const PICTURE_DATA = ['Exif\0\0', 'eXIf', 'XML:com.adobe.xmp', 'http://ns.adobe.com/xap/1.0/', '<x:xmpmeta'].map(text => Buffer.from(text, 'latin1'));
 
+// A native file can contain several complete textures. Read chunk headers so
+// a coincidental text marker inside compressed pixels is never treated as a tag.
+const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+const PNG_METADATA = new Set(['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME', 'pHYs', 'oFFs']);
+function pngMetadata(bytes) {
+  for (let start = bytes.indexOf(PNG); start !== -1; start = bytes.indexOf(PNG, start + PNG.length)) {
+    let pos = start + PNG.length;
+    if (bytes.toString('latin1', pos + 4, pos + 8) !== 'IHDR') continue;
+    for (;;) {
+      if (pos + 12 > bytes.length) return true;
+      const type = bytes.toString('latin1', pos + 4, pos + 8);
+      pos += 12 + bytes.readUInt32BE(pos);
+      if (pos > bytes.length || PNG_METADATA.has(type)) return true;
+      if (type === 'IEND') break;
+    }
+  }
+  return false;
+}
+
 /** Words that identify whoever runs this: account, full name, computer names. Not used on CI machines. */
 function computerWords() {
   if (process.env.CI || process.env.GITHUB_ACTIONS) return [];
@@ -183,8 +202,16 @@ export function scanBuffer(name, bytes) {
   } catch (error) {
     return [...found, {name, line: null, rule: 'unreadable', what: 'a file that could not be opened to check: ' + error.message, sample: ''}];
   }
-  if (PICTURE.test(name) && (PICTURE_DATA.some(mark => bytes.includes(mark)) || tiffCarries(bytes)))
-    found.push({name, line: null, rule: 'picture-data', what: 'a picture that carries camera, place or author data; save it again without them', sample: ''});
+  const blend = /\.blend\d*$/i.test(name);
+  const png = bytes.subarray(0, PNG.length).equals(PNG);
+  if ((blend || png) && pngMetadata(bytes) ||
+      (!png && PICTURE.test(name) && (PICTURE_DATA.some(mark => bytes.includes(mark)) || tiffCarries(bytes))))
+    found.push({name, line: null, rule: 'picture-data', what: 'a picture or packed texture with metadata or unreadable chunks', sample: ''});
+  if (blend && /\.(?:jpe?g|heic|heif|webp|png|tiff?|gif|mov|m4v|mp4|webm)\x00/i.test(bytes.toString('latin1')))
+    found.push({name, line: null, rule: 'media-path', what: 'an image or video file name in the native file', sample: ''});
+  if (/\.mp3$/i.test(name) && (bytes.toString('latin1', 0, 3) === 'ID3' ||
+      (bytes.length >= 128 && bytes.toString('latin1', bytes.length - 128, bytes.length - 125) === 'TAG')))
+    found.push({name, line: null, rule: 'audio-data', what: 'MP3 tags that can contain names or artwork', sample: ''});
   const binary = bytes.subarray(0, 65536).includes(0);
   return [...found, ...scanText(name, binary ? readableStrings(bytes) : bytes.toString('utf8'), {binary})];
 }

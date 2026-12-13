@@ -1,6 +1,6 @@
 // node publish/walkthrough/picture.mjs
 //
-// Remakes publish/github/three-versions.png, the picture at the top of the README: the model in its
+// Remakes the single-player sharing image and publish/github/three-versions.png, the picture at the top of the README: the model in its
 // three exterior versions, oldest first, drawn by the viewer itself in headless Chrome.
 import {openBrowser} from './chrome.mjs';
 import {pathToFileURL, fileURLToPath} from 'node:url';
@@ -40,6 +40,12 @@ try {
   // Lay the three out side by side with their names; the browser does the drawing.
   const sheet = await browser.page();
   await sheet.goto('about:blank');
+  // The default exterior also supplies the static fallback and link preview.
+  const single = shots.find(s => s.id === release.exteriors[0].id);
+  const picture = '<main style="display:grid;place-items:center;width:1200px;height:630px;background:#e9e7df"><img style="height:590px" src="data:image/png;base64,' + single.png + '"></main>';
+  await sheet.evaluate('document.body.style.margin="0";document.body.innerHTML=' + JSON.stringify(picture) + ';document.images[0].decode()');
+  await sheet.screenshot(path.join(kit, 'rebuild/viewer/social-preview.png'), {clip:{x:0,y:0,width:1200,height:630}});
+  console.log('Wrote rebuild/viewer/social-preview.png (1200 × 630). Run npm run build:viewer in rebuild/ to include it.');
   const html = '<div id="sheet" style="display:inline-flex;gap:0;background:#e9e7df;font:15px/1.3 system-ui,sans-serif;color:#22303a">' +
     shots.map(s => '<figure style="margin:0;text-align:center"><img style="display:block;width:440px" src="data:image/png;base64,' + s.png + '"><figcaption style="padding:0 0 14px"><b>' + s.label + '</b> · ' + s.lettering + '<br><span style="font-size:12px;color:#5c6b75">' + s.serials + '</span></figcaption></figure>').join('') + '</div>';
   await sheet.evaluate('document.body.style.margin="0";document.body.innerHTML=' + JSON.stringify(html) + ';Promise.all([...document.images].map(i=>i.decode()))');

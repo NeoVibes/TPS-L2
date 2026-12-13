@@ -1,7 +1,7 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createOperatingState, dispatchOperating, advanceOperating, autoStopProgress, isTapeMoving, AUTO_STOP } from '../viewer/operating-state.mjs';
+import { createOperatingState, dispatchOperating, advanceOperating, autoStopProgress, isTapeMoving, windEnd, AUTO_STOP, STOP_CYCLE } from '../viewer/operating-state.mjs';
 import { advanceTape, SIDE_SECONDS, TAPE } from '../viewer/tape.mjs';
 import config from '../config/model.json' with {type:'json'};
 
@@ -50,13 +50,42 @@ act(held, 'transport', { mode: 'rew' }); assert.equal(held.autoStop, null); adva
 const empty = createOperatingState({ tapePosition: 1, door: true }); act(empty, 'transport', { mode: 'play' }); advanceOperating(empty, .1); assert.ok(empty.autoStop);
 act(empty, 'cassette'); advanceOperating(empty, 60); assert.equal(empty.autoStop, null); assert.equal(empty.mode, 'play', 'no cassette, no stalled reel');
 
-// The exposed mechanism can be watched doing it: in the service view the tape does not run, but a side set to its end still trips.
+// A lifted cassette cannot stall the take-up spindle. Returning the same
+// cassette at the end of its side restores the load and trips the release.
 const service = createOperatingState({ speed: 1, tapePosition: 1 }); service.view = 'service'; act(service, 'transport', { mode: 'play' });
-advanceOperating(service, whole * 1.1); assert.equal(service.mode, 'stop');
+advanceOperating(service, whole * 1.1);
+assert.equal(service.mode, 'play');
+assert.equal(service.autoStop, null);
+assert.equal(service.tapePosition, 1);
+service.view = 'assembled';
+advanceOperating(service, whole * .5);
+assert.ok(service.autoStop);
+advanceOperating(service, whole * .6);
+assert.equal(service.mode, 'stop');
 
-// Fast winding ends a side at once, as before, and winds faster than playing by what the model's drive gives.
-const wind = createOperatingState({ tapePosition: .9 }); act(wind, 'transport', { mode: 'ff' }); advanceOperating(wind, 600);
-assert.equal(wind.mode, 'stop'); assert.equal(wind.autoStop, null);
+// Only PLAY trips the automatic release. At either wind limit the key
+// stays latched until the STOP stroke reaches its release point.
+for (const [mode, end] of [['ff', 1], ['rew', 0]]) {
+  const wind = createOperatingState({ speed: 1, tapePosition: .5 });
+  act(wind, 'transport', { mode });
+  assert.equal(windEnd(wind), false);
+  advanceOperating(wind, 600);
+  assert.equal(wind.tapePosition, end);
+  assert.equal(windEnd(wind), true);
+  assert.equal(isTapeMoving(wind), false);
+  advanceOperating(wind, 10 * whole);
+  assert.equal(wind.mode, mode);
+  assert.equal(wind.autoStop, null);
+  assert.deepEqual(autoStopProgress(wind), { stalled: false, mesh: 0, trip: 0 });
+  act(wind, 'stop-eject');
+  advanceOperating(wind, STOP_CYCLE.press * .9);
+  assert.equal(wind.mode, mode);
+  advanceOperating(wind, STOP_CYCLE.press * .1);
+  assert.equal(wind.mode, 'stop');
+  assert.equal(windEnd(wind), false);
+  assert.equal(wind.media, 'loaded');
+  assert.equal(wind.tapePosition, end);
+}
 const sideWound = mode => advanceTape(mode === 'ff' ? 0 : 1, mode, 1e9, TAPE.windRadPerS).used;
 assert.ok(sideWound('ff') < sideWound('rew') && sideWound('rew') * 8 < SIDE_SECONDS, 'forward winding is the quicker of the two, both far quicker than playing');
 
@@ -71,4 +100,4 @@ for (const id of [...config.roles.reelDriven, config.roles.autoStop.cam]) assert
 for (const id of config.roles.reelDriven) assert.ok(parts[id].spin.play, id + ' turns in PLAY');
 const others = model.meta.parts.filter((p) => !Object.values(config.roles.autoStop).flat().includes(p.id) && ['shutoff_out', 'shutoff_meshed', 'shutoff_tripped'].some((k) => moved(p.id, 'play', k)));
 assert.deepEqual(others.map((p) => p.id), [], 'nothing else moves with the shut-off');
-console.log('Automatic shut-off: no trip with tape left; a stalled reel trips and resets; positions present.');
+console.log('Automatic shut-off passed in PLAY. Both wind keys stay latched at the tape limit until STOP.');

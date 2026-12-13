@@ -47,5 +47,5 @@ export function fakeDocument({fail = () => false} = {}) {
     });
   }}};
 }
-// The page defines this before any data file runs (see viewer/page.html).
+// The page defines this before any data file runs (see viewer/page.html.in).
 globalThis.portableTapePlayerLoaded ||= (name, data) => { globalThis.portableTapePlayerData[name] = data; globalThis.portableTapePlayerWaiting?.[name]?.(); };

@@ -1,84 +1,118 @@
-# Portable Tape Player
+# Portable Tape Player v0.3.4
 
-![The three exterior versions of the model, early to later](publish/github/three-versions.png)
+**[Open the Sony TPS-L2](view/index.html)** and press **▶**. The cassette and two AA cells are already in place. Choose **See transport** while the music plays to watch the mechanism run. **Take apart** opens a separate service bench.
 
-A 3D model of the Sony TPS-L2 that you can operate, take apart on screen, edit and improve.
+![Early, Intermediate and Later lettering on the reconstructed Sony TPS-L2](publish/github/three-versions.png)
 
 This model is an estimate. It was worked out from photographs, videos, Sony’s service manual and the Compact Cassette standard, and no part has yet been checked against a real unit. Every part carries a confirmation level, from 1 (modelled, not checked) to 6 (measured on two units by two people); today all are at level 1.
 
 Serial number 12345 was chosen completely arbitrarily for this model and is not taken from any real unit.
 
-Unofficial project, not affiliated with or endorsed by Sony.
+This is an unofficial project. Sony has no affiliation with it and has not endorsed it.
 
-## What is here
+## Open the player
 
-| Folder | For | Start with |
-|---|---|---|
-| `view/` | Looking at the model | Double-click `view/index.html`. Nothing to install. |
-| `edit/` | Changing the model, its targets and its parts lists | `edit/EDITING.md`. Needs Blender 5.2 or newer. |
-| `rebuild/` | Turning an edit into a new `view/` | `rebuild/REBUILDING.md`. Needs Blender and Node 24. |
-| `publish/` | Releasing your own version | `publish/PUBLISHING.md`. |
+For a single offline file, open **TPS-L2.html**, available separately alongside the ZIP. You can move or rename it. The music, model, parts catalogue and tools are built in. Links to GitHub need an internet connection.
 
-Keep `view/index.html` and `view/geometry/` side by side. Chrome and Safari are supported; Firefox is untested. The v0.3.3 automated Chrome checks passed from disk and a web server: the views, the drawers, the transport, the Actions menu and the same actions on the model, the sound, full screen, narrow windows, contrast in light and dark, and the page without 3D or with a geometry file missing. Safari is checked by hand.
+For the editable kit, extract the ZIP and double-click **view/index.html**. Keep the whole `view/` folder together. The viewer targets Chrome and Safari with JavaScript and WebGL 2 enabled. Firefox is untested.
 
-In the viewer the model fills the page. Above it are the four views (**Assembled**, **Opened up**, **Exploded**, **All parts**) and three drawers: **Explore** (guided tour, closer looks, camera, motion speed), **Parts** (search by part name, model part ID, or the service manual's Ref. No. and Part No., try `8-835-008-11`; every part with its confirmation level) and **About**. Below it are the exterior version, the **Actions** menu, the transport, the sound choice, volume and tone. The corner button shows the model alone; its X, or Escape, brings the rows back.
+| Folder | What you can do |
+|---|---|
+| [view](view/index.html) | Operate the player, inspect parts and try a teardown without installing anything. |
+| [edit](edit/EDITING.md) | Edit the Blender assembly, dimensions and parts lists. |
+| [rebuild](rebuild/REBUILDING.md) | Build the folder viewer and offline HTML using Blender and Node. |
+| [publish](publish/PUBLISHING.md) | Check and package your own version. |
 
-Press play. The tape winds from reel to reel at the real speed, 4.76 cm/s at 1×, and you hear **Canon in D**, recorded from the start of side A. It plays at the motion speed, so a slower motion speed plays it slow and low, as a real tape would; after the song the tape runs on silently to the end of the side, about 19 minutes at 1×. **Test tone** fills the side instead; **Mute** silences it.
+## Follow the drive
 
-Click or tap the player itself: its buttons, door, cassette and battery cover; drag the volume grips; hold Hot Line. **Actions** lists the same things.
+- **[See transport](view/index.html#context=transport)** removes the case, boards and thrust bridge from view. **Fit boards** puts the boards and bridge back. **Lift boards** exposes the gears again. **Show player** closes the cutaway without rewinding the tape.
+- **Drive close-up** follows the motor pulley, both belts and the clutch. The first belt turns the flywheel and return wheel. The capstan shares the flywheel shaft. Its smaller pulley drives the second belt, middle pulley and cam train. The centre of the white pulley becomes translucent so you can see the gears behind it.
+- **Tape path** hides the cassette shell. With the detailed cassette selected, choose **Head close-up** to watch the spring-backed felt pad, head, moving tape, pinch roller and capstan. **Drive side** returns to the belts.
+- Under **Explore**, set **Speed** to **0.10×** before pressing PLAY to watch the key, switch, motor and rollers engage in sequence. At **0.05×** the belt marks and gear teeth are easier to follow. At full speed, a fast wheel can appear stationary or turn backwards between screen refreshes.
 
-**Show accessories**, in Actions, shows the MDR-3L2 headphones to the player's left, the AC-31 adapter to its right and two AA cells in the battery case, whose springs then press on them. They are hidden at first, counted apart from the player's parts and not held to its targets. Their shapes are estimated from photographs; the driver and pad sizes, blade spacing and adapter ratings in `view/TARGETS.md` carry their sources. The cells also go in and out by themselves: from Actions, or with the cover open by clicking a cell or the empty case.
+In PLAY the forward idler drives the take-up clutch. The capstan pulls the tape at 4.76 cm/s at 1×. Each reel changes speed as its tape pack grows or shrinks. **Explore → Tape position → End** during PLAY shows automatic shut-off. The reels stall, the cam drives the release rack and the key returns to STOP.
 
-To plug in, choose a socket in Actions or click socket A, socket B or DC IN on the model; click a plug to pull it out. The accessory moves to a place beside the player and its plug slides in; the socket springs give way to it, and the adapter's plug opens the battery's switch contact. The separated views show the accessories unplugged. The plugs, their places and the cords' routes are designed to fit the model, not measured.
+During PLAY, hold **FF** to cue or **REW** to review. Release to resume playback. From STOP, either wind key latches. The winding tyre takes power from the flywheel rim and the gears select a reel. At the tape limit the reels stop while the motor and belts continue running. Press **■** to stop. To eject, open the cassette door after stopping and press **■** again.
 
-Under **About**, **Version**, choose **System**, **Light** or **Dark** for the page and the model's backdrop. System follows your device's appearance setting, including changes while the viewer is open. Light and Dark are remembered when browser storage is available; if storage is blocked, the choice still works for the current page. **Reset everything** keeps your appearance and sound choices. Changing appearance preserves the model's materials and lighting, your camera and selection, and the transport and audio controls.
+## Power and sound
 
-Labels and motion marks are remembered when browser storage is available; Reset, tours and close-ups preserve them. The viewer always opens in perspective. Search results can be expanded with **Show more**. Part dimensions use measured solid extents at the assembled/rest pose; the precision disclosure and **Copy part details** identify the selected variant and basis. Use **Collapse details** to keep the part name visible on a narrow screen, and Escape or the X to close it.
+Open **Actions** and remove the batteries during playback. The key stays engaged as the motor, light and sound switch off. Reinstall the cells or connect the AC-31 adapter to **DC IN** to resume. With the battery cover open, click a cell or the empty compartment to remove or insert the pair.
 
-If graphics cannot start, the parts catalog remains available, with one manual **Reload viewer** action. When model metadata is missing too, the embedded master list and its CSV remain available.
+Choose **Show accessories** for the MDR-3L2 headphones and AC-31 adapter. Select a socket in **Actions** or tap socket A, B or DC IN on the model. Tap a plug to pull it out. The DC plug opens the battery contact as it goes in. The viewer assumes a seated adapter supplies power. Separated views show the accessories unplugged.
 
-## How sure is it
+**Canon in D** starts at the beginning of side A. Motion speed changes the music's speed and pitch. The tape runs silently after the song until the side ends, about 19 minutes at 1×. **Test tone** fills the side. **Mute** silences it. Drag the volume grips, adjust tone or hold **Hot Line** to mix in simulated room sound. The viewer uses no microphone. On narrow screens, look under **More** for controls.
+
+## Take apart and reassemble
+
+Choose **Take apart** to start with power disconnected and the cassette out. The service bench has 37 stages and up to 129 operations, including two optional adjustments.
+
+1. Choose a numbered marker or list item for a close-up. **Overview** brings the assembly back into view.
+2. Press **Unscrew**, drag the selected screw to the right in close-up or use the tool slider. Each turn moves the screw by one thread pitch. The bench also has a nut, clips and a hinge pin.
+3. At a board, select a lead and choose **Desolder**. Watch the iron and braid release one of 27 joints. Once the required connections are free, choose **Lift off**. Components mounted on a circuit board stay on it.
+4. Use **Parts tray** to inspect a removed item in 3D. **Back to work** returns to the next operation. **Undo** reverses one operation, including tightening a screw or resoldering a lead. **Reassemble all** resets the bench.
+5. Use **Pause** and **Continue** to interrupt and resume a tool in either direction. **Return to player** restores the stopped player with its previous tape position, accessories and sound settings. Choose **Resume teardown** in the same tab to continue. **Reloading starts a fresh teardown.**
+
+The bench illustrates one possible assembly order. Thread pitches, support posts, wire bends and solder flow are estimates. The simulation omits tool forces, heat damage and some flexible-lead collisions. Use it for study only.
+
+## Camera, keyboard and appearance
+
+Choose **Assembled**, **Opened up**, **Exploded** or **All parts** above the player. **Explore** offers a guided tour and closer looks. The corner button hides the controls. Press Escape or the × to bring them back.
+
+In **Orbit**, drag to rotate and tap to operate the player. Choose **Pan**, Shift-drag, right-drag or use two fingers to move the view. Scroll or pinch over a detail to zoom. **Fit** frames the current view without interrupting playback.
+
+| With the model in focus | Action |
+|---|---|
+| Arrow keys, + and − | Rotate and zoom |
+| Home, F | Fit the view or frame a selected part |
+| Space | Pause or resume motion, or operate the selected tool on the bench |
+| 0 | Reset the player. Cmd+0 and Ctrl+0 still control browser zoom. |
+| Cmd+Z or Ctrl+Z | Undo on the bench |
+| Escape | Back out one step |
+
+Under **About → Version → Theme**, choose **System**, **Light** or **Dark**. System follows live device changes. Switching themes preserves the lighting, materials, camera, selection, tape position and audio. **Reset everything** keeps appearance and sound choices. The viewer remembers explicit theme, label and motion-mark choices when browser storage is available. With storage blocked they still work for the current page.
+
+## Find a part
+
+Open **Parts** and select an object or search by name, ID, Sony reference or part number. Try `8-835-008-11` for the motor. **Assemblies → Motor and headphone wiring** shows the two motor bands in amber, mixed or dark finishes. Under **Cut and filter** you can select a subsystem, switch projection or move a section plane.
+
+**Full parts list** covers **575 physical pieces** and **360 Sony catalogue entries**. Filter by **Modelled**, **To make**, **Not in this unit** or **Not part of the player**. Select a row to see the mounting notes and available drawing references. **Download the list (CSV)** saves the [full list](view/master-parts.csv). Variants and catalogue rows can give several lines for one piece.
+
+Of the 575 pieces, 565 are modelled and ten screws remain to make. The bench illustrates possible positions for four of those screws, P-0565, P-0566, P-0569 and P-0571. They remain unmodelled in the physical inventory. The [ledger](edit/parts-ledger.csv) records the uncertainties.
+
+**Copy part details** includes the selected variant and the basis for its dimensions. **Copy part link** on a public site shares a link like [this one for the motor label](view/index.html#part=MTR-051). Local copies offer **Copy part ID** to keep file paths private. Use **Collapse details** for more room on small screens. If 3D fails, the catalogue remains available with a **Reload viewer** control. Even if the model metadata is missing, the embedded full list and CSV still work.
+
+## Evidence and limits
+
+A part's level is the lowest level among the features that define it. Dimensions in the parts list describe the assembled model at rest.
 
 | Level | Meaning |
 |---|---|
 | 0 | Not modelled |
-| 1 | Modelled estimate; its basis has not been independently assessed |
-| 2 | Based on reference material: standards, manufacturer specifications, photos or service manuals |
+| 1 | Modelled estimate without independent assessment |
+| 2 | Based on reference material such as standards, manufacturer specifications, photos or service manuals |
 | 3 | Estimated from photographs using a defined measuring reference or system |
-| 4 | Measured from a physical part, without additional supporting evidence |
+| 4 | Measured from a physical part without additional supporting evidence |
 | 5 | Measured from a physical part with supporting evidence |
 | 6 | Level 5 corroborated by at least two people using two different physical units |
 
-A part's level is the lowest level among the features that define it.
+The [target report](view/TARGETS.md) lists the definitions, tolerances and results. Of 132 targets, 105 pass, five fall outside tolerance and 22 have no check. The model is unsuitable for fabrication.
 
-- `view/master-parts.csv` lists every piece of the player, modelled or still to make, and the Sony entries that are not in this unit or not part of the player, with each part's level and its size in the model. Those sizes are the model's own, not measurements.
-- `view/TARGETS.md` lists the numbers the model is meant to match and how it compares today.
-
-What the model rests on: its shapes and places are estimated from photographs, videos and Sony's service manual, and none was measured on a real unit. The wiring follows Sony's schematic and board drawings; its routes, gauges and lengths are designed. The tests check its connections only within the model: every wire end on its land and every wire touching only its own lands, within 0.002 mm. The accessories' plugs, places and cord routes, and the cells' seats, are designed to fit the model. The approximations known so far are listed below.
-
-Known problems:
-
-- **Body:** the front is about 88 mm wide in the model; the target is 85 mm. Depth, window shape and margins are uncertain.
-- **Cassette bay:** narrowing the body to its target width leaves 1.398 mm for the left wall and clearance, below the 2 mm working minimum. The end gaps are 1.65 mm at the top rail and 1.0 mm at the battery-end block; these are designed model gaps.
-- **Drive:** the flywheel's depth differs from its target by about 1 mm. Its belt-groove width meets the target. Belts and springs are shown only.
-- **Headphone end:** the layout of the servo board, lock assembly, motor and control base is approximate. The FF and REW levers and the lock plate pass through L601, RV601, Q603, C606 and some wires. The lock spring and counter bracket run into the motor, and the control base meets the POWER switch parts. These parts need to be revised together.
-- **Board copper:** in places the copper disagrees with the schematic as the model reads it. On the main board, 7 joins and 9 breaks between copper areas, where Sony's board drawing is not legible enough to settle them; on the servo board, the + rail is split at R607/R609 and RV601's free end is joined to its wiper; on the jack board, the return island of R814 and R815 reaches no ground. Some may be errors in the model's reading of the schematic rather than in the copper.
-- **Solids:** many parts are not single closed solids; the master list says which and why.
-- **Early exterior:** the model prints the white STEREO and dark key legends over the moulded letters of the shared shells. The surfaces should be flat there. The lettering positions are estimates.
-- **DC IN socket:** the socket's positive contact and its battery switch sit behind the plug cavity's floor, so nothing in the model touches the adapter plug's barrel. Plugging in opens the switch, but how the plug does that inside the socket is not shown. The plug seats with its barrel end on the cavity floor, 1.41 mm off the case.
-- **Accessory cords:** as posed unplugged, the headphones' coil and the adapter's wraps bend tighter than three times the cord's width. The lengths that move when they are plugged in meet that.
-- **Separated views** are illustrations, not removal instructions.
+- The front measures 87.802 mm against an 85 mm target. The depth-to-width ratio, left window margin and lid proportions also miss their targets. Reducing width on the left leaves only 1.398 mm for the cassette wall and clearance against a 2 mm working minimum. The 1.65 mm top rail gap and 1 mm battery-end gap are design choices.
+- The flywheel face sits 4.43 mm behind the pin flange against a target of 3.34 ± 0.50 mm. Moving it alone would foul the washer and belt stack. The belts follow fitted paths with small running gaps. The viewer fits the second belt and its grooves to the estimated cam speed. It also narrows one side of the THR-002 post by about 0.08 mm to clear that path. These adjustments apply only in the viewer.
+- The lock plate and its spring stay at rest. Key travel, spring seats, lever clearances, motor run-up, flywheel coast, winding slip and release timing are estimates. The animation does not calculate torque, friction, tape tension or component wear.
+- The closed-shell check flags 42 of 526 non-accessory parts. The PLAY lever has small internal surface crossings. A retainer can graze it in the compressed geometry. The rail, lid and eject lever interfaces need further evidence.
+- The front screw SCR-F01 stops short of its hole. The hole in FRL-001 is 2.95 mm from the wind pulley washers in STOP and FF. Several reel-panel, capstan-sleeve and rear panel screws differ in length from Sony's list. The battery catch mapping, some clips, washers, bay supports and the number of FRL-021 springs are uncertain.
+- [Wiring checks](edit/WIRING.md) compare modelled contacts with Sony's New revision schematic using a 0.002 mm allowance. The copper artwork, three insulated links, harness routes, DC contact actuator and feedback phase remain approximate. The checks cannot establish analogue performance, charging behaviour or physical continuity.
+- The position and size of the rear STEREO lettering are estimates. Early has a flat white outline. Intermediate and Later have blue relief. The dark Early key legends still sit on moulded letters where the real surface is flat. The accessory dimensions, plug locations and cords are estimates. The unplugged headphone coil and adapter wraps bend tighter than three cord widths.
 
 ## Take part
 
-Three ways, each fine by itself.
+1. **Share the model** with credit and the [licence notices](LICENSES.md).
+2. **Send a measurement.** Pick a part and choose **Confirm a feature**. Give the exterior version, the points you measured between, the value and the instrument. For photo evidence alone, choose **Report a correction**.
+3. **Edit a part.** Work in your own copy of the assembly and send a link to the result with its supporting measurement.
 
-1. **Enjoy it and share it.** It is free to use and share with credit (see Licences).
-2. **Send a measurement.** Pick the part in the viewer's Parts drawer and choose "Confirm a feature". Say which exterior version your player is, what you measured and where the measurement starts and ends, the value and the instrument. For photo-only evidence, choose "Report a correction" instead. The maintainer reviews the evidence before adjusting the model.
-3. **Adjust a part yourself.** Edit your own copy in Blender, put it anywhere you like, and send a link to it with the measurement it rests on.
-
-A submission is public: hide serial numbers, leave out your name and address, and remove location data from photographs. Every submission is reviewed, and a part's level rises only when the model matches.
+GitHub submissions are public. Hide serial numbers, omit personal details and remove location data from photographs. The maintainer reviews submissions before changing a model or its level.
 
 ## Licences
 
-MIT, for the model, the music and the code. Details and third-party notices are in `LICENSES.md`.
+The project uses the [MIT licence](LICENSE) for its model, recording and code. See [LICENSES.md](LICENSES.md) or **About → Licences and credits** in either viewer for third-party notices and lettering details.

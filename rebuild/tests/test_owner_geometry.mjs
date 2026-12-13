@@ -21,7 +21,7 @@ for(const part of model.parts){
     if(mesh.beltS)geometry.setAttribute('beltS',new BufferAttribute(new Float32Array(raw,...mesh.beltS),1));
     if(mesh.deformation)geometry.userData.nativeDeformation=mesh.deformation;
     if(mesh.articulation)geometry.userData.nativeArticulation=mesh.articulation;
-    return {geometry,materialIndex:mesh.m,ownerId:part.id};
+    return {geometry,materialIndex:mesh.m,ownerId:part.id,variant:mesh.versions?.join("+"),versions:mesh.versions};
   });
   const merged=mergeOwnerGeometries(records,model.materials);
   const sources=new Set();
@@ -30,6 +30,7 @@ for(const part of model.parts){
     for(const sourceIndex of output.sourceChunkIndices){
       assert(!sources.has(sourceIndex),'Source chunk duplicated');sources.add(sourceIndex);
       const input=records[sourceIndex];assert.equal(output.materialIndex,input.materialIndex);assert.equal(output.ownerId,part.id);
+      assert.equal(output.variant,input.variant);assert.deepEqual(output.versions,input.versions);
       if(input.geometry.userData.nativeDeformation||input.geometry.userData.nativeArticulation)assert.strictEqual(output.geometry,input.geometry,'Native deformation chunks must remain separate');
       if(model.materials[input.materialIndex].alpha<.99)assert.strictEqual(output.geometry,input.geometry,'Transparent geometry must remain separate');
       for(let i=0;i<input.geometry.index.count;i++){

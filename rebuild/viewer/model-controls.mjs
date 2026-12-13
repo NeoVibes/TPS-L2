@@ -21,11 +21,23 @@ const clamp01 = (value, fallback = .5) => Number.isFinite(value) ? Math.min(1, M
 export function controlForPart(partId) { return CONTROL_BINDINGS[partId] || null; }
 function resolve(id) { return controlForPart(id) || byName.get(id) || null; }
 
-// Explicit phases keep a cancelled/lost gesture from leaving Hot Line latched.
+// During playback the wind keys become momentary Cue and Review controls.
+// The click generated just after release must never latch a wind.
+export function isCueControl(id, state) {
+  const mode = resolve(id)?.mode;
+  return (mode === 'ff' || mode === 'rew') && (state.mode === 'play' || Boolean(state.cue));
+}
+
+// Explicit phases release a held control even when its gesture is interrupted.
 // Presentation actions are handled by the viewer, not the transport reducer.
 export function actionForControl(id, state = {}, phase = 'click', value) {
   const control = resolve(id);
   if (!control) return null;
+  if (isCueControl(id, state)) {
+    if (phase === 'press' && !state.cue) return { type: 'cue-start', mode: control.mode };
+    if (state.cue === control.mode && ['release', 'cancel', 'blur', 'hidden'].includes(phase)) return { type: 'cue-end', mode: control.mode };
+    return null;
+  }
   if (control.kind === 'momentary') {
     if (phase === 'press') return { type: 'hotline', active: true };
     if (['release', 'cancel', 'blur', 'hidden'].includes(phase)) return { type: 'hotline', active: false };

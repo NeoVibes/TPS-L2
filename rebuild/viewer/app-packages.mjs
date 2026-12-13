@@ -4,8 +4,13 @@
 // onLoaded(name), onVariant() and onFailure(error); it does not reach into the rest of the viewer.
 import * as T from "three";
 import {makeCassetteMaterial, applyCassetteUV} from "./cassette-materials.mjs";
-import {makeDriveMaterial} from "./drive-materials.mjs";
+import {installContact} from "./tape-contact.mjs";
+import {installTapePath} from "./tape-path.mjs";
+import {hasDriveSurface, makeDriveMaterial} from "./drive-materials.mjs";
+import {applyBayFinish} from "./bay-finish.mjs";
 import {mergeOwnerGeometries} from "./owner-geometry.mjs";
+import {fitScrew,applyScrewFinish} from "./service-screws.mjs";
+import {fitReturnSpring} from "./rear-linkage.mjs";
 import {createLoader} from "./loading.mjs";
 
 const VARIANT_TEXT = { refined: "Detailed cassette · generated clear shell, spools and tape path", original: "Original cassette · plain shell and hubs from the Blender file" };
@@ -17,7 +22,8 @@ const VARIANT_TEXT = { refined: "Detailed cassette · generated clear shell, spo
 function setShapeKeys(g, positions, deformation, raw, computedNormals) {
   const targets = deformation.targets.map((t) => {
     if (t.encoding !== "float32") throw Error("Unsupported native shape encoding");
-    return { ...t, positions: new Float32Array(raw, ...t.positions) };
+    const key = new Float32Array(raw, ...t.positions);
+    return { ...t, positions: deformation.owner === 'STF-030' && t.weights?.shutoff_out === 1 ? fitReturnSpring(key) : key };
   });
   g.userData.nativeDeformation = { ...deformation, targets };
   g.morphTargetsRelative = true;
@@ -70,6 +76,8 @@ export function createPackages({ $, state, parts, stage, metrics, motionCueEnabl
           g.setAttribute("normal", new T.BufferAttribute(new Int16Array(raw, ...mesh.n), 3, true));
           g.setIndex(new T.BufferAttribute(mesh.indexType === "u16" ? new Uint16Array(raw, ...mesh.i) : new Uint32Array(raw, ...mesh.i), 1));
           if (mesh.beltS) g.setAttribute("beltS", new T.BufferAttribute(new Float32Array(raw, ...mesh.beltS), 1));
+          stage.fitBelt?.(p.data.id,g);
+          fitScrew(p,g);
           g.computeBoundingSphere();
           if (mesh.articulation) g.userData.nativeArticulation = mesh.articulation;
           if (mesh.deformation) setShapeKeys(g, positions, mesh.deformation, raw, true);
@@ -79,13 +87,20 @@ export function createPackages({ $, state, parts, stage, metrics, motionCueEnabl
         for (const c of chunks) if (!retained.has(c.geometry)) c.geometry.dispose();
         for (const c of merged) {
           const m = new T.Mesh(c.geometry, materials[c.materialIndex]);
+          if (/^(?:FWD|DRV|CLT|FRL|CAM|MEC|MTR|BLT|THR|HDC|RLC|FCL|FCR|LVB|LCK|SWT|STF|JNT|STP|BAY)-/.test(p.data.id)) {
+            m.castShadow = !m.material.transparent;
+            m.receiveShadow = true;
+          }
+          if (p.data.id === "BAY-010" || p.data.id === "BAY-011") applyBayFinish(m, p.data);
           m.userData = { part: p, materialIndex: c.materialIndex, variant: "original", versions: c.versions };
           if (c.geometry.morphAttributes.position) m.frustumCulled = false;   // a spring's keys can move it outside its resting bounds
-          if (p.data.belt || p.data.motorWitness) {
+          if (hasDriveSurface(p.data)) {
             p.cueTravel ??= { value: 0 };
-            m.userData.cueMaterials = [false, true].map((highlight) => makeDriveMaterial(materials[c.materialIndex], p.data, { highlight, enabled: motionCueEnabled, travel: p.cueTravel }));
+            p.cueExposure ??= { value: 0 };
+            m.userData.cueMaterials = [false, true].map((highlight) => makeDriveMaterial(materials[c.materialIndex], p.data, { highlight, enabled: motionCueEnabled, travel: p.cueTravel, exposure: p.cueExposure }));
             m.material = m.userData.cueMaterials[0];
           }
+          applyScrewFinish(p,m);
           p.group.add(m);
           draws.push(m);
         }
@@ -135,7 +150,9 @@ export function createPackages({ $, state, parts, stage, metrics, motionCueEnabl
           if (g.morphAttributes.position) m.frustumCulled = false;
           m.castShadow = (alt.materials[mesh.m].transmission || 0) === 0 && (alt.materials[mesh.m].alpha ?? 1) >= 0.99;
           m.receiveShadow = true;
-          m.userData = { part: p, materialIndex: offset + mesh.m, variant: "refined" };
+          m.userData = { part: p, materialIndex: offset + mesh.m, variant: "refined", semantic: alt.materials[mesh.m].semantic };
+          installContact(m, mesh);
+          installTapePath(m, mesh, p.data.poses.stop);
           p.group.add(m);
           draws.push(m);
         }

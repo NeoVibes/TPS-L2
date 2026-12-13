@@ -1,11 +1,44 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
-import { createOperatingState, dispatchOperating, advanceOperating, resetOperating, OPERATING_POLICY } from '../viewer/operating-state.mjs';
+import { createOperatingState, dispatchOperating, advanceOperating, resetOperating, isTapeMoving, OPERATING_POLICY } from '../viewer/operating-state.mjs';
 import { createAudioEngine, generateTestSignal } from '../viewer/audio.mjs';
+import {beginStroke, playLatchMotion, KEY_TIME} from '../viewer/engagement.mjs';
 import { SIDE_SECONDS } from '../viewer/tape.mjs';
 
 const act = (state, type, values = {}) => dispatchOperating(state, { type, ...values });
 const approx = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} != ${expected}`);
+
+// The cap stays down through a cue or review, including a STOP press.
+for (const mode of ['ff','rew']) for (const speed of [.05, 1]) {
+  const s = createOperatingState({mode:'play', speed, tapePosition:.5});
+  let cap = 0;
+  const step = fraction => {
+    const dt = KEY_TIME * fraction / speed;
+    beginStroke(s, dt);
+    advanceOperating(s, dt);
+    const {held,alpha} = playLatchMotion(s);
+    assert(alpha >= 0 && alpha <= 1);
+    cap += (Number(held)-cap)*alpha;
+    return cap;
+  };
+  approx(step(.5), .5);
+  act(s,'cue-start',{mode});
+  approx(step(.25), .84375);
+  act(s,'cue-end',{mode});
+  approx(step(0), .84375);
+  approx(step(.25), 1);
+  act(s,'cue-start',{mode});
+  approx(step(1), 1);
+  act(s,'stop-eject'); act(s,'cue-end',{mode});
+  approx(step(.5), 1);
+  approx(step(.5), 1);
+  assert.equal(s.mode, 'stop');
+  approx(step(.5), .5);
+  act(s,'pause'); approx(step(1), .5); act(s,'pause');
+  approx(step(.5), 0);
+  act(s,'transport',{mode});
+  approx(step(1), 0);
+}
 
 // Time comes from elapsed seconds, not rendered frames: a low-frame-rate tour
 // or transport yields the same tape location as many small updates.
@@ -18,9 +51,57 @@ approx(slow.tapePosition, 8 / SIDE_SECONDS);
 act(slow, 'pause'); advanceOperating(slow, 60); approx(slow.tapePosition, 8 / SIDE_SECONDS);
 act(slow, 'seek', { position: .7 }); advanceOperating(slow, 60); approx(slow.tapePosition, .7);
 act(slow, 'pause'); act(slow, 'transport', { mode: 'rew' }); advanceOperating(slow, 120);
-assert.equal(slow.mode, 'stop'); assert.equal(slow.tapePosition, 0);
+assert.equal(slow.mode, 'rew'); assert.equal(slow.tapePosition, 0);
+assert.equal(isTapeMoving(slow), false);
+act(slow, 'stop-eject'); advanceOperating(slow, 1); assert.equal(slow.mode, 'stop');
 act(slow, 'transport', { mode: 'ff' }); advanceOperating(slow, 140);   // a whole side winds in about 104 s at speed 1
-assert.equal(slow.mode, 'stop'); assert.equal(slow.tapePosition, 1);
+assert.equal(slow.mode, 'ff'); assert.equal(slow.tapePosition, 1);
+assert.equal(isTapeMoving(slow), false);
+
+// Cue and review are momentary while PLAY is down. A stale pointer-up
+// must neither release a latched wind key nor restart playback after STOP.
+for (const mode of ['ff', 'rew']) {
+  const hold = createOperatingState({tapePosition: .5, speed: 1});
+  act(hold, 'cue-start', {mode});
+  assert.equal(hold.mode, 'stop');
+  act(hold, 'transport', {mode: 'play'});
+  act(hold, 'cue-start', {mode});
+  assert.equal(hold.cue, mode);
+  assert.equal(hold.mode, mode);
+  advanceOperating(hold, 1);
+  assert.ok(mode === 'ff' ? hold.tapePosition > .5 : hold.tapePosition < .5);
+  act(hold, 'cue-end', {mode: mode === 'ff' ? 'rew' : 'ff'});
+  assert.equal(hold.cue, mode);
+  const position = hold.tapePosition;
+  act(hold, 'cue-end', {mode});
+  assert.equal(hold.cue, null);
+  assert.equal(hold.mode, 'play');
+  advanceOperating(hold, 1);
+  approx(hold.tapePosition, position + 1 / SIDE_SECONDS);
+  act(hold, 'cue-start', {mode});
+  act(hold, 'stop-eject');
+  act(hold, 'cue-end', {mode});
+  assert.equal(hold.cue, null);
+  advanceOperating(hold, 1);
+  assert.equal(hold.mode, 'stop');
+  act(hold, 'transport', {mode});
+  act(hold, 'cue-end', {mode});
+  assert.equal(hold.mode, mode);
+
+  // Holding to a limit leaves the pressed key alone. Returning to PLAY
+  // at the start of the side moves tape, at its end it starts shut-off.
+  const limit = createOperatingState({mode: 'play', tapePosition: .5, speed: 1});
+  act(limit, 'cue-start', {mode});
+  advanceOperating(limit, 600);
+  assert.equal(limit.cue, mode);
+  assert.equal(limit.tapePosition, mode === 'ff' ? 1 : 0);
+  assert.equal(limit.autoStop, null);
+  act(limit, 'cue-end', {mode});
+  advanceOperating(limit, .05);
+  assert.equal(limit.mode, 'play');
+  assert.equal(Boolean(limit.autoStop), mode === 'ff');
+  if (mode === 'rew') approx(limit.tapePosition, .05 / SIDE_SECONDS);
+}
 
 const state = createOperatingState({ tapePosition: .35 });
 act(state, 'transport', { mode: 'play' }); act(state, 'stop-eject');

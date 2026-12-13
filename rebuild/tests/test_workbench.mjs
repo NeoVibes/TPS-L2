@@ -6,9 +6,11 @@ import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import * as T from 'three';
-import { TOUR_SECONDS, TOUR_DURATIONS, tourLocation, tourMotion } from '../viewer/tour-timeline.mjs';
+import { TOUR_SECONDS, TOUR_DURATIONS, tourLocation, tourMotion as integrateTour } from '../viewer/tour-timeline.mjs';
 import { createLoader } from '../viewer/loading.mjs';
-import { advanceTape, SIDE_SECONDS, TAPE } from '../viewer/tape.mjs';
+import { SIDE_SECONDS } from '../viewer/tape.mjs';
+import { createTransmission } from '../viewer/transmission.mjs';
+import { createOperatingState, motorCircuit } from '../viewer/operating-state.mjs';
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
 const hash = buffer => createHash('sha256').update(buffer).digest('hex');
@@ -25,15 +27,30 @@ const tourFixture = [
   {duration:10,mode:'ff',view:'service'}, {duration:10,mode:'stop',view:'service'},
   {duration:12,mode:'stop',view:'exploded'}, {duration:6,mode:'stop',view:'assembled'},
 ];
+const tourParts = portableTapePlayerData.model.meta.parts.map(data=>({data, spin:data.spin}));
+const tourDrive = createTransmission(tourParts);
+const rotating = tourParts.filter(p=>Object.keys(p.spin).length);
+function tourMotion(t,steps,installed=tourDrive,cells=true) {
+  const source = createOperatingState({cells,speed:1,motorCircuit:motorCircuit(tourParts)});
+  const {tapePosition} = integrateTour(t,steps,source,rotating,installed);
+  const phases = Object.fromEntries(rotating.map(p=>[p.data.id,p.phase]));
+  return {tapePosition, phases};
+}
 const finalMotion = tourMotion(80,tourFixture);
-assert.deepEqual(finalMotion.modeSeconds,{stop:46,play:24,ff:10,rew:0});
 assert.equal(finalMotion.tapePosition,0,'Service cassette is physically separated from the running transport');
-assert.equal(finalMotion.mediaModeSeconds.play,0);
-assert.equal(finalMotion.mediaModeSeconds.ff,0);
+for (const id of ['DRV-010','DRV-011','BAY-031','MEDIA-003','MEDIA-005']) assert.equal(finalMotion.phases[id],0,id);
+for (const id of ['MTR-004','DRV-020','CAM-010','DRV-014','DRV-021']) assert.ok(finalMotion.phases[id]>0,id);
+assert.ok(Object.values(tourMotion(80,tourFixture,tourDrive,false).phases).every(angle=>angle===0));
+const broken = createTransmission(tourParts.filter(p=>p.data.id!=='BLT-001'));
+for (const [id,angle] of Object.entries(tourMotion(80,tourFixture,broken).phases))
+  assert.equal(angle!==0,id.startsWith('MTR-'),id);
+assert.equal(tourMotion(18.08,tourFixture).phases['MTR-004'],0,'Key has not yet closed the switch');
+assert.ok(tourMotion(18.15,tourFixture).phases['MTR-004']>0);
 const rewindFixture = [{duration:4,mode:'play',view:'assembled'},{duration:1,mode:'rew',view:'assembled'}];
-assert.equal(tourMotion(5,rewindFixture).tapePosition,advanceTape(4/SIDE_SECONDS,'rew',1,TAPE.windRadPerS).position,'Reverse winding takes the tape back as the tape model winds it');
 assert.equal(tourMotion(5,rewindFixture).tapePosition,0,'One second of REW is more than four of PLAY');
-assert.equal(tourMotion(10,[{duration:10,mode:'play',view:'assembled',door:true}]).tapePosition,10/SIDE_SECONDS,'An open cover permits seated tape playback');
+const openPlay = tourMotion(10,[{duration:10,mode:'play',view:'assembled',door:true}]);
+assert.ok(openPlay.tapePosition>9.7/SIDE_SECONDS && openPlay.tapePosition<10/SIDE_SECONDS,'Open cover permits seated playback after engagement');
+close(openPlay.phases['DRV-010']*40,openPlay.phases['DRV-011']*60,1e-9,'Supply gear mesh');
 assert.equal(tourMotion(10,[{duration:10,mode:'play',view:'exploded'}]).tapePosition,0,'Separated geometry cannot advance transport');
 assert.deepEqual(tourMotion(41.5,tourFixture),tourMotion(41.5,tourFixture),'Repeated seek has no retained integration state');
 for (const [time, index, offset, ended] of [[-4,0,0,false],[0,0,0,false],[7.5,0,7.5,false],[8,1,0,false],[18,2,0,false],[42,4,0,false],[53,5,1,false],[74,7,0,false],[80,7,6,true],[120,7,6,true]]) {
@@ -226,11 +243,13 @@ const html = pageHtml();
 assert.equal(hash(html),build.outputs['index.html']);
 assert.ok(!/__MODEL_META__|__MODEL_DATA__|__EVIDENCE__|__EMBEDDED_PACKAGES__|__APP_JS__/.test(html), 'Every template placeholder must be replaced before publication');
 // Media the page links or embeds is its own: a file the build wrote (also at the site's public address), or a drawn
-// SVG icon. Text that merely names a file is a separate matter, checked next.
+// SVG icon, or an exact inline copy of the player preview for file:// startup.
+// Text that merely names a file is a separate matter, checked next.
 const site = (await json('config/release.json')).publicUrl || '';
 const linkedMedia = [...html.matchAll(/\b(?:src|href|content)=["']([^"']+)["']|url\(\s*["']?([^"')]+)/gi)].map(m => m[1] || m[2])
   .filter(u => /^data:(?!image\/svg\+xml)[a-z]+\//i.test(u) || /\.(?:jpe?g|png|gif|webp|heic|tiff?|mp4|mov|pdf)(?:[?#]|$)/i.test(u));
-const foreign = linkedMedia.filter(u => !/^data:/i.test(u) ? !Object.hasOwn(build.outputs, site && u.startsWith(site) ? u.slice(site.length) : u) : true);
+const preview = 'data:image/png;base64,'+(await readFile('viewer/social-preview.png')).toString('base64');
+const foreign = linkedMedia.filter(u => u !== preview && !Object.hasOwn(build.outputs, site && u.startsWith(site) ? u.slice(site.length) : u));
 assert.deepEqual(foreign, [], 'The page links or embeds media that is not its own: ' + foreign.join(', '));
 // No photograph is named: no path into a reference archive, no photograph or video file name in the page's text.
 assert.ok(!/\breferences\//.test(html), 'The page names a path into a reference archive');

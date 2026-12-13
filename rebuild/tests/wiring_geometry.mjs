@@ -18,6 +18,19 @@ export function touching(a,b,e=eps){
   const A=a.pts.map(p=>p.dot(axis)),B=b.pts.map(p=>p.dot(axis));
   return Math.min(...A)>Math.max(...B)+e*l||Math.min(...B)>Math.max(...A)+e*l;};
  if(separated(a.n)||separated(b.n))return false;
+ // Quantization can collapse a very narrow triangle to a line. Its own
+ // face normal then supplies no axis perpendicular to the line in the
+ // other triangle's plane. Keep the line and test that axis explicitly.
+ if(a.n.lengthSq()<1e-22||b.n.lengthSq()<1e-22){
+  for(const edge of a.e)if(separated(edge.clone().cross(b.n)))return false;
+  for(const edge of b.e)if(separated(edge.clone().cross(a.n)))return false;
+  if(a.n.lengthSq()<1e-22&&b.n.lengthSq()<1e-22){
+   const offset=a.pts[0].clone().sub(b.pts[0]);
+   for(const edge of [...a.e,...b.e]){
+    if(separated(edge)||separated(edge.clone().cross(offset).cross(edge)))return false;
+   }
+  }
+ }
  for(const e of a.e){if(separated(e.clone().cross(a.n)))return false;for(const f of b.e)if(separated(e.clone().cross(f)))return false;}
  for(const f of b.e)if(separated(f.clone().cross(b.n)))return false;
  return true;

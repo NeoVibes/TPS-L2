@@ -1,7 +1,7 @@
 {
  "what": "The numbers this model is meant to match. Each target has a value, a tolerance, a unit, a class and one line saying what it rests on. \"npm run build\" checks the model against the targets that have a check and writes the outcome to view/TARGETS.md. See edit/EDITING.md.",
  "versions": {
-  "source": "Photographs of three real units, one of each version. The serial ranges shown in the viewer are approximate: the split at 264,000 is quoted there from Sony's November 1980 parts list, and Sony's service manual gives other numbers for other markets.",
+  "source": "Photographs of real units. The serial ranges shown in the viewer are approximate: the split at 264,000 is quoted there from Sony's November 1980 parts list, and Sony's service manual gives other numbers for other markets.",
   "areas": [
    {
     "area": "Door",
@@ -47,8 +47,8 @@
    }
   ],
   "limitations": [
-   "On Early, the white STEREO and the dark legends are printed over the moulded letters, because the shells are shared by all three versions. On a real early player those surfaces are flat under the print.",
-   "The lettering of Early and Intermediate is placed and sized by eye.",
+   "The rear STEREO outline is flat white print on Early and blue relief on Intermediate and Later. Position and size are estimates. The dark Early key legends still sit over moulded letters where the real surface is flat.",
+   "Other Early and Intermediate lettering is placed and sized by eye.",
    "Some Intermediate players carried a WALKMAN sticker low on the door. It is not modelled."
   ],
   "shared": "The shells, the interior and everything else are the same in all three. Sony lists one mechanical chassis for every version, so drive and chassis targets apply to all. The WM-3 shares the flywheel and capstan sleeve part numbers and is used as evidence for those parts.",

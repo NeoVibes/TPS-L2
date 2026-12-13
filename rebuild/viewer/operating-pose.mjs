@@ -10,7 +10,7 @@ export function operatingPose(state) {
 }
 export function modelControlsEnabled(state, display = {}) {
  return state.uiMode === 'operate' && ['assembled','service'].includes(state.view) &&
-  (!state.contextIds||state.contextKey==='ejectMechanism') && !(state.explode > 0 || state.radial > 0) &&
+  (!state.contextIds||state.contextKey==='ejectMechanism'||state.contextKey==='transport') && !(state.explode > 0 || state.radial > 0) &&
   !(display.explosion > .001 || display.radial > .001);
 }
 // Catch clears before hinge movement, and returns only after the lid closes.

@@ -1,7 +1,8 @@
-import {canTransportRun} from './operating-state.mjs';
+import {switchClosed} from './flywheel.mjs';
+import {canTransportRun,powerSource} from './operating-state.mjs';
 // Pause freezes simulated time; it does not switch off an already powered motor.
 export function operationIndicatorOn(state){
- return canTransportRun(state)&&['play','ff','rew'].includes(state.mode);
+ return Boolean(powerSource(state))&&canTransportRun(state)&&switchClosed(state)&&['play','ff','rew'].includes(state.mode);
 }
 export function updateOperationIndicator(materials,state){
  const on=operationIndicatorOn(state);

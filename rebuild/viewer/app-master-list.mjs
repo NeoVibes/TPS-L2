@@ -65,8 +65,9 @@ export function summaryLine(rows) {
     count("not part of the player") + " are packing and optional items. Sizes in the list are the model's own, not measurements.";
 }
 
-/** True for an https address. The repository setting becomes a link only then, whatever a copy of the kit was given. */
-export const isWebAddress = (address) => /^https:\/\/[^/]/i.test(address || "");
+/** Only construct public issue links for the service named in the UI. */
+export const isWebAddress = address => typeof address === "string" &&
+  /^https:\/\/github\.com\/[a-z0-9-]+\/(?!\.{1,2}\/?$)[a-z0-9_.-]+\/?$/i.test(address);
 
 /**
  * What a contributor is asked for. kind is "confirmation" or "part". With a repository address the result
@@ -110,7 +111,7 @@ export function createMasterList({ $, data, exterior, pickPart }) {
   /** Opens the issue form, or shows the text to copy when no repository is set. */
   function offer(kind, row, target) {
     const { url, text } = submission(kind, row, data.repository);
-    if (url) { window.open(url, "_blank", "noopener"); return; }
+    if (url) { window.open(url, "_blank", "noopener,noreferrer"); return; }
     const box = $(target);
     box.hidden = false;
     box.querySelector("textarea").value = text;
@@ -142,7 +143,13 @@ export function createMasterList({ $, data, exterior, pickPart }) {
   /** Redraws the list for the current filters. */
   let limit = 60;
   function refresh(append = false) {
-    if (append !== true) { limit = 60; $("masterResults").replaceChildren(); }
+    if (append !== true) {
+      limit = 60;
+      $("masterResults").replaceChildren();
+      $("masterDetail").replaceChildren();
+      $("masterDetail").hidden = $("masterSubmission").hidden = $("masterReport").hidden = true;
+      $("masterReport").onclick = null;
+    }
     const found = filterRows(rows, { text: $("masterSearch").value, status: $("masterStatus").value, level: $("masterLevel").value });
     const shown = Math.min(limit, found.length), exhausted = shown === found.length;
     $("masterCount").textContent = `Showing ${shown} of ${found.length} rows`;
