@@ -17,6 +17,7 @@ import {KIT, VIEW, ROOT, json} from '../rebuild/tools/integrity.mjs';
 import {checkKit} from '../rebuild/tools/check.mjs';
 import {fingerprintView, describeChanges} from '../rebuild/tools/compare.mjs';
 import {verifyZip} from './verify-zip.mjs';
+import {outputFolder} from './output-folder.mjs';
 import {scanFiles, describe} from './scan-secrets.mjs';
 import {acquireBuildLock} from '../rebuild/tools/build-lock.mjs';
 
@@ -78,16 +79,18 @@ if (process.argv[1]?.endsWith('release.mjs')) {
     }
     // Nothing that ships may hold a password, key, token, personal detail or a name from this computer.
     for (const finding of scanFiles(ship.map(file => path.join(KIT, file)), KIT)) reasons.push(describe(finding));
-    const outDir = path.resolve(process.argv[2] || path.join(KIT, '..'));
-    if (outDir === KIT || outDir.startsWith(KIT + path.sep)) reasons.push('The output folder is inside the kit. Choose one outside it, so this ZIP and its lists are not packed into the next one.');
     if (reasons.length) stop(reasons);
 
-    const version = (await json('config/release.json')).version, name = 'Portable Tape Player-v' + version, zip = path.join(outDir, name + '.zip');
+    const version = (await json('config/release.json')).version, name = 'Portable Tape Player-v' + version;
+    const outputs = [name + '.zip', name + '.zip.sha256', name + '-SHA256SUMS', name + '-files.txt'];
+    const outDir = outputFolder(KIT, process.argv[2] || path.dirname(KIT), outputs);
+    const zip = path.join(outDir, name + '.zip');
     mkdirSync(outDir, {recursive: true});
     assertCandidateUnchanged();
     const now = new Date(), bytes = zipFiles(ship, name, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())));
     await verifyZip(bytes, name, candidate);
     assertCandidateUnchanged();
+    outputFolder(KIT, outDir, outputs);
     writeFileSync(zip, bytes);
     const sha256 = createHash('sha256').update(bytes).digest('hex'), listFile = path.join(outDir, name + '-files.txt');
     writeFileSync(zip + '.sha256', sha256 + '  ' + name + '.zip\n');

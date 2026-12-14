@@ -31,7 +31,8 @@ for (const id of config.roles.reelDriven) assert.ok(spinStopped(id, 'play', { me
 // The lever rides the cam in every mode; detection and tripping only in PLAY.
 for (const mode of ['stop', ...modes]) {
   assert.equal(shutOffStaged('lever', mode), true, 'the lever follows the cam in ' + mode.toUpperCase());
-  for (const role of ['detector', 'release']) assert.equal(shutOffStaged(role, mode), mode === 'play', role + ' in ' + mode.toUpperCase());
+  assert.equal(shutOffStaged('detector',mode),mode==='play'||mode==='ff','Forward reel drag in '+mode);
+  assert.equal(shutOffStaged('release',mode),mode==='play','Release in '+mode);
 }
 // That is sound only because the lever stands in the same place in STOP, PLAY, FF and REW, with the cover open or not:
 // the same rock between 'play' and 'shutoff_out' then applies.

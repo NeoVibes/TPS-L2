@@ -1,3 +1,10 @@
+import {transmittedAngle} from './transmission.mjs';
+import {engaged} from './engagement.mjs';
+import {planShutoff} from './shutoff.mjs';
+import {advanceTape, reelTurns, TAPE} from './tape.mjs';
+import {canAdvancePart} from './drive-motion.mjs';
+import {AUTO_STOP, isTapeMoving, transportClock, windEnd} from './operating-state.mjs';
+
 import config from '../config/model.json' with {type:'json'};
 // Which parts turn, and what the shut-off lever does, in each transport mode.
 // roles.tapeDragged lists, per mode, the reel side that only the tape turns: the supply side in PLAY and FF, the
@@ -6,9 +13,76 @@ import config from '../config/model.json' with {type:'json'};
 const dragged = Object.fromEntries(Object.entries(config.roles.tapeDragged).map(([mode, ids]) => [mode, new Set(ids)]));
 const reelDriven = new Set(config.roles.reelDriven);
 export function spinStopped(id, mode, state) {
-  return Boolean(state.autoStop) && reelDriven.has(id) || state.media !== 'loaded' && Boolean(dragged[mode]?.has(id));
+  return Boolean(state.autoStop) && reelDriven.has(id) || (state.view === 'service' || state.media !== 'loaded') && Boolean(dragged[mode]?.has(id));
 }
 // The shut-off lever rides the cam on the third gear whatever the mode: the gear turns in PLAY, FF and REW and keeps
-// its angle in STOP, and the lever stands in the same place in all four. Detection and tripping belong to PLAY only,
-// where a reel can stall.
-export function shutOffStaged(role, mode) { return mode === 'play' || role === 'lever'; }
+// its angle in STOP, and the lever stands in the same place in all four. The forward take-up shaft pulls the detector in PLAY and FF. Only PLAY can trip.
+export function shutOffStaged(role, mode) { return mode === 'play' || role === 'lever' || (mode === 'ff' && role === 'detector'); }
+
+// Compute the interval before advancing the transport. A slow frame can span
+// the end of a side, the entire auto-stop stroke or the end of a key press.
+export function driveFrame(state, wallSeconds, cam = null, transmission = null) {
+  const clock = transportClock(state, wallSeconds);
+  const {motor:requested, wait, coast} = clock;
+  // Only the permanently coupled train can run on after the key releases.
+  const mode = clock.mode === 'stop' && coast ? 'play' : clock.mode;
+  const train = transmission?.[mode];
+  if (!train?.shaft) {
+    return {mode, motor:0, tape:0, idler:0, turns:null, train, coast:0,
+      clock:{...clock, motor:0, tape:0, idler:0, coast:0, endSpeed:0},
+      travel:{position:state.tapePosition, used:0, end:false}};
+  }
+  const speed = train.speed;
+  const camDriven = Math.abs(train.rate.get(config.roles.autoStop.cam) ?? 0) > 0;
+  let motor = requested, tape = clock.tape, turns = null, idler = clock.idler;
+  if (!requested) return {mode,motor:0,tape:0,idler:0,turns,train,clock,coast};
+  let travel = null;
+  if (isTapeMoving(state) && !speed) {
+    tape = 0;
+    travel = {position:state.tapePosition, used:0, end:false};
+  } else if (isTapeMoving(state)) {
+    const step = advanceTape(state.tapePosition, mode, tape*speed, TAPE.windRadPerS);
+    turns = reelTurns(state.tapePosition,mode,tape*speed,{moving:true,loaded:true}).turned;
+    tape = speed > 0 ? step.used/speed : 0;
+    travel = {...step, used:tape};
+    if (step.end) {
+      if (mode === 'play' && camDriven) {
+        const throughStall = wait + tape;
+        motor = Math.min(requested,throughStall + (planShutoff(cam,throughStall).motor ?? AUTO_STOP.detect + AUTO_STOP.trip));
+      } else if (mode !== 'play') idler -= clock.tape - tape;
+    }
+  } else if (windEnd(state)) {
+    tape = idler = 0;
+  } else if (camDriven && state.view !== 'service' && (state.autoStop || (engaged(state) && mode === 'play' && state.media === 'loaded' && state.tapePosition >= 1))) {
+    tape = 0;
+    const cycle = state.autoStop || planShutoff(cam,wait);
+    motor = Math.min(requested, Math.max(0, wait + (cycle.motor ?? AUTO_STOP.detect + AUTO_STOP.trip) - cycle.elapsed));
+  }
+  idler = Math.max(0,idler - (requested-motor));
+  // Without a seated cassette the clutch spindle couples as soon as the
+  // tyre touches. It has no tape load to hold it until pinch engagement.
+  const takeup = mode === 'play' && (state.view === 'service' || state.media !== 'loaded') ? idler : tape;
+  const drag = mode !== 'rew' && takeup > 0 ?
+    Math.abs(transmittedAngle(train,'DRV-104',train.shaft*takeup,turns)) : 0;
+  return {mode,motor,tape,takeup,idler,turns,train,travel,clock,coast,drag};
+}
+
+const forwardIdler = new Set(['FWD-020','FWD-021','CLT-030']);
+const windingTrain = new Set(['DRV-012','DRV-013','DRV-021','DRV-023']);
+
+export function spinIncrement(part, frame, state) {
+  const {mode,motor,tape,turns} = frame;
+  const {data,spin} = part, rate = spin[mode];
+  if (!frame.train || !(motor || frame.coast) || !rate || !canAdvancePart(data,state)) return 0;
+  // The final fraction of a revolution still counts if the reel has just
+  // stalled. The motor and clutch drum continue until the trip releases.
+  const separated = state.view === 'service';
+  if ((separated || state.media !== 'loaded') && dragged[mode]?.has(data.id)) return 0;
+  const id = data.id;
+  const followsTyre = mode === 'play' ? forwardIdler.has(id) : windingTrain.has(id);
+  const followsReel = reelDriven.has(id) || id === 'CLT-030';
+  const reelTravel = id === 'BAY-061' ? tape : (frame.takeup ?? tape);
+  const seconds = followsTyre ? (frame.idler ?? motor) : followsReel ? reelTravel : motor + (frame.coast ?? 0);
+  if (!seconds) return 0;
+  return transmittedAngle(frame.train,id,frame.train.shaft*seconds,turns);
+}

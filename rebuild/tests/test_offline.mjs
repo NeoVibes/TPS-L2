@@ -7,11 +7,33 @@ import {VIEW, json} from '../tools/integrity.mjs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
+import {rememberFragment} from '../viewer/part-information.mjs';
 import {createLoader, uncheckedFiles} from '../viewer/loading.mjs';
 import {pageHtml, modelFile, geometryBytes, fakeDocument} from './kit_files.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const html = pageHtml(), {meta: model, packages: table} = modelFile(), release = await json('config/release.json');
+
+// A bookmarked source filename must open the built page. Keep template
+// tokens out of both documents a user can open in a browser.
+const shortcut = readFileSync('viewer/page.html','utf8');
+assert.ok(shortcut.includes("location.replace('../../view/index.html' + location.search + location.hash)"));
+assert.ok(shortcut.includes('href="../../view/index.html"'));
+assert.ok(html.includes('data:image/png;base64,'+readFileSync('viewer/social-preview.png').toString('base64')));
+for (const source of [shortcut,html]) assert.doesNotMatch(source,/__(STYLES|APP_JS|SHARING_METADATA|RELEASE_VERSION)__/);
+assert.ok(html.includes('Licences and credits') && html.includes('Copyright (c) 2026 NeoVibes') &&
+  html.includes('Copyright © 2010-2026 three.js authors') && !html.includes('__LICENCES__'));
+const localPage = {href:'file:///Folder%20with%20spaces/TPS-L2.html#old', hash:'#old'};
+let changes = 0;
+const restricted = {replaceState(...args) {
+  changes++;
+  assert.equal(args[2],'file:///Folder%20with%20spaces/TPS-L2.html#context=transport');
+  throw new DOMException('History unavailable','SecurityError');
+}};
+rememberFragment('#old',localPage,restricted);
+assert.equal(changes,0);
+rememberFragment('#context=transport',localPage,restricted);
+assert.equal(changes,1);
 
 // Scripts come only from the page itself or its own folder; no stylesheet or script from elsewhere.
 const sources = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]);
@@ -51,6 +73,17 @@ try {
     assert.equal(decoded.length, entry.rawBytes, name + ': the unpacked size is the one in the part list');
   }
   assert.deepEqual(uncheckedFiles(), [], 'with checking available every file is checked');
+  // Decode a multi-block package with the compatibility path used on
+  // browsers without the newer native base64 API.
+  const native = Object.getOwnPropertyDescriptor(Uint8Array, 'fromBase64');
+  try {
+    Object.defineProperty(Uint8Array, 'fromBase64', {value:undefined, configurable:true});
+    const legacy = createLoader({packages: table});
+    assert.deepEqual(Buffer.from(await legacy.load('exterior')),gunzipSync(geometryBytes('exterior')));
+  } finally {
+    if (native) Object.defineProperty(Uint8Array, 'fromBase64', native);
+    else delete Uint8Array.fromBase64;
+  }
   // Where the browser offers no way to check a file (a page on plain http that is not this computer),
   // the file still loads, and the page says that it was not checked.
   const realCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
@@ -62,6 +95,11 @@ try {
   } finally { Object.defineProperty(globalThis, 'crypto', realCrypto); }
   // A file that was changed after the build is refused.
   await assert.rejects(createLoader({packages: {[name]: {...entry, sha256: '0'.repeat(64)}}}).load(name), /integrity check/, 'a file whose checksum differs from the part list must not load');
+  const withSize = change => createLoader({packages: {[name]: {...entry, ...change}}}).load(name);
+  await assert.rejects(withSize({bytes:entry.bytes+1}),/compressed size/);
+  await assert.rejects(withSize({rawBytes:entry.rawBytes-1}),/exceeds its declared size/);
+  await assert.rejects(withSize({rawBytes:entry.rawBytes+1}),/shorter than its declared size/);
+  await assert.rejects(withSize({rawBytes:Infinity}),/invalid package sizes/);
 } finally { globalThis.document = prior; }
 
 // What a link to the page shows when it is shared: the title, and the picture and address of the public page if one is set.

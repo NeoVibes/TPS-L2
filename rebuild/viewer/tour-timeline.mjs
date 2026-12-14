@@ -1,6 +1,7 @@
 import config from '../config/model.json' with {type:'json'};
-import { TRANSPORT_RATES } from './operating-state.mjs';
-import { reelTurns } from './tape.mjs';
+import {createOperatingState, advanceOperating} from './operating-state.mjs';
+import {driveFrame, spinIncrement} from './motion-rules.mjs';
+import {beginStroke} from './engagement.mjs';
 
 export const TOUR_DURATIONS = config.viewer.tourSteps.map(step=>step.duration);
 export const TOUR_SECONDS = TOUR_DURATIONS.reduce((a,b)=>a+b,0);
@@ -12,31 +13,25 @@ export function tourLocation(seconds) {
  }
 }
 
-// Integrate from absolute tour time so seeking and low-frame-rate chapter
-// crossings land on the same tape position and component rotations. Mode seconds
-// are unscaled; the tape position and the reels' angles (radians, for the parts
-// and for the cassette's own) are worked out at the motion speed given.
-export function tourMotion(seconds, steps, speed=1) {
- const duration=steps.reduce((sum,step)=>sum+step.duration,0);
- const elapsed=Math.max(0,Math.min(duration,Number(seconds)||0));
- const modeSeconds={stop:0,play:0,ff:0,rew:0},mediaModeSeconds={...modeSeconds};
- const angles=()=>Object.fromEntries(Object.keys(modeSeconds).map(m=>[m,{supply:0,takeup:0}]));
- const reelAngle=angles(),mediaReelAngle=angles();
- let remaining=elapsed,tapePosition=0;
- for(const step of steps) {
-  const time=Math.min(remaining,step.duration);
-  if(time<=0)break;
-  const available=!['exploded','catalog'].includes(step.view);
-  const mode=available&&Object.hasOwn(TRANSPORT_RATES,step.mode)?step.mode:'stop';
-  modeSeconds[mode]+=time;
-  // Cassette meshes are moved out of the transport in the service view. The
-  // mechanism keeps running but those display-only media meshes remain still.
-  const loaded=!step.media||step.media==='loaded',moving=step.view!=='service'&&loaded;
-  if(moving)mediaModeSeconds[mode]+=time;
-  const run=reelTurns(tapePosition,mode,time*speed,{moving,loaded});
-  tapePosition=run.position;
-  for(const side of ['supply','takeup']){reelAngle[mode][side]+=run.turned[side];if(moving)mediaReelAngle[mode][side]+=run.turned[side];}
-  remaining-=time;
- }
- return {elapsed,modeSeconds,mediaModeSeconds,tapePosition,reelAngle,mediaReelAngle};
+// Rebuild a seek from rest, using the very same switch, motor and drive
+// contacts as the live player. A chapter boundary can split a key stroke.
+export function tourMotion(seconds, steps, source, rotating, transmission) {
+  const {speed, cells, dcSeated, batteryBypassed, motorCircuit} = source;
+  const state = createOperatingState({speed, cells, dcSeated, batteryBypassed, motorCircuit, explode:0, radial:0});
+  for (const p of rotating) p.phase = 0;
+  const cam = rotating.find(p => p.data.id === config.roles.autoStop.cam);
+  let remaining = seconds;
+  for (const step of steps) {
+    const dt = Math.min(remaining,step.duration);
+    if (!(dt > 0)) break;
+    state.view = step.view;
+    state.mode = ['exploded','catalog'].includes(step.view) ? 'stop' : step.mode;
+    state.media = step.media ?? 'loaded';
+    beginStroke(state,dt);
+    const frame = driveFrame(state,dt,cam,transmission);
+    advanceOperating(state,dt,cam,frame);
+    for (const p of rotating) p.phase += spinIncrement(p,frame,state);
+    remaining -= dt;
+  }
+  return state;
 }

@@ -1,6 +1,9 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import { installControlPointers, bindHoldButton } from '../viewer/control-pointers.mjs';
+import { createServiceBench } from '../viewer/service-bench.mjs';
+import { servicePlan, serviceMotion } from '../viewer/service-session.mjs';
+import { Scene, PerspectiveCamera, Group } from 'three';
 
 // A small target model that implements the event behavior relevant to this
 // controller: capture-before-bubble ordering, immediate propagation stopping,
@@ -34,6 +37,7 @@ class FakeTarget {
 }
 
 const controls = {
+  'EXT-030': { label: 'Cassette cover' },
   'CTL-03': { label: 'Play' },
   'CTL-05': { label: 'Left volume', drag: true },
   'CTL-07': { label: 'Hot Line', hold: true },
@@ -43,21 +47,24 @@ function harness(options = {}) {
   const canvas = new FakeTarget(), actions = [], inspected = [], hints = [], orbitEvents = [], orbitChanges = [];
   canvas.ownerDocument = new FakeTarget();
   let orbit = true, active = options.enabled ?? true, axis = options.axis ?? [{ x: 0, y: 100 }, { x: 0, y: 0 }];
-  let currentValue = options.value ?? .5;
+  let hitCount = 0, currentValue = options.value ?? .5;
   // Simulate OrbitControls' existing bubble listeners. The control handlers are
   // installed after these and still must run first because they use capture.
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) canvas.addEventListener(type, event => {
     if (orbit) orbitEvents.push([type, event.pointerId]);
   });
   const api = installControlPointers({
-    canvas, hitTest: event => event.hit === undefined ? { partId: options.partId ?? 'CTL-03' } : event.hit,
+    canvas, panMode: options.panMode, hitTest: event => {
+      hitCount++;
+      return event.hit === undefined ? { partId: options.partId ?? 'CTL-03' } : event.hit;
+    },
     describe: id => controls[id] || null, enabled: () => active, value: () => currentValue,
     projectedAxis: () => axis,
     activate: (...args) => { actions.push(args); if (args[1] === 'drag') currentValue = args[2]; },
     inspect: id => inspected.push(id), hint: text => hints.push(text),
     setOrbitEnabled: enabled => { orbit = enabled; orbitChanges.push(enabled); },
   });
-  return { canvas, api, actions, inspected, hints, orbitEvents, orbitChanges,
+  return { canvas, api, get hitCount() { return hitCount; }, actions, inspected, hints, orbitEvents, orbitChanges,
     set enabled(value) { active = value; }, set axis(value) { axis = value; }, get orbit() { return orbit; } };
 }
 
@@ -68,21 +75,71 @@ function check(name, run) {
 }
 const approx = (a, b) => assert.ok(Math.abs(a - b) < 1e-10, `${a} != ${b}`);
 
-check('A primary control captures its pointer, excludes orbit, clicks once and releases capture', () => {
+check('A tap operates a control once without stealing the camera pointer', () => {
   const h = harness(), down = h.canvas.emit('pointerdown');
-  assert.equal(down.defaultPrevented, true); assert.equal(down.immediateStopped, true);
-  assert.equal(h.orbit, false); assert.equal(h.canvas.hasPointerCapture(1), true);
+  assert.equal(down.defaultPrevented, false); assert.equal(down.immediateStopped, false);
+  assert.equal(h.orbit, true); assert.equal(h.canvas.hasPointerCapture(1), false);
+  h.canvas.emit('pointermove', { clientX: 12 });
   h.canvas.emit('pointerup', { clientX: 12 });
-  assert.deepEqual(h.actions, [['CTL-03', 'click']]); assert.equal(h.orbit, true);
-  assert.deepEqual(h.canvas.captureLog, [['set', 1], ['release', 1]]);
-  assert.deepEqual(h.orbitEvents, []); assert.equal(h.hints.at(-1), '');
+  assert.deepEqual(h.actions, [['CTL-03', 'click']]);
+  assert.deepEqual(h.canvas.captureLog, []); assert.deepEqual(h.orbitChanges, []);
+  assert.deepEqual(h.orbitEvents, [['pointerdown', 1], ['pointerup', 1]]);
   h.canvas.emit('pointerup'); h.api.cancel(); assert.equal(h.actions.length, 1);
 });
-check('A moved button gesture does not click, and unrelated pointer-up does not release it', () => {
-  const h = harness(); h.canvas.emit('pointerdown');
-  h.canvas.emit('pointerup', { pointerId: 77 }); assert.equal(h.canvas.hasPointerCapture(1), true);
-  h.canvas.emit('pointermove', { clientX: 100 }); h.canvas.emit('pointerup', { clientX: 100 });
-  assert.deepEqual(h.actions, []); assert.deepEqual(h.inspected, []); assert.equal(h.orbit, true);
+check('Dragging the lid or a button turns the model, including an out-and-back drag in Parts', () => {
+  for (const partId of ['EXT-030', 'CTL-03']) for (const enabled of [true, false]) {
+    const h = harness({partId, enabled});
+    h.canvas.emit('pointerdown');
+    h.canvas.emit('pointerup', { pointerId: 77 });
+    h.canvas.emit('pointermove', { clientX: 100 });
+    h.canvas.emit('pointermove');
+    h.canvas.emit('pointerup');
+    assert.deepEqual(h.actions, []); assert.deepEqual(h.inspected, []); assert.equal(h.orbit, true);
+    assert.deepEqual(h.orbitEvents.filter(e => e[1] === 1).map(e => e[0]), ['pointerdown','pointermove','pointermove','pointerup']);
+    assert.equal(h.hitCount, 1);
+  }
+});
+check('A coalesced motion or an up far from the start cancels the pending tap', () => {
+  for (const end of [{clientX:60}, {getCoalescedEvents: () => [{clientX:50,clientY:20}]}]) {
+    const h = harness({partId:'EXT-030'});
+    h.canvas.emit('pointerdown'); h.canvas.emit('pointerup', end);
+    assert.deepEqual(h.actions, []); assert.deepEqual(h.inspected, []);
+  }
+});
+check('Pinching on the lid hands both touches to the camera and cancels the tap', () => {
+  const h = harness({partId:'EXT-030'});
+  for (const pointerId of [1,2]) h.canvas.emit('pointerdown', {pointerId, pointerType:'touch'});
+  for (const pointerId of [2,1]) h.canvas.emit('pointermove', {pointerId, pointerType:'touch'});
+  for (const pointerId of [1,2]) h.canvas.emit('pointerup', {pointerId, pointerType:'touch'});
+  assert.deepEqual(h.orbitEvents, [['pointerdown',1],['pointerdown',2],['pointermove',2],['pointermove',1],['pointerup',1],['pointerup',2]]);
+  assert.deepEqual(h.actions, []); assert.deepEqual(h.inspected, []); assert.equal(h.hitCount, 1);
+  h.canvas.emit('pointerdown'); h.canvas.emit('pointerup');
+  assert.deepEqual(h.actions, [['EXT-030','click']]);
+});
+check('Camera modifiers and pan mode bypass controls, inspection, and hover hit testing', () => {
+  for (const partId of ['CTL-05', 'CTL-07', 'EXT-030']) for (const enabled of [true,false]) {
+    for (const modifier of ['shiftKey', 'ctrlKey', 'metaKey', 'panMode']) {
+      const h = harness({partId, enabled, panMode: () => modifier === 'panMode'});
+      const event = {[modifier]:true};
+      h.canvas.emit('pointermove', event); assert.equal(h.canvas.style.cursor, 'move');
+      h.canvas.emit('pointerdown', event);
+      h.canvas.emit('pointermove'); h.canvas.emit('pointerup');
+      assert.equal(h.hitCount, 0); assert.deepEqual(h.actions, []); assert.deepEqual(h.inspected, []);
+      assert.deepEqual(h.orbitEvents.map(e=>e[0]), ['pointermove','pointerdown','pointermove','pointerup']);
+      assert.deepEqual(h.canvas.captureLog, []);
+    }
+  }
+});
+check('Cancelled or interrupted lid taps do not operate a control', () => {
+  for (const end of ['pointercancel','lostpointercapture','blur','outside']) {
+    const h = harness({partId:'EXT-030'});
+    h.canvas.emit('pointerdown');
+    if (end === 'blur') h.api.cancel();
+    else if (end === 'outside') h.canvas.ownerDocument.emit('pointerup');
+    else h.canvas.emit(end);
+    h.canvas.emit('pointerup');
+    assert.deepEqual(h.actions, []); assert.deepEqual(h.inspected, []);
+  }
 });
 check('Right-button input does not start a physical control gesture', () => {
   const h = harness(); const event = h.canvas.emit('pointerdown', { button: 2 });
@@ -122,10 +179,10 @@ check('Drag projection follows reversed and horizontal model axes; end-on axes d
   endOn.canvas.emit('pointerdown'); endOn.canvas.emit('pointermove', { clientX: 99 }); assert.deepEqual(endOn.actions, []); endOn.api.cancel();
 });
 check('Tone clicks toggle while volume clicks do not; a moved Tone gesture only drags', () => {
-  const tone = harness({ partId: 'CTL-08' }); tone.canvas.emit('pointerdown'); tone.canvas.emit('pointerup');
+  const tone = harness({ partId: 'CTL-08' }); tone.canvas.emit('pointerdown'); tone.canvas.emit('pointermove',{clientY:17}); tone.canvas.emit('pointerup');
   assert.deepEqual(tone.actions, [['CTL-08', 'click']]);
   const volume = harness({ partId: 'CTL-05' }); volume.canvas.emit('pointerdown'); volume.canvas.emit('pointerup'); assert.deepEqual(volume.actions, []);
-  const drag = harness({ partId: 'CTL-08' }); drag.canvas.emit('pointerdown'); drag.canvas.emit('pointermove', { clientY: -40 }); drag.canvas.emit('pointerup', { clientY: -40 });
+  const drag = harness({ partId: 'CTL-08' }); drag.canvas.emit('pointerdown'); drag.canvas.emit('pointermove', { clientY: -40 }); drag.canvas.emit('pointerup');
   assert.equal(drag.actions.length, 1); assert.equal(drag.actions[0][1], 'drag');
 });
 check('A held Hot Line releases outside the canvas without click, with exactly one release', () => {
@@ -201,10 +258,10 @@ check('Cancellation belonging to a different pointer cannot release the active h
   h.canvas.emit('pointerup'); assert.deepEqual(h.actions, [['CTL-07', 'press'], ['CTL-07', 'release']]);
 });
 check('Hover identifies controls and clears the hint on leaving without starting a gesture', () => {
-  const h = harness({ partId: 'CTL-05' }); h.canvas.emit('pointermove');
+  const h = harness({ partId: 'CTL-05' }); h.canvas.emit('pointermove', {buttons: 1});
   assert.equal(h.canvas.style.cursor, 'ns-resize'); assert.match(h.hints.at(-1), /drag/);
   h.canvas.emit('pointerleave'); assert.equal(h.hints.at(-1), '');
-  h.enabled = false; h.canvas.emit('pointermove'); assert.equal(h.canvas.style.cursor, 'grab'); assert.equal(h.hints.at(-1), '');
+  h.enabled = false; h.canvas.emit('pointermove'); assert.equal(h.hitCount, 1); assert.equal(h.canvas.style.cursor, 'grab'); assert.equal(h.hints.at(-1), '');
   assert.deepEqual(h.actions, []);
 });
 check('The accessible hold button captures primary pointers and clears each hold on release or interruption', () => {
@@ -229,6 +286,99 @@ check('Space/Enter hold the accessible button without key-repeat toggles and blu
   }
 });
 
+check('Only a hold’s own pointer or key releases it, even after the transport mode changes', () => {
+  const button = new FakeTarget(), active = [];
+  let playing = false;
+  const hold = bindHoldButton(button, value => active.push(value), () => playing);
+  assert.equal(button.emit('pointerdown').defaultPrevented, false);
+  assert.equal(button.emit('keydown', {code:'Enter'}).defaultPrevented, false);
+  playing = true;
+  button.emit('pointerdown', {pointerId:3});
+  playing = false;
+  button.emit('pointerup', {pointerId:2});
+  button.emit('keyup', {code:'Space'});
+  assert.deepEqual(active, [true]);
+  button.emit('pointerup', {pointerId:3});
+  assert.equal(button.hasPointerCapture(3), false);
+  playing = true;
+  button.emit('keydown', {code:'Space'});
+  button.emit('keyup', {code:'Enter'});
+  button.emit('pointercancel');
+  assert.deepEqual(active, [true, false, true]);
+  hold.cancel(); button.emit('keyup', {code:'Space'});
+  assert.deepEqual(active, [true, false, true, false]);
+});
+// Pause an undo before the first tool frame, return to the player and tap
+// the fully withdrawn screw after resuming. A tap must keep its direction.
+{
+  class Element extends FakeTarget {
+    dataset = {};
+    lastChild = {};
+    focus() { document.activeElement = this; }
+    set disabled(value) {
+      this.inactive = value;
+      if (value && document.activeElement === this) document.activeElement = null;
+    }
+    get disabled() { return this.inactive; }
+    contains(node) { return node === this; }
+    getBoundingClientRect() { return {left:0, top:0, width:600, height:600}; }
+    append() {} replaceChildren() {} setAttribute() {} getAttribute() {} querySelector() {}
+  }
+  const elements = {}, $ = id => elements[id] ??= new Element();
+  const parts = portableTapePlayerData.model.meta.parts.map(data => ({data, group:new Group()}));
+  const camera = new PerspectiveCamera(32, 1);
+  const cam = {preset() {}, to(target, position) {
+    camera.position.fromArray(position);
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  }};
+  globalThis.document = {body:new Element(), createElement:()=>new Element(), createElementNS:()=>new Element()};
+  globalThis.window = new FakeTarget();
+  try {
+    const firstLoad = Promise.withResolvers(), retryLoad = Promise.withResolvers();
+    const loads = [firstLoad.promise, retryLoad.promise];
+    const bench = createServiceBench({$, state:{speed:1}, parts, stage:{camera, scene:new Scene()}, cam,
+      packages:{ensureAll:()=>loads.shift()}, views:{setDrawer() {}, setUIMode() {}}, reset() {}, prepareBench() {}, invalidate() {}});
+    const slider = $('benchTravel'), go = $('benchGo'), undo = $('benchUndo'), canvas = $('canvas');
+    const complete = () => { slider.value = 1000; slider.oninput({}); };
+    const cancelled = bench.enter();
+    bench.leave();
+    assert.equal($('takeApart').disabled, false);
+    const retry = bench.enter();
+    firstLoad.resolve();
+    await cancelled;
+    assert.equal(bench.snapshot(), null, 'A cancelled load must not open the bench over a part link');
+    assert.equal($('takeApart').disabled, true, 'A late completion must not unlock the pending retry');
+    retryLoad.resolve();
+    await retry;
+    checks.push('Leaving during bench preparation cancels just that request');
+    const plan = servicePlan(parts), first = plan.byKey.get(bench.snapshot().selected);
+    complete();
+    undo.focus();
+    undo.onclick();
+    assert.equal(document.activeElement, go, 'Undo hands keyboard focus to Pause');
+    go.onclick();
+    bench.leave();
+    await bench.enter();
+    assert.equal(bench.snapshot().progress, 1);
+    const point = first.target.clone().addScaledVector(first.axis, serviceMotion(first, 1).travel).project(camera);
+    const hit = {isPrimary:true, clientX:(1+point.x)*300, clientY:(1-point.y)*300};
+    canvas.emit('pointerdown', hit);
+    canvas.emit('pointerup', hit);
+    bench.tick(.05); bench.tick(.05);
+    const resumed = bench.snapshot();
+    assert.ok(resumed.playing && resumed.progress < 1 && resumed.progress > 0);
+    assert.deepEqual(resumed.completed, []);
+    slider.focus();
+    for (let i=0; i<plan.byKey.size && !slider.disabled; i++) complete();
+    assert.equal(bench.snapshot().step, null);
+    assert.equal(document.activeElement, go, 'Finishing the final lift keeps focus on the bench');
+    checks.push('Interrupted undo, tap to resume and focus after finishing');
+  } finally {
+    delete globalThis.document;
+    delete globalThis.window;
+  }
+}
 console.log(`${failures.length ? 'FAIL' : 'PASS'}: ${checks.length} pointer-control groups passed; ${failures.length} failed`);
 for (const failure of failures) console.error(`${failure.name}: ${failure.message}`);
 if (failures.length) process.exitCode = 1;

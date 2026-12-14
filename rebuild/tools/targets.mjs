@@ -95,7 +95,7 @@ export function runChecks(file, measured) {
   direct('envelope', 'front.top_band', 'front.top_band', () => P['EXT-020'][1][2] - P['EXT-020'][0][2]);
   direct('envelope', 'cover.control_side_face_width', 'cover.control_side_face_width', () => g.controls.side_face_y[1] - g.controls.side_face_y[0], {parts: ['GRL-001'], note: 'The grille\'s control-side face across the body, between where its two rounded long edges begin, as the bare cover was measured lying flat.'});
   direct('envelope', 'control.listen_key_proud_of_side', 'control.listen_key_proud_of_side', () => g.controls.listen_key_x - g.controls.side_face_x, {parts: ['CTL-03', 'GRL-001'], note: 'The LISTEN key at rest, from its face to the grille\'s outer side face beside the volume slot.'});
-  direct('envelope', 'window.opening_width', 'window.opening_width', () => pane()[1][0] - pane()[0][0], {note: 'Model has a flat pane and a printed surround, no bevelled opening; the pane is compared.'});
+  direct('envelope', 'window.opening_width', 'window.opening_width', () => pane()[1][0] - pane()[0][0], {note: 'The pane is measured across its full width. The stepped surround overlaps the pane edge.'});
   direct('envelope', 'window.opening_height', 'window.opening_height', () => pane()[1][2] - pane()[0][2]);
   direct('envelope', 'window.right_edge_to_strip', 'window.right_edge_to_strip', () => blueRight() - pane()[1][0], {parts: ['EXT-031']});
   direct('envelope', 'window.bottom_to_body_bottom', 'window.bottom_to_body_bottom', () => pane()[0][2] - ex.union[0][2], {parts: ['EXT-031']});
@@ -339,7 +339,7 @@ export function runChecks(file, measured) {
     return {disc: discEnd - Math.min(...disc.map(l => l[0])), groove: Math.min(...flange.map(l => l[0])) - discEnd, flange: flangeEnd - Math.min(...flange.map(l => l[0])), flangeDia: 2 * F,
       hubDia: 2 * Math.max(...lv.filter(l => l[0] > flangeEnd + 0.5).map(l => l[2]))}; };
   direct('parts', 'flywheel.main_disc_thickness', 'flywheel.main_disc_thickness', () => flyProfile().disc, {parts: ['MEC-011'], note: 'Along the axis, over the heights where the flywheel is within 0.75 mm of its full radius.'});
-  direct('parts', 'flywheel.groove_width', 'flywheel.groove_width', () => flyProfile().groove, {parts: ['MEC-011'], note: 'From the main disc\'s back to the upper flange\'s front. Kept narrow in the model to stay under the thrust bridge as modelled.'});
+  direct('parts', 'flywheel.groove_width', 'flywheel.groove_width', () => flyProfile().groove, {parts: ['MEC-011'], note: 'From the main disc\'s back to the upper flange\'s front.'});
   direct('parts', 'flywheel.upper_flange_thickness', 'flywheel.upper_flange_thickness', () => flyProfile().flange, {parts: ['MEC-011']});
   direct('parts', 'flywheel.upper_flange_diameter', 'flywheel.upper_flange_diameter', () => flyProfile().flangeDia, {parts: ['MEC-011']});
   direct('parts', 'flywheel.hub_flange_diameter', 'flywheel.hub_flange_diameter', () => flyProfile().hubDia, {parts: ['MEC-011'], note: 'The flange on top of the small pulley for the second belt.'});

@@ -63,6 +63,8 @@ test('The ledger is read whatever a spreadsheet did to it, and refuses what a sp
   const plain = [LEDGER_COLUMNS.join(','), ...SOUND].join('\n') + '\n';
   assert.deepEqual(parseLedger('﻿' + plain.replaceAll('\n', '\r\n')), parseLedger(plain), 'a byte-order mark and Windows line ends must change nothing');
   assert.throws(() => ledger('P-0005,,=HYPERLINK("x"),SVC-0003,,,,Sony view,'), /formula/, 'a cell beginning with = must be refused');
+  assert.throws(() => ledger('P-0005,MB-001,,,,,,,Screws (P-0002, P-0003).'), /P-0005 has extra fields/, 'an unquoted comma must not silently drop the second screw reference');
+  assert.equal(ledger('P-0005,MB-001,,,,,,,"Screws (P-0002, P-0003)."')[0].note, 'Screws (P-0002, P-0003).');
   assert.throws(() => parseLedger('piece,part_ids,name\nP-0001,LEV-001,\n'), /no "sony_entry", "sony_view", "sits_on", "shape_from", "basis", "note" column/, 'missing columns must be named');
   assert.deepEqual(ledger('P-0001,LEV-001 LEV-002,,,,,,,')[0].partIds, ['LEV-001', 'LEV-002'], 'one piece the model splits across parts names them all');
 });

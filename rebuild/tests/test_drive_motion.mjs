@@ -6,9 +6,11 @@ import path from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {beltTravel,advancePartAngle,stripeCoverage,wrapDistance} from '../viewer/drive-motion.mjs';
-import {makeDriveMaterial} from '../viewer/drive-materials.mjs';
+import {hasDriveSurface,makeDriveMaterial} from '../viewer/drive-materials.mjs';
 import {assertInventoryCoverage} from './inventory_contract.mjs';
 import {countGeometry} from './geometry_contract.mjs';
+import {createTransmission} from '../viewer/transmission.mjs';
+import {createOperatingState} from '../viewer/operating-state.mjs';
 import {tourMotion} from '../viewer/tour-timeline.mjs';
 const windSpeed=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../../edit/targets.json',import.meta.url),'utf8')).targets.find(t=>t.id==='motor.speed_while_winding').value;
 
@@ -79,11 +81,16 @@ for(const p of model.parts){
  assert.equal(beltTravel(b,0),0,'Reset clears belt travel with pulley angle');
  close(spin('ff').rate,spin('play').rate*windSpeed,1e-3,'FF does not multiply motor speed: the servo holds the motor at its PLAY speed');
  close(spin('rew').rate,spin('ff').rate,1e-8,'The motor turns the same way and as fast in REW as in FF');
+ const parts=portableTapePlayerData.model.meta.parts.map(data=>({data,spin:data.spin}));
+ const rotating=parts.filter(p=>Object.keys(p.spin).length), transmission=createTransmission(parts);
+ const source=createOperatingState({speed:1});
  const seekSteps=[{duration:5,mode:'play',view:'service'},{duration:3,mode:'ff',view:'service'},{duration:2,mode:'rew',view:'assembled'},{duration:4,mode:'play',view:'catalog'}];
  for(const time of [0,1,7,9,14,3,0]) {
-  const seconds=tourMotion(time,seekSteps).modeSeconds;
-  const a=Object.entries(seconds).reduce((sum,[mode,dt])=>sum+(spin(mode)?.rate||0)*dt,0);
-  const independent=spin('play').rate*Math.min(time,5)+spin('ff').rate*Math.max(0,Math.min(time-5,3))+spin('rew').rate*Math.max(0,Math.min(time-8,2));
+  tourMotion(time,seekSteps,source,rotating,transmission);
+  const a=rotating.find(q=>q.data.id===b.driverId).phase;
+  const shaft=rotating.find(q=>q.data.id==='MTR-004').phase;
+  const independent=shaft*transmission.play.perRadian.get(b.driverId);
+  if(time>0)assert(shaft>0 && shaft<transmission.play.shaft*Math.min(time,10),'Switch and run-up consume some time');
   close(beltTravel(b,a),beltTravel(b,independent),1e-8,'Seek and separated chapters');phaseChecks++;
  }
  for(const c of b.contacts) {
@@ -92,19 +99,50 @@ for(const p of model.parts){
  }
 }
 assert.equal(seamTriangles,64);
+const surfaces=model.parts.filter(p=>hasDriveSurface(p)&&!p.belt&&!p.motorWitness);
+assert.equal(surfaces.length,14);
+for (const part of surfaces) {
+ const exposure={value:.2};
+ const mat=makeDriveMaterial(new T.MeshStandardMaterial(),part,{exposure});
+ const shader={...T.ShaderLib.standard,uniforms:{}};
+ mat.onBeforeCompile(shader);
+ assert.ok(shader.fragmentShader.includes('wheelSinc'));
+ assert.equal(shader.uniforms.cueExposure,exposure);
+ const {cueU,cueV,cueCenter}=shader.uniforms;
+ assert.deepEqual(cueCenter.value.toArray(),Object.values(part.spin)[0].center);
+ assert.ok(Math.abs(cueU.value.dot(cueV.value))<1e-8);
+}
 const masks=[];
 for(const p of model.parts.filter(p=>p.belt||p.motorWitness)) {
  const base=new T.MeshStandardMaterial({color:0x665544});
- const uniform={value:0},enabled={value:1};
- const material=makeDriveMaterial(base,p,{travel:uniform,enabled});
+ const uniform={value:0},enabled={value:1},exposure={value:0};
+ const material=makeDriveMaterial(base,p,{travel:uniform,enabled,exposure});
  const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};material.onBeforeCompile(shader);
  assert.ok(shader.fragmentShader.includes('cueMask'));
  assert.strictEqual(shader.uniforms.cueEnabled,enabled);
+ assert.strictEqual(shader.uniforms.cueExposure,exposure);
+ assert.match(shader.fragmentShader,/uniform float cueExposure;/);
+ // Highlighting a running part must neither freeze the mark nor reset
+ // the exposure. With no motion supplied its surface stays sharp.
+ const highlighted=makeDriveMaterial(base,p,{travel:uniform,enabled,exposure,highlight:true});
+ assert.strictEqual(highlighted.userData.driveCueUniforms.cueExposure,exposure);
+ assert.equal(makeDriveMaterial(base,p).userData.driveCueUniforms.cueExposure.value,0);
+ exposure.value=(p.belt?p.belt.contacts[0].signed_speed_mm_s.play:p.spin.play.rate)/120;
+ assert.equal(shader.uniforms.cueExposure.value,exposure.value);
+ assert.equal(uniform.value,0,'Exposure must not advance the belt phase');
+ assert.equal(enabled.value,1);
  assert.ok(shader.fragmentShader.includes('fwidth'));
- if(p.belt){assert.strictEqual(shader.uniforms.beltTravel,uniform);assert.ok(shader.vertexShader.includes('attribute float beltS'));assert.equal(material.roughness,.88);}
+ if(p.belt){
+  assert.strictEqual(shader.uniforms.beltTravel,uniform);assert.ok(shader.vertexShader.includes('attribute float beltS'));assert.equal(material.roughness,.88);
+  assert.match(shader.fragmentShader,/float shutter = clamp\(cueExposure,-stripeWidth,stripeWidth\)/);
+  assert.match(shader.fragmentShader,/vBeltS\s*-\s*beltTravel\s*\+\s*0\.5\s*\*\s*shutter/,'Centre the trailing exposure on signed belt travel');
+  assert.match(shader.fragmentShader,/abs\(cueExposure\).*period\/beltLength/,'Filter grain over the distance travelled');
+ }
  else {
   assert.ok(!Object.hasOwn(shader.uniforms,'beltTravel'),'Motor masks have no independent time/phase uniform');
   assert.ok(shader.vertexShader.includes('vCuePosition=position'));
+  assert.match(shader.fragmentShader,/clamp\(cueExposure,-6\.283\d*,6\.283\d*\)/,'Do not sample more than a full turn');
+  assert.match(shader.fragmentShader,/cueTotal\s*\/\s*float\(samples\)/,'Average the swept owner-local marks');
   const w=p.motorWitness;assert.ok(w.axis[1]<-.99,'Witness must face the exposed drive end, away from the motor housing');const axis=new T.Vector3().fromArray(w.axis),u=new T.Vector3(1,0,0).addScaledVector(axis,-axis.x).normalize();
   const point=new T.Vector3().fromArray(w.center).addScaledVector(axis,w.endProjection).addScaledVector(u,w.radiusMm*(w.kind==='shaft'?.48:.65));
   const ray=new T.Raycaster(point.clone().addScaledVector(axis,1),axis.clone().negate());

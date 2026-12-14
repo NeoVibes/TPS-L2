@@ -1,0 +1,170 @@
+<!doctype html><html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="__CONTENT_POLICY__">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sony TPS-L2 — Interactive Walkman Reconstruction</title>
+<meta name="description" content="Explore an estimated Sony TPS-L2 Walkman reconstruction: operate the transport, browse every component, and inspect model dimensions and confirmation levels.">
+__SHARING_METADATA__
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23245ec0'/%3E%3Crect x='11' y='19' width='42' height='27' rx='4' fill='%23eee9df'/%3E%3Ccircle cx='23' cy='32' r='7' fill='%2323343d'/%3E%3Ccircle cx='41' cy='32' r='7' fill='%2323343d'/%3E%3C/svg%3E">
+<script src="theme-init.js"></script>
+<style>__STYLES__</style></head>
+<body data-mode="operate" data-drawer="">
+<div id="shell" aria-busy="true">
+<header class="bar">
+<div class="brand"><h1><span class="wide-only">Sony </span>TPS-L2</h1><span class="release">v__RELEASE_VERSION__</span></div>
+__REPOSITORY_TOP__
+<span class="gap"></span>
+<nav class="segmented" aria-label="View"><button data-view="assembled" aria-pressed="true">Assembled</button><button data-view="service">Opened up</button><button data-view="exploded">Exploded</button><button data-view="catalog">All parts</button></nav>
+<select id="viewMenu" aria-label="View"><option value="assembled">Assembled</option><option value="service">Opened up</option><option value="exploded">Exploded</option><option value="catalog">All parts</option></select>
+<span class="gap"></span>
+<nav class="drawer-buttons" aria-label="More about the model"><button data-drawer="explore" aria-pressed="false" aria-controls="drawer">Explore</button><button data-drawer="parts" aria-pressed="false" aria-controls="drawer">Parts</button><button data-drawer="about" aria-pressed="false" aria-controls="drawer">About</button></nav>
+<span id="benchBrand" hidden>Service bench</span>
+<button id="benchExit" hidden>Return to player</button>
+</header>
+<div class="workspace">
+<main class="main">
+<section id="stage" class="stage" aria-label="Interactive 3D model"><canvas id="canvas" tabindex="0" aria-label="Sony TPS-L2 3D model. Drag to rotate, Shift-drag to pan, scroll to zoom. Home fits the view. Click the player's buttons, door and covers."></canvas>
+<button id="fullscreen" class="corner" aria-pressed="false" aria-label="Show the model alone" title="Show the model alone"><svg class="enter" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="exit" aria-hidden="true">×</span></button>
+<div class="stage-header">
+<div class="stage-tools"><button id="seeTransport" hidden>See transport</button><button id="takeApart" hidden><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 7l4 4 4-4a3 3 0 0 0-4-4L10 7ZM12 9l-7 7-3 1 1-3 2-1"/></svg>Take apart</button><button id="showAll" hidden>Show all parts</button><button id="transportBoards" hidden>Fit boards</button><button id="tapeSide" hidden>Tape path</button><button id="driveClose" hidden>Drive close-up</button><select id="wrapFinish" aria-label="Motor wrap finish" title="Motor wrap finish" hidden><option value="2">Amber wraps</option><option value="1">Mixed wraps</option><option value="0">Dark wraps</option></select><button id="cassetteEdge" data-angle="edge" hidden>Tape edge</button><button id="toggleLabels" aria-pressed="true" hidden>Labels</button><span id="labelHint" hidden>Zoom in for part IDs</span></div>
+<div id="benchAngles" class="camera-group" hidden><button id="benchOverview">Overview</button><button id="benchFocus">Close-up</button></div>
+<div class="camera-tools" role="group" aria-label="3D camera">
+  <div class="camera-group">
+    <button id="orbitCamera" aria-pressed="true" title="Drag to rotate. Click or tap to use the player.">Orbit</button>
+    <button id="panCamera" aria-pressed="false" title="Drag to move the view. You can also Shift-drag or right-drag in Orbit.">Pan</button>
+  </div>
+  <div class="camera-group">
+    <button id="zoomOut" aria-label="Zoom out" title="Zoom out (−)">−</button>
+    <button id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">+</button>
+  </div>
+  <button id="fitCamera" title="Fit the current view (Home)">Fit</button>
+</div>
+</div>
+<div id="benchPins" aria-label="Fasteners and connections" hidden></div>
+<div id="benchCaption" hidden></div>
+<div id="partLabels" class="part-labels" hidden aria-label="Exploded view labels"><svg id="labelLeaders" aria-hidden="true"></svg></div>
+<div id="story" class="story" hidden><b id="storyTitle"></b><p id="storyText"></p><div class="tour-actions"><button id="tourPause" hidden>Pause tour</button><button id="tourNext" hidden>Next</button><span id="tourProgress" class="tour-count"></span></div></div>
+<div class="stage-status"><span id="status" role="status" aria-live="polite"></span><span id="audioStatus" role="status" hidden></span><span id="packageStatus" role="status" hidden></span><button id="retryAssets" hidden>Retry loading</button></div>
+<div id="controlHint" class="control-hint" role="status" hidden></div>
+<div id="loading" class="loading" role="status">
+<div class="spinner"></div>
+<h2 id="loadingTitle">Opening the model</h2><p id="loadingText">Loading the exterior first…</p><button id="loadingRetry" hidden>Reload viewer</button></div></section>
+<div id="assemblyLegend" class="assembly-legend" aria-label="Assembly label key" hidden></div>
+</main>
+<aside id="bench" aria-label="Service bench" hidden>
+  <div class="bench-heading">
+    <div class="bench-row"><span id="benchStep"></span><button id="benchTray" aria-expanded="false">Parts tray <b id="trayCount">0</b></button></div>
+    <progress id="benchProgress" max="1" value="0" aria-label="Disassembly progress"></progress>
+    <h2 id="benchTitle"></h2>
+    <p id="benchHint"></p>
+  </div>
+  <div id="benchList" role="group" aria-label="Service steps"></div>
+  <div id="benchAction">
+    <div class="bench-row"><strong id="benchTool"></strong><output id="benchReadout" for="benchTravel"></output></div>
+    <input type="range" id="benchTravel" disabled min="0" max="1000" step="1" value="0" aria-label="Move tool by hand">
+    <div class="bench-row"><button id="benchUndo" title="Reverse the last operation">Undo</button><button id="benchGo" class="primary">Unscrew</button></div>
+    <p id="benchNote">Drag for manual control or press the button.</p>
+  </div>
+  <section id="trayAction" hidden><div class="bench-row"><button id="benchReturn">Back to work</button><button id="benchRestore">Reassemble all</button></div></section>
+  <span id="benchLive" class="bench-live" aria-live="polite"></span>
+</aside>
+<aside id="drawer" aria-label="Details">
+<button id="closeDrawer" class="close" aria-label="Close">×</button>
+
+<section class="panel" data-panel="explore" aria-labelledby="exploreTitle">
+<h2 id="exploreTitle">Explore</h2>
+<div class="group"><h3>Guided tour</h3>
+<button id="tour" class="primary">Start guided tour</button>
+<div class="tour-scrubber"><div class="tour-label"><span id="tourDuration">80-second tour </span><output id="tourClock">0 / 80 s</output></div><input type="hidden" id="tourSeek" value="0"><div class="steps" role="group" aria-label="Tour position"><button data-step="tourSeek" data-by="min">Start</button><button data-step="tourSeek" data-by="-5">−5 s</button><button data-step="tourSeek" data-by="5">+5 s</button><button data-step="tourSeek" data-by="max">End</button></div></div></div>
+<div class="group"><h3>Look closer</h3>
+<nav class="chapters" aria-label="Mechanism chapters"><button data-category="all" aria-pressed="true"><span>00</span>The complete machine</button><button data-category="motor"><span>01</span>Motor &amp; flywheel</button><button data-category="belts"><span>02</span>Belts &amp; pulleys</button><button data-category="gears"><span>03</span>Gears &amp; direction</button><button data-category="tape"><span>04</span>The tape path</button><button data-category="controls"><span>05</span>Beneath the controls</button></nav></div>
+<div class="group"><h3>Camera</h3>
+<div class="buttons"><button id="homeCamera">Fit</button><button data-angle="front">Front</button><button data-angle="back">Back</button><button data-angle="side">Side</button><button data-angle="top">Top</button></div>
+<label class="field">Close-up of a control<select id="controlCamera"><option value="">Choose…</option><option value="transport">Transport &amp; volume</option><option value="hotline">Hot Line button</option><option value="tone">Tone switch</option><option value="battery">Battery door</option></select></label>
+<button id="reset">Reset everything</button></div>
+<div class="group"><h3>Motion</h3>
+<label class="field" for="speed">Speed <output id="speedValue" for="speed" hidden>1.00×</output><select id="speed" aria-label="Motion speed"></select></label>
+<div class="field">Tape position <output id="tapeValue">0%</output><input type="hidden" id="tapePosition" value="0"><div class="steps" role="group" aria-label="Tape position"><button data-step="tapePosition" data-by="min">Start</button><button data-step="tapePosition" data-by="-30">−30 s</button><button data-step="tapePosition" data-by="30">+30 s</button><button data-step="tapePosition" data-by="max">End</button></div></div>
+<div class="field">Pull apart <output id="spreadValue" for="spread">0%</output><input type="hidden" id="spread" value="0"><div class="steps" role="group" aria-label="Pull apart"><button data-step="spread" data-by="min">Together</button><button data-step="spread" data-by="-10">−10%</button><button data-step="spread" data-by="10">+10%</button><button data-step="spread" data-by="max">Apart</button></div></div>
+<label class="check"><input id="motionCues" type="checkbox" checked> Motion marks on the belts and wheels</label><p class="note">Choose 0.05× to follow the belt marks and gear teeth.</p>
+<button id="pause">Pause motion</button></div>
+<div class="group"><h3>Cassette</h3>
+<label class="field" for="cassetteVariant">Style<select id="cassetteVariant"><option value="refined">Detailed clear cassette</option><option value="original">Original cassette</option></select></label>
+<p id="cassetteVariantStatus" class="note">Loading cassette…</p>
+<button id="inspectCassette">Look at the cassette alone</button></div>
+</section>
+
+<section class="panel" data-panel="parts" aria-labelledby="partsTitle">
+<h2 id="partsTitle">Parts</h2>
+<p id="partCount" class="note">Loading model</p>
+<p class="note">Click any part of the model to read about it here.</p>
+<section id="inspector" class="inspector" aria-label="Selected part" hidden><div class="inspector-header"><button id="closeInspector" class="close" aria-label="Close part details">×</button>
+<div id="partId" class="eyebrow"></div>
+<h3 id="partName"></h3><button id="toggleInspector" aria-expanded="true" aria-controls="inspectorBody">Collapse details</button></div><div id="inspectorBody"><p id="partExplanation" hidden></p><p id="partMeasure"></p><p id="partCaveat"></p><details><summary>Dimension precision and basis</summary><p id="partPrecision" style="white-space:pre-line"></p></details>
+<div id="partService" hidden></div><div id="partConfirmation" hidden></div><div id="partActions" class="buttons" hidden><button id="confirmPart">Confirm a feature</button><button id="correctPart">Report a correction</button></div><p id="partContributionNote" class="note"></p><label id="partSubmission" class="submission" hidden>Copy this into a new issue<textarea rows="9" readonly aria-label="Text to copy into a new issue"></textarea></label>
+<div class="buttons"><button id="focus">Focus part</button><button id="isolate">Isolate part</button></div>
+<div class="buttons"><button id="copyPartDetails">Copy part details</button><button id="copyPartLink">Copy part ID</button></div><label id="copyFallbackLabel" hidden>Selected part text<textarea id="copyFallback" readonly rows="9" aria-label="Part details, ID or public link to copy"></textarea></label></div></section>
+<details id="catalog" class="catalog" open><summary tabindex="0">Find a part</summary><input id="search" type="search" aria-label="Search parts" placeholder="Try motor, pinch roller, screw…"><button id="clearSearch">Clear search</button>
+<small id="searchCount" role="status" aria-live="polite" aria-atomic="true"></small>
+<div id="results"></div><button id="moreComponents" hidden>Show more components</button>
+<small id="serviceCount" role="status" aria-live="polite" aria-atomic="true"></small>
+<div id="serviceResults"></div><button id="moreServices" hidden>Show more service entries</button>
+<p id="searchEmpty" hidden>No matches. Try a part ID, Sony service part number, or keywords.</p></details>
+<details><summary>Assemblies</summary><div id="boardContexts" class="chapters"></div><p id="contextStatus" class="note" role="status"></p><button id="clearContext" hidden>Show all parts</button></details>
+<details><summary>Cut and filter</summary><label class="field">Subsystem<select id="subsystem"><option value="all">All subsystems</option></select></label><label class="field">Projection<select id="projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></label><label class="field">Section plane<select id="section"><option value="off">No section</option><option value="x">X — left / right</option><option value="y">Y — top / bottom</option><option value="z">Z — front / back</option></select></label><label class="field" for="sectionOffset">Section offset <output id="sectionValue">0 mm</output><input id="sectionOffset" type="number" min="-150" max="150" step="0.1" value="0"></label><p class="note">A section only hides what is in front of it. Sizes are the model's own, taken assembled and at rest.</p></details>
+<details id="masterList" class="catalog"><summary>Full parts list</summary><p id="masterSummary" class="note"></p><input id="masterSearch" type="search" aria-label="Filter the parts list" placeholder="Filter by ID, name or part number…">
+<div class="master-filters"><label for="masterStatus">Status <select id="masterStatus"><option value="">All</option><option value="modelled">Modelled</option><option value="to make">To make</option><option value="not in this unit">Not in this unit</option><option value="not part of the player">Not part of the player</option></select></label><label for="masterLevel">Level <select id="masterLevel"><option value="">All</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label></div><button id="masterClear">Clear filters</button><small id="masterCount" role="status" aria-live="polite" aria-atomic="true"></small>
+<div id="masterResults"></div><button id="masterMore" hidden>Show more rows</button><p id="masterEmpty" hidden>No matches. Try a part ID, Sony service part number, or keywords, or clear the filters.</p>
+<div id="masterDetail" class="master-detail" hidden></div><button id="masterReport" hidden>Report this part</button>
+<label id="masterSubmission" class="submission" hidden>Copy this into a new issue<textarea rows="9" readonly aria-label="Text to copy into a new issue"></textarea></label>
+<div class="buttons"><button id="masterDownload">Download the list (CSV)</button><button id="masterNew">Report a missing part</button></div>
+<p id="masterContributionNote" class="note"></p><details><summary>What the levels mean</summary><ul id="levelKey" class="level-key"></ul></details></details>
+</section>
+
+<section class="panel" data-panel="about" aria-labelledby="aboutTitle">
+<h2 id="aboutTitle">About</h2>
+<div class="audit-note" id="modelStatement">__STATEMENT__</div><p class="note" id="serialNotice">__SERIAL_NOTICE__</p>
+__REPOSITORY_ABOUT__
+<details><summary>The three versions</summary><ul id="versionKey" class="level-key"></ul><p id="exteriorNote"></p><p>Only the lettering differs between them. The shells and everything inside are the same.</p></details>
+<details id="takePart"><summary>Take part</summary><p>Three ways, each fine by itself.</p><ol class="take-part"><li><strong>Enjoy it and share it.</strong> It is free to use and share with credit (MIT licence).</li><li><strong>Send a measurement.</strong> Pick the part in Parts and choose “Confirm a feature”. Describe the measured feature and how you measured it; the maintainer reviews the evidence.</li><li><strong>Adjust a part yourself.</strong> Edit your own copy in Blender and send a link to it with the measurement it rests on.</li></ol><h3>Photos we need</h3>
+<details class="photo-request"><summary>Body width and depth — square-on front and side, ruler in plane</summary><p>Show the body (EXT-010 rear cabinet, EXT-020 upper panel and EXT-030 cassette lid) square-on from the front and side. Put a ruler in the plane of each measured face and include its full edges. These views could resolve conflicting front-width evidence and uncertain body depth. State the exterior version using the lettering.</p></details>
+<details class="photo-request"><summary>Flywheel MEC-011 — face and edge, ruler at rim</summary><p>Show MEC-011 square-on to its face and in an edge profile, with a scale beside the rim in the relevant face plane. Keep the rim, thickness and belt grooves visible. These views could resolve the wheel’s rim size, thickness and groove spacing. Identify the player model and exterior version.</p></details>
+<details class="photo-request"><summary>Cassette seating and bay — front and side with cassette position visible</summary><p>Show the seated cassette (MEDIA-001) and bay liner/supports (BAY-010, BAY-070, BAY-071 and BAY-072) square-on and from the side. Place a scale beside the relevant seating surface in the same plane. Keep the cassette edges and surrounding bay visible to resolve seating position and clearance. State the exterior version.</p></details>
+<details class="photo-request"><summary>Rail BAY-073, lid EXT-030 and EJECT lever STP-003 — interface close-ups</summary><p>Photograph BAY-073 against the rim of EXT-030 with the lid closed and partly open, then the interface with STP-003 at relevant eject positions. Keep a scale in the local interface plane and identify each lid/eject position and exterior version. These views could resolve the real shapes and clearances behind the known model intersections.</p></details>
+<p>Use “Report a correction” for photo-only evidence, or “Confirm a feature” for a measured feature. GitHub submissions are public: hide serial numbers and personal details, and remove photograph location data. Nothing changes the model or a confirmation level automatically; every submission is reviewed.</p></details>
+<details><summary>Mouse and touch</summary><p>In Orbit, drag to turn the player. To move it across the screen, choose Pan, hold Shift while dragging, drag with the right or middle button, or use two fingers. Scroll or pinch over a detail to zoom in on it. Fit brings the current view back into frame.</p><p>Choose Orbit to operate the player. Click its buttons, door, cassette, battery cover or tone switch. Drag the volume grips or hold the orange Hot Line button. With the cover open, click a battery to take the pair out and the empty case to put them back. Click a headphone socket or DC IN to plug in, and the plug to pull it out. Everything here is in the Actions menu as well.</p><p>Open Parts and click any part to read about it.</p><p>With the model in focus, use the arrows to turn, + and − to zoom, F to frame a selected part and Home to fit the view. Escape leaves Pan or closes what is open. Space pauses motion and 0 resets the player.</p></details>
+<details><summary>Power and transport</summary><p>During PLAY, hold FF to cue or REW to review. Release to play. From STOP, either key stays down until you press STOP, even at the end of the tape. PLAY releases automatically at the end.</p><p>Two AA cells are installed at startup. Use Actions to remove them or connect DC IN. With no power, the buttons still move and STOP releases them. A selected mode resumes when power returns. The model assumes a powered adapter. Switch timing, motor acceleration and flywheel coast are estimates.</p><p>Choose See transport to watch the belts and gears. Switch to Tape path and choose Head close-up to see the pinch roller press the tape against the capstan. Slow the motion in Explore to watch each part engage.</p></details>
+<details><summary>Service bench</summary><p>Choose Take apart to disconnect power and remove the cassette. Select a numbered fastener or joint, then use the tool button or slider. Lift off each assembly after releasing its connections. Open Parts tray to inspect removed pieces.</p><p>Undo refits the last piece. Return to player pauses the teardown, and Resume teardown continues in this tab. Reloading starts over. Four extra screws illustrate estimated mounting positions and stay outside the physical inventory.</p></details>
+<details><summary>Sound</summary><p>The tape holds the music from the start of a <span id="audioDuration">19</span>-minute side and runs on silently after it; the test tone fills the side. Both play at the motion speed, so slower motion sounds slow and low. Tone and Hot Line are simulations: Hot Line mixes in a generated room signal. No microphone is used.</p></details>
+<details><summary>Licences and credits</summary><pre class="licences">__LICENCES__</pre></details>
+<details><summary>Version</summary><p>Portable Tape Player v__RELEASE_VERSION__. Unofficial project, not affiliated with or endorsed by Sony. Product and trademark names are the property of their respective owners.</p><p>The belt surfaces travel around fixed paths. White tracking marks are optional. This page works the same opened from disk or from a web address.</p>
+<label class="field" for="theme-select">Theme<select id="theme-select"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<button id="performance">Show this session's numbers</button><p id="fps" class="note"></p><pre id="performanceReadout"></pre></details>
+</section>
+</aside>
+</div>
+<footer class="bar controls" aria-label="Operating controls">
+<span id="versionSlot" class="slot"><select id="exteriorVersion" aria-label="Exterior version" aria-describedby="exteriorNote"></select></span>
+<div class="menu-anchor"><button id="actionsButton" aria-expanded="false" aria-controls="actionsMenu">Actions</button>
+<div id="actionsMenu" class="menu" hidden><button id="door">Open cassette door</button><button id="cassette">Remove cassette</button><button id="batteryDoor" aria-pressed="false">Open battery cover</button><button id="cells">Remove batteries</button><button id="accessories" aria-pressed="false">Show accessories</button><select data-plug="headphones" aria-label="Headphones"></select><select data-plug="adapter" aria-label="Power adapter"></select><button id="hotline" aria-pressed="false">Hold Hot Line</button></div></div>
+<span class="gap"></span>
+<div class="transport" aria-label="Tape transport"><button data-mode="rew" aria-label="Rewind" title="Rewind · hold during PLAY to review">◀◀</button><button data-mode="play" aria-label="Play" title="Play">▶</button><button data-mode="ff" aria-label="Fast forward" title="Fast forward · hold during PLAY to cue">▶▶</button><button id="eject" aria-label="Stop or eject" title="Stop / eject">■</button></div>
+<span class="gap"></span>
+<span id="soundSlot" class="slot"><span id="soundGroup" class="sound"><select id="audioSource" aria-label="Sound"><option value="mute">Mute</option><option value="music">Canon in D</option><option value="tone">Test tone</option></select><label class="volume" for="volumeLeft">L<select id="volumeLeft" aria-label="Left volume"></select></label><label class="volume" for="volumeRight">R<select id="volumeRight" aria-label="Right volume"></select></label><select id="tone" aria-label="Tone"><option value="high">Tone: high</option><option value="low">Tone: low</option></select></span></span>
+<div class="menu-anchor more"><button id="moreControls" aria-expanded="false" aria-controls="moreMenu">More</button><div id="moreMenu" class="menu" hidden></div></div>
+</footer></div>
+
+<noscript>
+<style>#shell{display:none}body{overflow:auto;background:#e9e7df;color:#23343d}.static-player{text-align:center;padding:1rem}.static-player img{display:block;max-width:100%;max-height:65vh;margin:0 auto}</style>
+<main class="static-player">
+<img src="data:image/png;base64,__PLAYER_PREVIEW__" alt="Blue and silver Sony TPS-L2 cassette player">
+<h1>Sony TPS-L2</h1>
+<p>This view can’t run JavaScript. Open the HTML file directly in a browser with JavaScript enabled to use the 3D player.</p>
+</main>
+</noscript>
+<script>window.portableTapePlayerData={};window.portableTapePlayerLoaded=function(name,payload){window.portableTapePlayerData[name]=payload;var w=window.portableTapePlayerWaiting&&window.portableTapePlayerWaiting[name];if(w)w();};</script>
+<script src="geometry/model.js"></script>
+<script>if(!window.portableTapePlayerData.model)document.getElementById("loadingText").textContent="geometry/model.js did not load. Keep index.html and the geometry folder together.";</script>
+<script type="application/json" id="masterParts">__MASTER_PARTS__</script>
+<script>__APP_JS__</script></body></html>

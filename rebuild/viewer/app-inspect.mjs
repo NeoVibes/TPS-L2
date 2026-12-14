@@ -3,7 +3,7 @@
 // It owns the service catalogue and the selection. It is given the camera, views and packages
 // controllers, and three things from the core: clearTour, reset and updateParts.
 import config from "../config/model.json" with { type: "json" };
-import {partExplanations, displayName, finderResults, resolvePartDetails, formatDimensions, detailPrecision, dimensionCaveat, formatPartDetails, copyTarget, serviceSearchEntries, serviceEntriesForPart, serviceFields} from "./part-information.mjs";
+import {rememberFragment, partExplanations, displayName, finderResults, resolvePartDetails, formatDimensions, detailPrecision, dimensionCaveat, formatPartDetails, copyTarget, serviceSearchEntries, serviceEntriesForPart, serviceFields} from "./part-information.mjs";
 import {fitBoxDistance} from "./fit-camera.mjs";
 import {parseServiceCatalog, unlinkedStatus} from "./service-catalog.mjs";
 import serviceCatalogCsv from "../../edit/service-manual-parts.csv";
@@ -53,30 +53,89 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
   const versionSuffix = () => state.exterior && state.exterior !== stage.model?.exterior?.default ? "&exterior=" + state.exterior : "";
   function clearInspectionContext() {
     inspectionRevision++;
+    $("wrapFinish").hidden = true;
     $("cassetteEdge").hidden = true;
+    const resumeControls = state.contextKey && state.uiMode === "inspect" && document.body.dataset.drawer !== "parts";
     state.contextIds = null;
     state.contextKey = null;
+    state.boardsFitted = false;
+    state.driveClose = false;
+    state.tapeSide = false;
+    if (resumeControls) views.setUIMode("operate");
     $("clearContext").hidden = true;
     $("contextStatus").textContent = "";
     const params = new URLSearchParams(location.hash.slice(1));
     if (params.has("context")) {
       params.delete("context");
-      history.replaceState(null, "", location.pathname + location.search + (params.size ? "#" + params : ""));
+      rememberFragment(params.size ? "#" + params : "");
     }
   }
   // A named group of parts, or null. Only the model's own groups count: the name may be any text from a link,
   // and "constructor" or "__proto__" must not find something every object has.
-  const contextFor = (key) => typeof key === "string" && Object.hasOwn(stage.model?.inspectionContexts || {}, key) ? stage.model.inspectionContexts[key] : null;
+  // A cutaway of the actual running unit. Hide the boards and thrust
+  // plates to expose the key action and both faces of the transmission.
+  function transportContext() {
+    const ids = parts.map(p => p.data.id).filter(id =>
+      /^(?:MTR|BLT|DRV|CAM|CLT|FWD|LVB|FCL|FCR|FRL|HDC|JNT|RLC|STF|STP|SWT|SBT|LCK)-/.test(id) ||
+      /^MEDIA-00[3-6]$/.test(id) || /^CTL-0[1-4]$/.test(id) || /^BAY-0[2356]/.test(id) || /^MEC-/.test(id) || ['RET-105','RET-106','THR-020'].includes(id));
+    if (!ids.includes("MEC-011")) return null;
+    if (state.tapeSide) return {partIds:[...ids, "MEDIA-002", "BAY-010", "BAY-011", "BAY-012"],
+      focusPartId:"BAY-060", label:"Tape path",
+      description:"The cassette shell is hidden. Follow the tape from the left reel, past the head and capstan, to the right reel."};
+    if (state.boardsFitted) {
+      const rear = stage.model.inspectionContexts?.openBack?.partIds || [];
+      return {partIds:[...new Set([...ids,...rear,"AA-001","AA-002"])],focusPartId:"MEC-011",
+        label:"Rear cover off",description:"The motor at lower left drives the flywheel at right. Its smaller pulley drives the second belt."};
+    }
+    return {partIds: [...ids,"MEDIA-002"], focusPartId: "MEC-011", label: "Transport",
+      description: "The boards and thrust bridge are hidden. Operate the four keys to follow the drive. The lock plate is shown at rest."};
+  }
+  // Keep the same camera, transport and tape position when exposing the
+  // lower gears. Only the list of visible parts changes.
+  function toggleDriveView() {
+    if (state.contextKey !== "transport" || state.graphicsUnavailable) return;
+    state.driveClose = !state.driveClose;
+    fitInspectionContext("transport");
+    views.sync();
+  }
+  function toggleBoards() {
+    if (state.contextKey !== "transport" || state.graphicsUnavailable) return;
+    state.boardsFitted = !state.boardsFitted;
+    refreshTransport();
+  }
+  function toggleTapeSide() {
+    if (state.contextKey !== "transport" || state.graphicsUnavailable) return;
+    state.tapeSide = !state.tapeSide;
+    state.driveClose = false;
+    refreshTransport();
+    fitInspectionContext("transport");
+  }
+  function refreshTransport() {
+    const context = transportContext();
+    state.contextIds = context.partIds;
+    if (state.selected && !state.contextIds.includes(state.selected.data.id)) select(null);
+    $("contextStatus").textContent = context.label + " · " + context.description;
+    views.updateVisibility();
+    views.sync();
+  }
+  const contextFor = (key) => key === "transport" ? transportContext() : typeof key === "string" && Object.hasOwn(stage.model?.inspectionContexts || {}, key) ? stage.model.inspectionContexts[key] : null;
   async function focusContext(key, partId = null) {
     if (state.graphicsUnavailable) return;
     const { scene } = stage, context = contextFor(key);
     if (!context) return;
-    reset();
-    views.setUIMode(key === "ejectMechanism" ? "operate" : "inspect");
+    const live = key === "transport";
+    if (!live || state.view !== "assembled" || state.tour >= 0) reset();
+    else {
+      clearInspectionContext();
+      state.category = "all";
+      state.subsystem = $("subsystem").value = "all";
+      select(null);
+    }
+    views.setUIMode(live || key === "ejectMechanism" ? "operate" : "inspect");
     state.contextIds = context.partIds;
     state.contextKey = key;
+    $("wrapFinish").hidden = !["openBack", "motorPlate", "motorWiring", "driveStudy", "servoPower"].includes(key);
     $("cassetteEdge").hidden = key !== "cassette";
-    state.paused = !["motorCutaway", "beltDrive", "ejectMechanism"].includes(key);
     if (key === "ejectMechanism") {
       state.door = true;
       state.media = "removed";
@@ -89,13 +148,13 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     const revision = inspectionRevision;
     await packages.ensureAll();
     if (state.graphicsUnavailable || inspectionRevision !== revision || state.contextIds !== context.partIds) return;
-    updateParts(100, 0);
+    if (!live) updateParts(100, 0);
     scene.updateMatrixWorld(true);
     // a link may name the part to select within the context; otherwise the context's own focus part
     const selected = parts.find((p) => p.data.id === partId && context.partIds.includes(partId)) || parts.find((p) => p.data.id === context.focusPartId) || parts.find((p) => context.partIds.includes(p.data.id));
-    select(key.startsWith("service:") || ["motorAssembly", "motorCutaway", "beltDrive", "ejectMechanism"].includes(key) ? null : selected);
+    select(live || key.startsWith("service:") || ["openBack", "motorPlate", "flywheelStack", "lockReturn", "servoClearance", "switchBridge", "headDetail", "motorWiring", "driveStudy", "cassetteBay", "motorAssembly", "motorCutaway", "beltDrive", "ejectMechanism"].includes(key) ? null : selected);
     fitInspectionContext(key);
-    history.replaceState(null, "", location.pathname + location.search + "#context=" + encodeURIComponent(key) + "&part=" + encodeURIComponent(selected?.data.id || "") + versionSuffix());
+    rememberFragment("#context=" + encodeURIComponent(key) + "&part=" + encodeURIComponent(selected?.data.id || "") + versionSuffix());
     views.sync();
   }
   function fitInspectionContext(key, angle = "three-quarter") {
@@ -103,7 +162,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     if (!context) return;
     scene.updateMatrixWorld(true);
     const box = new T.Box3();
-    for (const p of parts) if (context.partIds.includes(p.data.id) && (!["battery", "batteryHousing"].includes(key) || context.focusBoundsIds.includes(p.data.id))) expandVisiblePartBounds(box, p);
+    for (const p of parts) if (context.partIds.includes(p.data.id) && !(key === "transport" && p.data.is_cassette && state.media === "removed") && (!["battery", "batteryHousing"].includes(key) || context.focusBoundsIds.includes(p.data.id))) expandVisiblePartBounds(box, p);
     const center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
     if (key === "cassette") {
       camera.up.set(-1, 0, 0);
@@ -116,6 +175,48 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       box.getCenter(center);
       camera.up.set(0, 0, 1);
       const direction = V([0.45, 0.8, 0.55]).normalize(), d = fitBoxDistance(box, direction, camera.up, camera.aspect);
+      cam.to(center.toArray(), center.clone().addScaledVector(direction, d).toArray());
+    } else if (key === "transport" && state.tapeSide) {
+      camera.up.set(-1, 0, 0);
+      // Fit the moving parts in the cassette plane. Keep the drive below
+      // that plane out of the fit even though it keeps running in this view.
+      const focus = state.driveClose ? ["BAY-060", "BAY-061", "HDC-040", "BAY-050"] :
+        ["BAY-010", "BAY-060", "BAY-061", "MEDIA-002", "MEDIA-004", "MEDIA-006"];
+      box.makeEmpty();
+      for (const p of parts) if (focus.includes(p.data.id) && p.group.visible) expandVisiblePartBounds(box, p);
+      box.expandByScalar(state.driveClose ? 6 : 1);
+      box.getCenter(center);
+      const direction = V(state.driveClose ? [-.26, .06, 1] : [-.21, -.035, 1]).normalize();
+      const d = fitBoxDistance(box, direction, camera.up, camera.aspect, 32, .86);
+      cam.to(center.toArray(), center.clone().addScaledVector(direction, d).toArray());
+    } else if (key === "transport") {
+      camera.up.set(0, -1, 0);
+      if (state.driveClose) {
+        box.makeEmpty();
+        for (const p of parts) if (["MTR-005","BLT-001","BLT-002","MEC-011","DRV-012","DRV-020","CAM-010","DRV-023","FWD-021"].includes(p.data.id)) expandVisiblePartBounds(box, p);
+        box.expandByScalar(1.5);
+        box.getCenter(center);
+      }
+      const direction = V(state.driveClose ? [.035, -.165, -1] : [.10, .08, -1]).normalize();
+      const d = fitBoxDistance(box, direction, camera.up, camera.aspect, 32, .88);
+      cam.to(center.toArray(), center.clone().addScaledVector(direction, d).toArray());
+    } else if (["openBack", "motorPlate", "flywheelStack", "lockReturn", "servoClearance", "switchBridge", "headDetail", "motorWiring", "driveStudy", "cassetteBay"].includes(key)) {
+      // Open at the binding strips. Zooming out reveals both end boards.
+      if (key === "motorWiring") {
+        box.makeEmpty();
+        for (const p of parts) if (["MTR-001","RET-105","RET-106","SB-102","WIR-MTR-01","WIR-MTR-02"].includes(p.data.id)) expandVisiblePartBounds(box, p);
+        box.getCenter(center);
+      }
+      if (key === "switchBridge") {
+        box.makeEmpty();
+        for (const p of parts) if (p.data.id.startsWith("SWT-")) expandVisiblePartBounds(box, p);
+        box.expandByScalar(3);
+        box.getCenter(center);
+      }
+      const front = ["cassetteBay", "servoClearance", "headDetail"].includes(key);
+      camera.up.set(front ? 1 : -1, 0, 0);
+      const direction = V(key === "motorPlate" ? [.045,-.17,1] : key === "flywheelStack" ? [.04,.94,-.39] : key === "servoClearance" ? [-.33, .16, 1] : key === "lockReturn" ? [.52,.16,-1] : key === "switchBridge" ? [.4,.46,-1] : front ? [-.44, 0, 1] : key === "motorWiring" ? [.18,.125,-1] : [.09,.035,-1]).normalize();
+      const d = fitBoxDistance(box, direction, camera.up, camera.aspect, 32, .87);
       cam.to(center.toArray(), center.clone().addScaledVector(direction, d).toArray());
     } else if (["motorAssembly", "motorCutaway"].includes(key)) {
       camera.up.set(0, 0, 1);
@@ -201,8 +302,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
   function copiedDetails() {
     return selection ? formatPartDetails(selection.details, serviceCatalog, copyTarget(selection.data.id, location, versionSuffix())) : '';
   }
-  function applyPartLink() {
-    const params = new URLSearchParams(location.hash.slice(1));
+  function applyPartLink(params = new URLSearchParams(location.hash.slice(1))) {
     const context = params.get("context");
     if (!informationOnly && contextFor(context)) {
       focusContext(context, params.get("part"));
@@ -244,10 +344,10 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       $("copyPartLink").textContent = copyTarget(part.data.id, location, versionSuffix()).label;
       // within an inspection context the link keeps it, so a reload shows the same parts
       const link = state.contextKey ? "#context=" + encodeURIComponent(state.contextKey) + "&part=" : "#part=";
-      history.replaceState(null, "", location.pathname + location.search + link + encodeURIComponent(part.data.id) + versionSuffix());
+      rememberFragment(link + encodeURIComponent(part.data.id) + versionSuffix());
       packages.ensure(part.data.package).catch(() => {
       });
-    } else if (location.hash.startsWith("#part=")) history.replaceState(null, "", location.pathname + location.search + (versionSuffix() ? "#" + versionSuffix().slice(1) : ""));
+    } else if (location.hash.startsWith("#part=")) rememberFragment(versionSuffix() ? "#" + versionSuffix().slice(1) : "");
     views.updateVisibility();
   }
   function focusPart() {
@@ -260,9 +360,11 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     }
     const { scene, camera, orbit } = stage;
     scene.updateMatrixWorld(true);
-    const box = expandVisiblePartBounds(new T.Box3(), state.selected), center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()).length();
+    const box = expandVisiblePartBounds(new T.Box3(), state.selected);
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new T.Vector3());
     const dir = camera.position.clone().sub(orbit.target).normalize();
-    cam.to(center.toArray(), center.clone().addScaledVector(dir, Math.max(20, size * 1.7)).toArray());
+    cam.to(center.toArray(), center.clone().addScaledVector(dir, Math.max(20, fitBoxDistance(box, dir, camera.up, camera.aspect))).toArray());
   }
   let componentLimit = 60, serviceLimit = 60, informationOnly = false;
   function search(append = false) {
@@ -321,7 +423,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     refreshPartInformation({ data });
     $("focus").disabled = true;
     $("isolate").disabled = true;
-    history.replaceState(null, "", location.pathname + location.search + "#part=" + encodeURIComponent(data.id) + versionSuffix());
+    rememberFragment("#part=" + encodeURIComponent(data.id) + versionSuffix());
   }
 
   function useFallbackSearch() {
@@ -332,5 +434,5 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     applyPartLink();
   }
 
-  return { dismiss, copiedDetails, clearInspectionContext, focusContext, fitInspectionContext, focusServiceEntry, refreshPartInformation, applyPartLink, select, focusPart, search, useFallbackSearch, showInformationOnly };
+  return { dismiss, toggleDriveView, toggleTapeSide, toggleBoards, copiedDetails, clearInspectionContext, focusContext, fitInspectionContext, focusServiceEntry, refreshPartInformation, applyPartLink, select, focusPart, search, useFallbackSearch, showInformationOnly };
 }

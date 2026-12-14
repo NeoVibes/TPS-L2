@@ -5,12 +5,14 @@ import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
-import {VIEW, serviceCatalog, json, TARGETS} from '../tools/integrity.mjs';
+import {VIEW, serviceCatalog, json, TARGETS, repositoryProblem} from '../tools/integrity.mjs';
 import {parseCsv} from '../viewer/service-catalog.mjs';
 import {readView} from '../tools/compare.mjs';
 import {confirmation, MASTER_COLUMNS} from '../tools/confirmation.mjs';
 import {exteriorStates} from '../viewer/exterior.mjs';
 
+assert.equal(repositoryProblem('https://github.com/example/project'), null);
+for (const bad of ['example/.', 'example/..', '../project']) assert(repositoryProblem('https://github.com/' + bad));
 const text = readFileSync(path.join(VIEW, 'master-parts.csv'), 'utf8'), [header, ...lines] = parseCsv(text);
 const rows = lines.map(r => Object.fromEntries(header.map((name, i) => [name, r[i]])));
 assert.deepEqual(header, MASTER_COLUMNS);

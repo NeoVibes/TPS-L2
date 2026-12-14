@@ -28,7 +28,7 @@ check('Every clickable or moving owner exists in the current authoritative expor
 });
 check('Physical transport actions use the same reducer with independent cover operation', () => {
   const state = createOperatingState();
-  for (const [partId, mode] of [['CTL-03', 'play'], ['CTL-01', 'ff'], ['CTL-02', 'rew']]) {
+  for (const [partId, mode] of [['CTL-01', 'ff'], ['CTL-02', 'rew']]) {
     dispatchOperating(state, actionForControl(partId, state)); assert.equal(state.mode, mode);
   }
   dispatchOperating(state, actionForControl('CTL-04', state)); assert.equal(state.mode, 'rew');
@@ -39,6 +39,26 @@ check('Physical transport actions use the same reducer with independent cover op
   dispatchOperating(state, actionForControl('CTL-04', state)); advanceOperating(state,2); assert.equal(state.media,'ejected');
   dispatchOperating(state, actionForControl('CTL-03', state)); assert.equal(state.mode, 'play');
   dispatchOperating(state, actionForControl('EXT-031', state)); assert.equal(state.door, false);
+});
+check('Cue and Review release to PLAY, while ordinary winds from STOP latch', () => {
+  for (const [id, mode, other] of [['CTL-01', 'ff', 'CTL-02'], ['CTL-02', 'rew', 'CTL-01']]) {
+    const state = createOperatingState();
+    assert.equal(actionForControl(id, state, 'press'), null);
+    dispatchOperating(state, actionForControl(id, state, 'click'));
+    assert.equal(state.mode, mode);
+    assert.equal(actionForControl(id, state, 'release'), null);
+    dispatchOperating(state, actionForControl('CTL-03', state));
+    for (const phase of ['release', 'cancel', 'blur', 'hidden']) {
+      dispatchOperating(state, actionForControl(id, state, 'press'));
+      assert.equal(state.mode, mode);
+      assert.equal(state.cue, mode);
+      assert.equal(actionForControl(other, state, 'release'), null);
+      dispatchOperating(state, actionForControl(id, state, phase));
+      assert.equal(state.cue, null);
+      assert.equal(state.mode, 'play');
+      assert.equal(actionForControl(id, state, 'click'), null);
+    }
+  }
 });
 check('Hot Line is explicitly held and releases on every interruption; clicking cannot latch it', () => {
   const state = createOperatingState();

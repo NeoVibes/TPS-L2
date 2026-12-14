@@ -1,16 +1,16 @@
 # Licences
 
-- **This project (the model, its content, the music recording, the scripts and the viewer code):** MIT. Keep the copyright notice and the licence text with any copy.
-- **three.js 0.185.1** (bundled into `view/index.html`): MIT. Source: https://github.com/mrdoob/three.js
-- **esbuild 0.28.1** (used to build the page; not included): MIT. Source: https://github.com/evanw/esbuild
-- **Liberation Sans and Liberation Serif 2.1.5** (the accessories' lettering, as geometry and in the cells' printed sleeve; no font files are included): SIL Open Font License 1.1. Source: https://github.com/liberationfonts/liberation-fonts
-- Blender and Node are tools you install yourself; they are not part of this kit.
+- **Portable Tape Player** uses the [MIT licence](LICENSE) for the project's model, generated artwork, music recording, scripts and viewer code. Keep the copyright notice and licence text with copies.
+- **[three.js 0.185.1](https://github.com/mrdoob/three.js)** supplies the 3D renderer and controls in both the folder viewer and the single-file player. It uses the MIT licence.
+- **[esbuild 0.28.1](https://github.com/evanw/esbuild)** bundles the viewer under the MIT licence. **[axe-core 4.14.0](https://github.com/dequelabs/axe-core)** runs accessibility checks under the Mozilla Public License 2.0. The kit's lockfile lists these tools. Neither tool ships in the player.
+- **[Liberation Sans, Liberation Mono and Liberation Serif 2.1.5](https://github.com/liberationfonts/liberation-fonts)** supply lettering for the accessories, printed battery sleeves and identification labels. The font software uses the SIL Open Font License 1.1.
+- Blender and Node are separate tools you install to edit or rebuild the kit.
 
-Sony, TPS-L2, Walkman, MDR-3L2 and AC-31 are names of their owners' products, and UL is its owner's certification mark; they are used here to say what the model depicts. This project is unofficial and is not endorsed by Sony.
+Sony, TPS-L2, Walkman, MDR-3L2 and AC-31 are names of their owners' products. UL is its owner's certification mark. The model uses them to identify what it depicts. This project is unofficial and has no endorsement from Sony.
 
-Nothing from the sources is included: no photographs and no service manual pages. The music on the tape is an arrangement of Pachelbel's Canon in D from a public-domain score (Max Seiffert's 1929 edition), played with GarageBand's built-in instruments. The viewer's other sounds are generated tones. Lettering on the player is geometry drawn from Arial, Arial Bold, Times New Roman Bold and Blender's built-in font; no font files are included, and whether the font licences cover sharing such outlines has not been settled by this project. The accessories' lettering is drawn from the Liberation fonts listed above.
+The kit includes no reference photographs, service manual pages or font files. Some lettering on the player consists of geometry drawn from Arial, Arial Bold, Times New Roman Bold and Blender's built-in font. The project has not established whether those font licences cover sharing the outlines.
 
-The full licence texts follow.
+The recording is an arrangement of Pachelbel's Canon in D from a public-domain score (Max Seiffert's 1929 edition), played with GarageBand's built-in instruments. The viewer synthesises the test tone and simulated room sound.
 
 ---
 
@@ -94,4 +94,112 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+---
+
+## SIL Open Font License 1.1 (Liberation fonts)
+
+```
+Digitized data copyright (c) 2010 Google Corporation
+	with Reserved Font Arimo, Tinos and Cousine.
+Copyright (c) 2012 Red Hat, Inc.
+	with Reserved Font Name Liberation.
+
+This Font Software is licensed under the SIL Open Font License,
+Version 1.1.
+
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+
+PREAMBLE The goals of the Open Font License (OFL) are to stimulate
+worldwide development of collaborative font projects, to support the font
+creation efforts of academic and linguistic communities, and to provide
+a free and open framework in which fonts may be shared and improved in
+partnership with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves.
+The fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works.  The fonts and derivatives,
+however, cannot be released under any other type of license.  The
+requirement for fonts to remain under this license does not apply to
+any document created using the fonts or their derivatives.
+
+ 
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such.
+This may include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components
+as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting ? in part or in whole ?
+any of the components of the Original Version, by changing formats or
+by porting the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical writer
+or other person who contributed to the Font Software.
+
+
+PERMISSION & CONDITIONS
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,in
+   Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+   redistributed and/or sold with any software, provided that each copy
+   contains the above copyright notice and this license. These can be
+   included either as stand-alone text files, human-readable headers or
+   in the appropriate machine-readable metadata fields within text or
+   binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+   Name(s) unless explicit written permission is granted by the
+   corresponding Copyright Holder. This restriction only applies to the
+   primary font name as presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+   Software shall not be used to promote, endorse or advertise any
+   Modified Version, except to acknowledge the contribution(s) of the
+   Copyright Holder(s) and the Author(s) or with their explicit written
+   permission.
+
+5) The Font Software, modified or unmodified, in part or in whole, must
+   be distributed entirely under this license, and must not be distributed
+   under any other license. The requirement for fonts to remain under
+   this license does not apply to any document created using the Font
+   Software.
+
+
+ 
+TERMINATION
+This license becomes null and void if any of the above conditions are not met.
+
+ 
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT.  IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER
+DEALINGS IN THE FONT SOFTWARE.
 ```

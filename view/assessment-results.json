@@ -1,12 +1,12 @@
 {
  "what": "Results of checking the model against edit/targets.json and edit/assessments.json. Written by \"npm run build\"; do not edit. Issue numbers refer to this project's GitHub issues.",
- "version": "0.3.3",
+ "version": "0.3.4",
  "bound_to": {
-  "model": "db2eb8daff696364099bd2ac428e0ebe8f4e3c5b38a5361ee66feaa0e7156ed2",
-  "targets": "2e12cb1ee735faa6a2751c150026299bcf9d237c7a808be5df5085a1c06338d2",
+  "model": "6e15240b636b710b092f02969fd75bca15e8e338cf6fb4a1405a1ce459e40af1",
+  "targets": "ec611ba8aabff20c9a7bd3c69e39fe711dc2faf19a9279c2b65096d6f51a184d",
   "assessments": "799ed8053f15702312beb4049d62c17aad9190331f0a37970294c928c7568111",
   "service_list": "96352c370b1f27430102c61d49346858d705525a49ecfaade9ff2cacbcd7119d",
-  "parts_ledger": "9a3914d77152a40d9913a740a004439fc660ef819a8260f1ffbe558d0959967a"
+  "parts_ledger": "d27010ab4ddf42d564726ac3ad506a1fd3e3a196390aa55cc3a5cb3cf510d26e"
  },
  "levels": [
   "Not modelled",
@@ -18,8 +18,8 @@
   "Level 5 corroborated by at least two people using two different physical units"
  ],
  "rows_at_each_level": {
-  "0": 15,
-  "1": 572
+  "0": 10,
+  "1": 577
  },
  "check_totals": {
   "wiring": {
@@ -35,8 +35,8 @@
    "no data": 0
   },
   "envelope": {
-   "pass": 23,
-   "fail": 8,
+   "pass": 26,
+   "fail": 5,
    "info": 0,
    "no data": 0
   },
@@ -279,14 +279,14 @@
   },
   "window.opening_width": {
    "definition": "43c4a5ab8ae030b2",
-   "outcome": "fail",
+   "outcome": "pass",
    "checks": [
     "window.opening_width"
    ]
   },
   "window.opening_height": {
    "definition": "291eacae2b83daea",
-   "outcome": "fail",
+   "outcome": "pass",
    "checks": [
     "window.opening_height"
    ]
@@ -876,7 +876,7 @@
   },
   "lid.window_centre_fraction_of_lid_width": {
    "definition": "7b47fe41f937fe1d",
-   "outcome": "fail",
+   "outcome": "pass",
    "checks": [
     "lid.window_centre_fraction_of_lid_width"
    ]
@@ -1000,7 +1000,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 40,
+   "value": 42,
    "expected": 0,
    "allowed": [
     0,
@@ -1035,6 +1035,7 @@
     "EXT-061",
     "GRL-001",
     "GRL-717",
+    "HDC-005",
     "JB-001",
     "MB-001",
     "MB-101",
@@ -1045,13 +1046,14 @@
     "MEDIA-003",
     "MEDIA-005",
     "RES-103",
+    "RET-101",
     "SB-001",
     "STP-003",
     "SWT-002",
     "SWT-003"
    ],
    "status": "fail",
-   "note": "521 parts: 481 are closed solids, 40 are not. A part is one closed shell, or as many as its object declares in closed_shells (a wire's core inside its jacket is two). Vertices closer than 0.001 mm are joined; lettering is left out. The 39 accessory parts are not held to this (24 are closed solids)."
+   "note": "526 parts: 484 are closed solids, 42 are not. A part is one closed shell, or as many as its object declares in closed_shells (a wire's core inside its jacket is two). Vertices closer than 0.001 mm are joined; lettering is left out. The 39 accessory parts are not held to this (24 are closed solids)."
   },
   {
    "group": "envelope",
@@ -1128,7 +1130,7 @@
    "target": "body.depth",
    "uses": [],
    "variant": null,
-   "value": 29.774,
+   "value": 29.68,
    "expected": 29.75,
    "allowed": [
     29,
@@ -1232,7 +1234,7 @@
    "target": "window.opening_width",
    "uses": [],
    "variant": null,
-   "value": 24.51,
+   "value": 27.7,
    "expected": 27.3,
    "allowed": [
     26.7,
@@ -1244,8 +1246,8 @@
     "EXT-031",
     "EXT-032"
    ],
-   "status": "fail",
-   "note": "Model has a flat pane and a printed surround, no bevelled opening; the pane is compared."
+   "status": "pass",
+   "note": "The pane is measured across its full width. The stepped surround overlaps the pane edge."
   },
   {
    "group": "envelope",
@@ -1253,7 +1255,7 @@
    "target": "window.opening_height",
    "uses": [],
    "variant": null,
-   "value": 66.26,
+   "value": 68.2,
    "expected": 68.2,
    "allowed": [
     67.8,
@@ -1265,7 +1267,7 @@
     "EXT-031",
     "EXT-032"
    ],
-   "status": "fail",
+   "status": "pass",
    "note": ""
   },
   {
@@ -1274,7 +1276,7 @@
    "target": "window.right_edge_to_strip",
    "uses": [],
    "variant": null,
-   "value": 26.904,
+   "value": 27.334,
    "expected": 26.75,
    "allowed": [
     26.05,
@@ -1294,7 +1296,7 @@
    "target": "window.bottom_to_body_bottom",
    "uses": [],
    "variant": null,
-   "value": 23.62,
+   "value": 23.75,
    "expected": 23.75,
    "allowed": [
     23.25,
@@ -1314,7 +1316,7 @@
    "target": "body.depth_over_width",
    "uses": [],
    "variant": null,
-   "value": 0.3391,
+   "value": 0.338,
    "expected": 0.324,
    "allowed": [
     0.319,
@@ -1337,7 +1339,7 @@
    "target": "body.depth_minimum_from_stack",
    "uses": [],
    "variant": null,
-   "value": 29.774,
+   "value": 29.68,
    "expected": null,
    "allowed": [
     27.9,
@@ -1420,7 +1422,7 @@
    "target": "lid.window_centre_fraction_of_lid_width",
    "uses": [],
    "variant": null,
-   "value": 0.462,
+   "value": 0.4342,
    "expected": 0.426,
    "allowed": [
     0.416,
@@ -1432,7 +1434,7 @@
     "EXT-030",
     "EXT-031"
    ],
-   "status": "fail",
+   "status": "pass",
    "note": "From the lid's plain-side edge to the window pane's centre, over the lid's width."
   },
   {
@@ -1441,7 +1443,7 @@
    "target": "window.left_margin",
    "uses": [],
    "variant": null,
-   "value": 21.37,
+   "value": 17.75,
    "expected": 14.9,
    "allowed": [
     14.1,
@@ -3511,7 +3513,7 @@
    "target": "flywheel.front_face_behind_pin_flange",
    "uses": [],
    "variant": null,
-   "value": 4.66,
+   "value": 4.43,
    "expected": 3.34,
    "allowed": [
     2.84,
@@ -3533,7 +3535,7 @@
    "target": "cell.aa_diameter_max",
    "uses": [],
    "variant": null,
-   "value": 14.5508,
+   "value": 14.54,
    "expected": null,
    "allowed": [
     14.5,
@@ -3769,7 +3771,7 @@
    "target": "flywheel.groove_width",
    "uses": [],
    "variant": null,
-   "value": 1.68,
+   "value": 1.83,
    "expected": 1.83,
    "allowed": [
     1.63,
@@ -3781,7 +3783,7 @@
     "MEC-011"
    ],
    "status": "pass",
-   "note": "From the main disc's back to the upper flange's front. Kept narrow in the model to stay under the thrust bridge as modelled."
+   "note": "From the main disc's back to the upper flange's front."
   },
   {
    "group": "parts",
@@ -3789,7 +3791,7 @@
    "target": "flywheel.upper_flange_thickness",
    "uses": [],
    "variant": null,
-   "value": 0.82,
+   "value": 0.96,
    "expected": 0.96,
    "allowed": [
     0.81,
@@ -3809,7 +3811,7 @@
    "target": "flywheel.upper_flange_diameter",
    "uses": [],
    "variant": null,
-   "value": 22.6,
+   "value": 21.6,
    "expected": 21.6,
    "allowed": [
     20.6,
@@ -5100,6 +5102,21 @@
    ]
   },
   "BAT-061": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "BAT-062": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -9569,6 +9586,21 @@
     }
    ]
   },
+  "MEC-017": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
   "MEDIA-001/original": {
    "level": 1,
    "checklist": "placeholder",
@@ -10305,6 +10337,21 @@
    ]
   },
   "MTR-050": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "MTR-051": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -11175,6 +11222,36 @@
    ]
   },
   "RET-104": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "RET-105": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "RET-106": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -13285,11 +13362,6 @@
   "P-0569",
   "P-0571",
   "P-0572",
-  "P-0573",
-  "P-0574",
-  "P-0575",
-  "P-0576",
-  "P-0577",
   "P-0578"
  ]
 }

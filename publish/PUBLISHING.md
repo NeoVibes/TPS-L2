@@ -1,31 +1,39 @@
 # Releasing your own version
 
-The release tools prepare and check a ZIP; they never rebuild or upload it. **Committed `view/` is the shipping artifact.** Pages serves those same files alongside the license notices. Build during development, commit the resulting output with its sources, then validate and package those exact bytes.
+The ZIP tool packages the existing `view/` folder. The standalone builder embeds that same viewer in a separate HTML file. Neither command uploads anything. For a website, serve the contents of `view/` with `LICENSE` and `LICENSES.md`. Keep the built files and their sources together in version control.
 
 ## Before you share
 
-1. During development, in `rebuild/`, use `npm run build` when the native model, model settings or export tools changed. For viewer-only changes such as a theme change, use `npm run build:viewer`; it verifies the existing geometry against its build record before reusing it. Run `npm run test:release` against current native/reference working files in either case. Run `npm run accept` only after reviewing intentional geometry or assessment changes. Normal tests never update accepted or reference baselines. `accepted.json` records reviewed part content, target definitions/outcomes and assessment levels; it is not a claim that every software test passed.
-2. Check the Blender file for your computer's folder paths (Blender keeps them in its screen layout). Preserve a previously reviewed native file when it is unchanged. If the check finds private paths, remove them before publishing. From the kit folder:
+1. Follow the [build guide](../rebuild/REBUILDING.md) for the pinned tools and locked packages. Use `npm run build` in `rebuild/` after native edits. Use `npm run build:viewer` for viewer, licence or list-only changes. Inspect every changed fingerprint against the intended edit and a supporting comparison before running `npm run accept`. Normal tests never update the reference files. The accepted model record covers part content, target definitions and outcomes, and assessment levels. Release checks are separate.
+2. Check the Blender layout, embedded file paths, custom properties and image names for private information. Keep a reviewed native file unchanged if it is already clean. To reset a layout that remembers private folders, run the following from the kit root on a working copy.
 
    ```sh
-   HOME=/tmp/portable-tape-player blender --background --factory-startup --disable-autoexec --python publish/clean_blender_file.py
+   HOME=/tmp/portable-tape-player blender --background --factory-startup --disable-autoexec --python-exit-code 2 --python publish/clean_blender_file.py
    ```
 
-   Run a full rebuild after changing the native file; `npm test` warns while a home or temporary profile path is still there. Only the exact neutral folder above (and its macOS `/private/tmp/` spelling) is exempt; temporary folders can also reveal user or tool information.
-3. Set the new version in `rebuild/config/release.json`, `rebuild/package.json` and `rebuild/package-lock.json`, then `npm run build:viewer`.
-4. On the final candidate, run `npm run check`, `npm run test:fast`, and `npm run test:release`. The fast suite must have zero skips. The release suite needs current native/reference working files and allows no unexpected skips. Run `node publish/walkthrough/run.mjs` (Chrome, from disk and hosted). Check real Safari by hand from disk and hosted: startup, the views, the drawers, the Actions menu, transport, sound and full screen. Firefox is not tested; say so in the README. Record unavailable checks as incomplete, not passed. Keep logs, traces, screenshots and temporary fixtures in `rebuild/build/` or outside the kit.
+   Inspect the result and run a full build after changing the native file. `npm test` warns about home or temporary profile paths. Only the neutral folder above and its macOS `/private/tmp/` spelling are exempt.
+3. Set the version in `rebuild/config/release.json`, `rebuild/package.json` and `rebuild/package-lock.json`. Refresh the model images in `publish/github/three-versions.png` and `rebuild/viewer/social-preview.png` when appearance changes. Run `npm run build:viewer` after updating the preview source. Check `README.md` and the external release notes for accuracy.
+4. In `rebuild/`, run `npm run check`, `npm run test:fast` and `npm run test:release`. Require zero failures and zero skips. The release suite needs current native working files. From the kit root, run `node publish/walkthrough/run.mjs` for Chrome on disk and HTTP. Check real Safari from disk and HTTP for startup, views, drawers, Actions, transport, audio and full screen. Record unavailable checks as incomplete. Keep logs, screenshots and test evidence in `rebuild/build/` or outside the kit.
 
-   For appearance changes, check System, Light and Dark during loading and after startup, including delayed or failed geometry, live device preference changes, blocked storage and Reset. Verify that a theme switch preserves the current selection, camera, transport, tape position and audio, including a pending STOP/EJECT stroke. Check text, controls, keyboard focus, canvas labels and selection highlights at desktop and narrow widths. Keep the existing light assembled and separated backdrops and the model's materials, lighting and exposure. Use the intended explicit theme when creating screenshots for comparison or publication.
+   Check System, Light and Dark during loading and after startup, including delayed or failed geometry, live device preference changes, blocked storage and Reset. Verify that switching themes preserves the current selection, camera, transport, tape position and audio, including a pending STOP/EJECT stroke. Check text, controls, keyboard focus, canvas labels and selection highlights at desktop and narrow widths. Use an explicit theme for comparison pictures.
+5. From the kit root, build the offline file in an existing folder outside the kit and scan it.
 
-5. Make the ZIP without another rebuild:
+   ```sh
+   node publish/build_offline_player.mjs ../TPS-L2.html
+   node publish/scan-secrets.mjs ../TPS-L2.html
+   node publish/walkthrough/run.mjs --offline=../TPS-L2.html
+   ```
+
+   Open the isolated file in a fresh browser profile with networking disabled. Verify audio, the drive and tape close-ups, the four Parts filters, CSV download, and a full teardown. Check a paused operation, undo, same-tab resumption and a fresh teardown on reload. Compare the entire viewer and the standalone HTML byte for byte with a clean build from a second copy of the editable sources, including a fresh native export. Repeat affected checks after any correction.
+6. Package the tested kit without rebuilding it.
 
    ```sh
    node publish/release.mjs
    ```
 
-   It stops if the kit breaks a rule, `view/` is out of date, the model has unaccepted changes, or a file that ships holds a password, PIN, key, token, e-mail address or other personal detail, a home folder or a name from your computer (`publish/scan-secrets.mjs`; the repository's checks run it on every push too). Otherwise it extracts the ZIP into a temporary directory and checks its complete inventory and hashes against the candidate, then writes the ZIP beside the kit with its checksum, a SHA256SUMS file and a file list. Give last release's list as a second argument to see what was added or removed. There is no second browser run on the extracted copy: matching hashes establish it contains the tested bytes.
+   The release tool rejects broken rules, stale output, unreviewed model changes and privacy findings. It extracts the ZIP in a temporary folder, compares its full inventory and hashes with the candidate, then writes the ZIP, ZIP checksum, per-file SHA256SUMS and file list beside the kit. To change the destination, pass an external folder as the first argument. An optional second argument names the previous file list for comparison.
 
-The ZIP holds every file in the kit except the build's scratch folders, hidden files, backups and archives. The kit describes the current version only; "what changed" belongs in your release notes.
+Keep the standalone file, its checksum and release notes alongside the ZIP. The ZIP includes the kit sources and the offline builder. Generated working files, installed dependencies, hidden files, backups and archives stay out. Keep all private records and research outside the kit.
 
 ## Taking contributions
 
@@ -46,15 +54,15 @@ Before every push, run `node publish/scan-secrets.mjs --git-new` in the reposito
 Validate the candidate before packaging; use disposable copies for rebuild/edit experiments:
 
 - double-click the candidate's `view/index.html` in Chrome and Safari
-- let Chrome use the viewer, opened from disk and served from a subfolder (about a minute; on GitHub, where Chrome draws in software, 15 to 30 minutes):
+- run the Chrome walkthrough against the folder viewer from disk and a hosted subfolder. Software rendering can take much longer than local hardware acceleration.
 
   ```sh
   node publish/walkthrough/run.mjs
   ```
 
-  It opens the page and checks that nothing fails or reaches outside its folder; both rows on one line from desktop to phone width; the four views; the drawers; the transport; every item of the Actions menu, and the same actions with the mouse on the model; the sound; isolating a part; full screen; the three exterior versions; the tour; text contrast in light and dark; and the page without 3D or with a geometry file missing. Each check says in plain words what is wrong. It needs Chrome (set `CHROME_BIN` if it is somewhere unusual) and the packages from `npm ci` in `rebuild/`. `--file` or `--hosted` runs one way of opening it, `--only=sound,parts` named checks. Results and a few pictures go to `rebuild/build/walkthrough/`.
+  It opens the page and checks that nothing fails or reaches outside its folder; both rows on one line from desktop to phone width; the four views; the drawers; the transport and service bench; every item of the Actions menu, and the same actions with the mouse on the model; the sound; isolating a part; full screen; the three exterior versions; the tour; text contrast in light and dark; and the page without 3D or with a geometry file missing. Each check says in plain words what is wrong. It needs Chrome (set `CHROME_BIN` if it is somewhere unusual) and the packages from `npm ci` in `rebuild/`. `--file` or `--hosted` runs one way of opening it, `--only=sound,parts` named checks. Results and a few pictures go to `rebuild/build/walkthrough/`.
 - in `rebuild/`: `npm ci`, `npm run build`, `npm test`
-- `node rebuild/tools/compare.mjs "/path/to/previous kit" .` lists every part, pose and motion sample that differs from the previous release
+- `node rebuild/tools/compare.mjs "../Previous kit" . --report ../comparison.json` compares the two viewers and writes a private report. Full-resolution and native motion comparisons require working files in both copies. Check for a truncated difference list.
 - try real edits on throwaway copies:
 
   ```sh
@@ -72,6 +80,6 @@ Validate the candidate before packaging; use disposable copies for rebuild/edit 
 
 `view/` is a complete static site and works from any web host or subfolder. Serve `LICENSE` and `LICENSES.md` alongside it. Copy `publish/github/validate.yml` and `publish/github/pages.yml` to `.github/workflows/` in your repository. The validation workflow checks integrity, freshness and fast tests on macOS, Linux and Windows, and runs Chrome against local files and a hosted subfolder on Linux. The manually triggered Pages workflow validates the committed files and includes both license notices without rebuilding. Native release checks run where the supported Blender executable and the checked-in `.blend` source are available; generated working files are recreated there and are not shipped.
 
-The completion gate retains D1–D7 regression coverage and requires integrity/freshness, zero unexpected software/native skips, Chromium file/hosted automation, the appearance and browser smoke checks above, and ZIP hash comparison. The dark-mode requirements are recorded in `FOLLOW_UPS.md`. Further publication automation and new collision calibration remain separate tracks.
+Release checks include D1–D7 regression coverage, integrity and freshness, software and native suites without skips, the browser and appearance checks above, byte comparison and ZIP verification. The dark-mode requirements are recorded in `FOLLOW_UPS.md`. Further publication automation and new collision calibration remain separate tracks.
 
 Do not publish Chrome network logs, build logs or anything from your home folder.

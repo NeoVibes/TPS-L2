@@ -3,7 +3,12 @@ import {mkdtemp, writeFile, rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import {computerPathsIn} from '../tools/blend_file.mjs';
+import {computerPathsIn, readBlend} from '../tools/blend_file.mjs';
+
+// Saved viewport settings can retain an image name after a NUL terminator.
+const native = await readBlend(new URL('../../edit/Portable Tape Player.blend', import.meta.url));
+assert.ok(!/\.(?:jpe?g|heic|webp|png|mov|mp4)\x00/i.test(native.toString('latin1')),
+  'Remove image and video filenames from the native file, including leftover bytes in layout fields');
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'ptp-blend-privacy-'));
 try {

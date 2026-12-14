@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-// Labels are original artwork. Source photographs guide construction, never textures.
+// Draw the original cassette labels directly on the canvas.
 function labelTexture(which, back=false) {
  const side=back?'B':'A';
  const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=256;

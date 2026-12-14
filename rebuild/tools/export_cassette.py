@@ -2,7 +2,7 @@
 
 Blender --background --factory-startup --disable-autoexec --python this_file
 The current native supplies the frozen owner transforms/interfaces, not old-app
-geometry. Photo topology and explicitly estimated dimensions are in parameters.
+geometry. Parameters define the construction and estimated dimensions.
 """
 import bpy, bmesh, gzip, hashlib, json, math, struct, sys
 from pathlib import Path

@@ -25,7 +25,7 @@ export async function serviceCatalog() {
 }
 
 /** What is wrong with the repository setting of config/release.json, or null. It becomes the address the Report buttons open. */
-export const repositoryProblem = address => !address || /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(address) ? null
+export const repositoryProblem = address => !address || /^https:\/\/github\.com\/[A-Za-z0-9-]+\/(?!\.{1,2}$)[\w.-]+$/.test(address) ? null
   : '"repository" in config/release.json must be empty or a GitHub repository address (https://github.com/owner/name)';
 
 export async function json(relative) {
@@ -67,7 +67,8 @@ export async function walk(folder) {
 const BLENDER_STAGE_GROUPS = [['export_model.py'], ['measure_parts.py', 'native_regression.py'], ['pack_geometry.py', 'export_cassette.py'], ['measure_targets.py']];
 const BLENDER_STAGES = BLENDER_STAGE_GROUPS.flat();
 const BLENDER_HELPERS = ['part_schema.py', 'build_io.py', 'motion_samples.py', 'belt_geometry.py', 'solid_measure.py'];
-export const blenderStageGroups = () => BLENDER_STAGE_GROUPS.map(group => [...group]);
+export const blenderStageGroups = () => process.env.PTP_BLENDER_SERIAL === '1'
+  ? BLENDER_STAGES.map(script => [script]) : BLENDER_STAGE_GROUPS.map(group => [...group]);
 
 /** Files that decide what the Blender stages produce: the model, the settings and the Blender scripts. */
 export async function modelInputs() {
@@ -80,7 +81,7 @@ export async function modelInputs() {
 
 /** Files that decide what the page and the lists beside it contain: the viewer source, the settings, and the four lists in edit/. */
 export async function viewerInputs() {
-  const paths = [...(await walk('viewer')), 'package.json', 'package-lock.json', 'config/model.json', 'config/release.json', 'tools/build.mjs', 'tools/build_viewer.mjs', 'tools/integrity.mjs', 'tools/targets.mjs', 'tools/confirmation.mjs', 'tools/compare.mjs', SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER];
+  const paths = ['../LICENSES.md', ...(await walk('viewer')), 'package.json', 'package-lock.json', 'config/model.json', 'config/release.json', 'tools/build.mjs', 'tools/build_viewer.mjs', 'tools/integrity.mjs', 'tools/targets.mjs', 'tools/confirmation.mjs', 'tools/compare.mjs', SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER];
   return Object.fromEntries(await Promise.all(paths.sort().map(async p => [p, await fileHash(p)])));
 }
 

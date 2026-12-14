@@ -2,7 +2,7 @@
 // Samples are assembled at run time so that no real-looking key or address is ever stored in the kit.
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
-import {deflateRawSync, crc32} from 'node:zlib';
+import {deflateRawSync, crc32, zstdCompressSync} from 'node:zlib';
 import os from 'node:os';
 import path from 'node:path';
 import {scanText, scanBuffer, scanFiles, filesIn} from '../../publish/scan-secrets.mjs';
@@ -83,6 +83,17 @@ assert.ok(carries('photo.png', png(chunk(j('eX', 'If'), cameraBlock.subarray(6))
 assert.ok(carries('photo.png', png(chunk('iTXt', Buffer.from(j('XML:com.adobe', '.xmp'), 'latin1')))), 'a PNG with an editing-program data block was not reported');
 assert.ok(!carries('plain.jpg', jpeg(null)) && !carries('plain.png', png()), 'a picture with no camera data was reported');
 assert.ok(!carries('notes.txt', cameraBlock), 'only pictures are checked for camera data');
+// Look past an earlier clean texture in a compressed model, including in a ZIP.
+const native = data => zstdCompressSync(Buffer.concat([Buffer.from('BLENDER-v502\0'), png(), data]));
+for (const type of ['eXIf','tEXt','iTXt','zTXt','tIME','pHYs','oFFs']) {
+  const packed = native(png(chunk(type, Buffer.alloc(12))));
+  assert.ok(carries('test.blend', packed) && carries('kit.zip', zip('test.blend', packed)), type);
+}
+assert.ok(!carries('test.blend', native(png(chunk('IDAT', Buffer.from('eXIf'))))));
+assert.ok(scanBuffer('test.blend', native(Buffer.from('clean\0old.' + 'jpg\0'))).some(f => f.rule === 'media-path'));
+for (const audio of [Buffer.from('ID3'), Buffer.concat([Buffer.from('TAG'), Buffer.alloc(125)])])
+  assert.ok(scanBuffer('sound.mp3', audio).some(f => f.rule === 'audio-data'));
+assert.equal(scanBuffer('sound.mp3', Buffer.from('sampleID3sample')).length, 0);
 // A TIFF keeps the camera's make, model and serial number as tags in its own directory, not in an EXIF block.
 const tiff = tags => {   // little-endian, one directory of ASCII tags at offset 8, values after it
   const head = Buffer.from([0x49, 0x49, 0x2a, 0, 8, 0, 0, 0]), count = Buffer.alloc(2), entries = [], values = [];

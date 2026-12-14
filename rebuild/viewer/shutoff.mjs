@@ -1,0 +1,79 @@
+// CAM-010's nine-tooth pinion moves the rack by three pitches. These
+// engagement windows are fitted to the model, not measured shut-off times.
+const turn = 2 * Math.PI, pitch = turn / 9, travel = 3 * pitch;
+const entry = pitch * 3 / 16;
+const wrap = x => {
+  const a = (x % turn + turn) % turn;
+  return a > turn - 1e-9 ? 0 : a;
+};
+const clamp = x => Math.min(1, Math.max(0, x));
+const ease = x => { const t = clamp(x); return t * t * (3 - 2 * t); };
+const lift = .075, retract = .105;
+
+// 'used' is motor time up to the stall in this frame. The drive and
+// operating-state integrators must plan from exactly the same cam angle.
+export function planShutoff(cam, used = 0) {
+  const rate = cam?.spin?.play?.rate;
+  if (!(rate > 0 && Number.isFinite(rate) && Number.isFinite(cam.phase))) return {elapsed: 0};
+  const phase = cam.phase + used * rate;
+  // Keep the high part of the cam clear throughout the three-pitch stroke.
+  // The roller must clear the high lobe even with the rack fully in.
+  // The two entry teeth keep the entire stroke between 280° and 80°.
+  const lead = entry + Math.min(...[7, 8].map(i => wrap(i * pitch - phase - entry)));
+  const motor = (lead + travel) / rate;
+  return {elapsed: 0, lead, rate, motor, duration: motor + lift + retract};
+}
+
+export function camProgress(cycle) {
+  const angle = cycle.rate * cycle.elapsed - cycle.lead;
+  const returned = cycle.elapsed - cycle.motor;
+  // The rack begins travelling as its teeth enter the pinion. At release
+  // lift it clear of the stationary teeth before sliding it back.
+  const mesh = clamp((angle + entry) / (2 * entry)) * (1 - ease(returned / lift));
+  const trip = clamp(angle / travel) * (1 - ease((returned - lift) / retract));
+  const detector = ease(cycle.elapsed / Math.min(.16, cycle.lead / cycle.rate));
+  return {stalled: true, mesh, trip, detector};
+}
+
+// Contact of the third gear's eccentric rib with the rounded blade foot.
+// Local origin is the gear centre. Dimensions in mm from the exported rig.
+// The return spring holds the blade at its stop while the rib clears it.
+const face = Math.atan2(.829,.559), pivotX = 10.15, pivotY = -.05;
+const footX = 5.85*Math.cos(face)-pivotX, footY = 5.85*Math.sin(face)-pivotY;
+// Fit the rolling shoe to the blade stroke.
+// The measured eccentric and the three gear centres stay fixed.
+export const outAngle = -9 * Math.PI / 180;
+export const shoeRadius = Math.hypot(
+  pivotX + footX*Math.cos(outAngle)-footY*Math.sin(outAngle),
+  pivotY + footX*Math.sin(outAngle)+footY*Math.cos(outAngle)
+) - 2.5 - 3.3;
+export function camLift(phase) {
+  const x = pivotX + 2.5*Math.cos(face+phase);
+  const y = pivotY + 2.5*Math.sin(face+phase);
+  function clears(lift) {
+    const c = Math.cos(lift*outAngle), s = Math.sin(lift*outAngle);
+    const dx = x + c*footX - s*footY, dy = y + s*footX + c*footY;
+    return dx*dx + dy*dy >= (3.3+shoeRadius)**2;
+  }
+  if (clears(0)) return 0;
+  let lo = 0, hi = 1;
+  for (let i=0;i<16;i++) {
+    const mid = (lo+hi)/2;
+    if (clears(mid)) hi = mid; else lo = mid;
+  }
+  return hi;
+}
+
+export function shutoffWeights(role, phase, stage) {
+  const {mesh, trip} = stage;
+  if (role === 'release') return [['play', 1 - trip], ['shutoff_tripped', trip]];
+  if (role === 'detector') {
+    const drop = stage.detector ?? Math.max(mesh, trip);
+    // The reel drags the spring-loaded detector against the rocking
+    // follower. Its travel is limited by the moving stop, never the key.
+    const pulled = (stage.pull ?? 0)*(1-drop), rock = camLift(phase);
+    return [['play', pulled*(1-rock)], ['shutoff_out', pulled*rock], ['shutoff_meshed', 1-pulled]];
+  }
+  const rock = camLift(phase);
+  return [['play', (1 - rock) * (1 - mesh)], ['shutoff_out', rock * (1 - mesh)], ['shutoff_meshed', mesh]];
+}

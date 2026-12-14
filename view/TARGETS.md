@@ -1,12 +1,12 @@
 # Targets
 
-Version 0.3.3. Written by the build from `edit/targets.json`; edit that file, not this one.
+Version 0.3.4. Written by the build from `edit/targets.json`; edit that file, not this one.
 
 **These are the numbers the model is meant to match, and how the model compares today.** Most come from photographs, videos, Sony's service manual and published standards. A target is not a measurement of a real unit unless its class is `measured`. Where the model fails a target, the model is wrong or the target is in doubt; both are shown rather than hidden.
 
-Of 132 targets, the model passes 102, fails 8 and has no check yet for 22.
+Of 132 targets, the model passes 105, fails 5 and has no check yet for 22.
 
-A pass means the model agrees with the target, and a target is only as good as what it rests on. The 102 passes by class: 12 standard, 17 documented, 9 reported, 55 photo-measured, 9 designed. A `designed` target is a number the model was built to, so the model passes it by construction. No pass is of class `measured` yet.
+A pass means the model agrees with the target, and a target is only as good as what it rests on. The 105 passes by class: 12 standard, 17 documented, 9 reported, 58 photo-measured, 9 designed. A `designed` target is a number the model was built to, so the model passes it by construction. No pass is of class `measured` yet.
 
 ## The three exterior versions
 
@@ -22,13 +22,13 @@ The model can be shown as any of three exterior versions. Only lettering differs
 | LISTEN, REW/REVIEW, FF/CUE (`GRL-001`) | printed dark | moulded | moulded |
 | Play triangle (`GRL-001`) | black | green | black |
 
-Photographs of three real units, one of each version. The serial ranges shown in the viewer are approximate: the split at 264,000 is quoted there from Sony's November 1980 parts list, and Sony's service manual gives other numbers for other markets.
+Photographs of real units. The serial ranges shown in the viewer are approximate: the split at 264,000 is quoted there from Sony's November 1980 parts list, and Sony's service manual gives other numbers for other markets.
 
 The shells, the interior and everything else are the same in all three. Sony lists one mechanical chassis for every version, so drive and chassis targets apply to all. The WM-3 shares the flywheel and capstan sleeve part numbers and is used as evidence for those parts.
 
 Limitations:
-- On Early, the white STEREO and the dark legends are printed over the moulded letters, because the shells are shared by all three versions. On a real early player those surfaces are flat under the print.
-- The lettering of Early and Intermediate is placed and sized by eye.
+- The rear STEREO outline is flat white print on Early and blue relief on Intermediate and Later. Position and size are estimates. The dark Early key legends still sit over moulded letters where the real surface is flat.
+- Other Early and Intermediate lettering is placed and sized by eye.
 - Some Intermediate players carried a WALKMAN sticker low on the door. It is not modelled.
 
 Sony's manual also distinguishes these, which the model does not follow:
@@ -65,7 +65,7 @@ Tolerance is the uncertainty on the target, not a manufacturing tolerance. Lengt
 | `cassette.capstan_outboard_of_reel` | 2.75 | ± 0.25 | mm | standard | ECMA-34 Fig. 4: (48 - 42.5) / 2 |  | 2.75 | pass |
 | `cassette.reference_hole_pitch` | 28 | ± 0.15 | mm | standard | ECMA-34 Fig. 4 |  | 28 | pass |
 | `cassette.reference_hole_row_to_reel_row` | 29.7 | ± 0.2 | mm | standard | ECMA-34 Fig. 4: holes 3.6 wide with one edge on the reference line, 27.9 from the hub row |  | 29.7 | pass |
-| `cell.aa_diameter_max` | 14.5 | not stated | mm | standard | IEC 60086, R6 cell |  | 14.5508 | pass |
+| `cell.aa_diameter_max` | 14.5 | not stated | mm | standard | IEC 60086, R6 cell |  | 14.54 | pass |
 | `cell.aa_length_max` | 50.5 | not stated | mm | standard | IEC 60086, R6 cell |  | 48.783 | pass |
 | `tape.speed` | 47.6 | ± 2 % | mm/s | documented | Sony service manual p.7: a 3 kHz test tape must read 2,940 to 3,060 Hz |  | 47.6 | pass |
 | `wind.c60_time` | 150 | ± 15 | s | documented | Sony service manual p.1: approx. 2 min 30 s |  | 139.4469, 161.1387 | pass |
@@ -79,16 +79,16 @@ Tolerance is the uncertainty on the target, not a manufacturing tolerance. Lengt
 | `body.height` | 133.5 | ± 0.5 | mm | documented | Sony service manual p.2: approx. 133.5; reported measurements of a real unit agree | EXT-010 EXT-020 EXT-030 GRL-001 | 133.3 | pass |
 | `body.front_width` | 85 | ± 0.6 | mm | reported | reported measurements of a real unit | EXT-010 EXT-020 EXT-030 GRL-001 | 87.802 | **fail** |
 | `body.width` | 88 | ± 0.6 | mm | documented | Sony service manual p.2: approx. 88 (w) x 133.5 (h) x 29 (d) mm, not including projecting parts and controls. It disagrees with body.front_width (85.0, a third party's measurement), which is the same width; both stay until a unit is measured | EXT-010 EXT-020 EXT-030 GRL-001 | 87.802 | pass |
-| `body.depth` | 29.75 | ± 0.75 | mm | reported | reported measurements of a real unit. Sony gives approx. 29, so this target is in doubt |  | 29.774 | pass |
-| `body.depth_over_width` | 0.324 | ± 0.005 | ratio | photo-measured | video of a real unit |  | 0.3391 | **fail** |
+| `body.depth` | 29.75 | ± 0.75 | mm | reported | reported measurements of a real unit. Sony gives approx. 29, so this target is in doubt |  | 29.68 | pass |
+| `body.depth_over_width` | 0.324 | ± 0.005 | ratio | photo-measured | video of a real unit |  | 0.338 | **fail** |
 | `control.listen_key_proud_of_side` | 1.4 | ± 0.3 | mm | photo-measured | video of a real unit |  | 1.4018 | pass |
 | `front.silver_strip` | 15.7 | ± 0.7 | mm | photo-measured | photographs of real units |  | 15.018 | pass |
 | `front.top_band` | 20.4 | ± 0.7 | mm | photo-measured | photographs of real units | EXT-020 | 20.494 | pass |
-| `window.opening_width` | 27.3 | ± 0.6 | mm | photo-measured | photographs of real units | EXT-031 EXT-032 | 24.51 | **fail** |
-| `window.opening_height` | 68.2 | ± 0.4 | mm | photo-measured | photographs of real units | EXT-031 EXT-032 | 66.26 | **fail** |
-| `window.right_edge_to_strip` | 26.75 | ± 0.7 | mm | photo-measured | photographs of real units |  | 26.904 | pass |
-| `window.bottom_to_body_bottom` | 23.75 | ± 0.5 | mm | photo-measured | photographs of real units |  | 23.62 | pass |
-| `window.left_margin` | 14.9 | ± 0.8 | mm | photo-measured | photographs of real units |  | 21.37 | **fail** |
+| `window.opening_width` | 27.3 | ± 0.6 | mm | photo-measured | photographs of real units | EXT-031 EXT-032 | 27.7 | pass |
+| `window.opening_height` | 68.2 | ± 0.4 | mm | photo-measured | photographs of real units | EXT-031 EXT-032 | 68.2 | pass |
+| `window.right_edge_to_strip` | 26.75 | ± 0.7 | mm | photo-measured | photographs of real units |  | 27.334 | pass |
+| `window.bottom_to_body_bottom` | 23.75 | ± 0.5 | mm | photo-measured | photographs of real units |  | 23.75 | pass |
+| `window.left_margin` | 14.9 | ± 0.8 | mm | photo-measured | photographs of real units |  | 17.75 | **fail** |
 | `capstan.diameter` | 2 | ± 0.05 | mm | documented | nominal size: Sony service manual exploded view 6-2 puts a 'Washer, plastic 2mm dia.' on the flywheel shaft, which names the shaft's size without measuring it | BAY-052 | 2 | pass |
 | `flywheel.rate_play` | 7.58 | ± 2 % | rev/s | designed | tape.speed / (pi x capstan.diameter) | MEC-011 | 7.5758 | pass |
 | `shaft.fr_gears` | 1.2 | not stated | mm | documented | Sony service manual exploded view 6-4: FF/REW gears A and B and the secondary gear are held by 'Washer, plastic 1.2mm dia. (t=0.25)'. Gear B's stack also has a 1.6 mm washer under that one, so 1.2 mm is the neck at the shaft's top that the washer seats on, not the shaft | DRV-012 DRV-013 DRV-016 | 1.1996 | pass |
@@ -153,17 +153,17 @@ Tolerance is the uncertainty on the target, not a manufacturing tolerance. Lengt
 | `gear.third_pinion.teeth` | 9 | not stated | teeth | designed | Sony service manual p.3: the shut-off lever's teeth mesh with the teeth of the third gear, so a small pinion under the gear is assumed; 9 teeth of 0.4 module are designed | CAM-010 STF-012 | 9 | pass |
 | `axis.third_gear` | (-0.7, -23.5) | ± 0.6 | mm | photo-measured | Sony service manual p.7, square-on photograph scaled by the 60-tooth gear: 9.3 mm from the middle pulley's axis across the body and 4.9 mm along it. The motor is then placed by the 0.5 mm gap | u toward the supply reel, v toward the capstan row, origin on the take-up axis; CAM-010 | 0 off | pass |
 | `axis.shutoff_post` | (-0.65, -13.35) | ± 0.8 | mm | photo-measured | photographs of real units | u toward the supply reel, v toward the capstan row, origin on the take-up axis; STF-101 STF-010 | 0 off | pass |
-| `flywheel.upper_flange_diameter` | 21.6 | ± 1 | mm | photo-measured | video of a real unit | MEC-011 | 22.6 | pass |
+| `flywheel.upper_flange_diameter` | 21.6 | ± 1 | mm | photo-measured | video of a real unit | MEC-011 | 21.6 | pass |
 | `flywheel.hub_flange_diameter` | 7.2 | ± 0.4 | mm | photo-measured | video of a real unit | MEC-011 | 7.2 | pass |
 | `reel_table.cap_top_above_flange` | 8.86 | ± 0.15 | mm | photo-measured | photographs of real units |  | 8.86 | pass |
 | `pin.locating_tip_above_reel_cap` | 2.04 | ± 0.4 | mm | photo-measured | photographs of real units |  | 2.04 | pass |
 | `capstan.tip_above_reel_cap` | 1.15 | ± 0.4 | mm | photo-measured | photographs of real units |  | 1.15 | pass |
 | `pin.locating_base_flange_below_reel_cap` | 9.25 | ± 0.5 | mm | photo-measured | photographs of real units |  | 9.27 | pass |
 | `flywheel.main_disc_thickness` | 4.48 | ± 0.2 | mm | photo-measured | photographs of real units |  | 4.48 | pass |
-| `flywheel.groove_width` | 1.83 | ± 0.2 | mm | photo-measured | photographs of real units |  | 1.68 | pass |
-| `flywheel.upper_flange_thickness` | 0.96 | ± 0.15 | mm | photo-measured | photographs of real units |  | 0.82 | pass |
-| `flywheel.front_face_behind_pin_flange` | 3.34 | ± 0.5 | mm | photo-measured | photographs of real units |  | 4.66 | **fail** |
-| `body.depth_minimum_from_stack` | 27.9 | not stated | mm | designed | cassette 10.3 + AA cell 14.5, plus the thinnest conceivable lid, separator and door |  | 29.774 | pass |
+| `flywheel.groove_width` | 1.83 | ± 0.2 | mm | photo-measured | photographs of real units |  | 1.83 | pass |
+| `flywheel.upper_flange_thickness` | 0.96 | ± 0.15 | mm | photo-measured | photographs of real units |  | 0.96 | pass |
+| `flywheel.front_face_behind_pin_flange` | 3.34 | ± 0.5 | mm | photo-measured | photographs of real units |  | 4.43 | **fail** |
+| `body.depth_minimum_from_stack` | 27.9 | not stated | mm | designed | cassette 10.3 + AA cell 14.5, plus the thinnest conceivable lid, separator and door |  | 29.68 | pass |
 | `reverse_wheel.outer_diameter` | 10.1 | ± 0.4 | mm | photo-measured | video of a real unit | DRV-022 | 10.1 | pass |
 | `bay.cassette_rear_edge_to_frame_edge` | 3.4 | ± 2.5 | mm | photo-measured | video of a real unit | BAY-010 MEDIA-001 |  | no check |
 | `bay.cassette_to_chassis_end_battery` | 6.1 | ± 1 | mm | photo-measured | video of a real unit | MEDIA-001 | 6.45 | pass |
@@ -174,7 +174,7 @@ Tolerance is the uncertainty on the target, not a manufacturing tolerance. Lengt
 | `bay.top_rail_inner_face_beyond_cassette_end` | 1.65 | ± 0.02 | mm | designed | the EJECT lever's fold stands flush beside the rail, not under it | MEDIA-001 BAY-073 | 1.65 | pass |
 | `bay.battery_end_block_inner_face_beyond_cassette_end` | 1 | ± 0.02 | mm | designed | a solid block stands close to the cassette's battery end; the gap is chosen | MEDIA-001 BAY-071 | 1 | pass |
 | `cover.control_side_face_width` | 27.6 | ± 0.6 | mm | photo-measured | photographs of real units |  | 27.28 | pass |
-| `lid.window_centre_fraction_of_lid_width` | 0.426 | ± 0.01 | ratio | photo-measured | photographs of real units |  | 0.462 | **fail** |
+| `lid.window_centre_fraction_of_lid_width` | 0.426 | ± 0.01 | ratio | photo-measured | photographs of real units |  | 0.4342 | pass |
 | `lid.height_over_width` | 1.62 | ± 0.05 | ratio | photo-measured | photographs of real units |  | 1.547 | **fail** |
 | `lid.flap_depth` | 1.42 | ± 0.02 | mm | designed | chosen so that the closed lid's top flap rests on the top-end rail, 0.02 mm off it as at the lid's opening stop | EXT-030 | 1.42 | pass |
 | `lid.bottom_flap_depth` | 6.42 | ± 0.02 | mm | designed | the original model fold is retained to close the bottom against the rear cabinet return; the depth has not been physically verified | EXT-030 | 6.4242 | pass |
@@ -193,7 +193,7 @@ Checks that have no target of their own: they test that the model is consistent 
 
 | Check | Group | Model | Allowed | Outcome | Note |
 |---|---|---|---|---|---|
-| `solids.single_closed_shell` | solids | 40 parts | 0 to 0 | **fail** | 521 parts: 481 are closed solids, 40 are not. A part is one closed shell, or as many as its object declares in closed_shells (a wire's core inside its jacket is two). Vertices closer than 0.001 mm are joined; lettering is left out. The 39 accessory parts are not held to this (24 are closed solids). |
+| `solids.single_closed_shell` | solids | 42 parts | 0 to 0 | **fail** | 526 parts: 484 are closed solids, 42 are not. A part is one closed shell, or as many as its object declares in closed_shells (a wire's core inside its jacket is two). Vertices closer than 0.001 mm are joined; lettering is left out. The 39 accessory parts are not held to this (24 are closed solids). |
 | `cassette.head_band_clears_the_carriage_plate` | envelope | 0.1 mm | 0.05 to … | pass | Gap between the back of the cassette's head band and the head-carriage plate under it, at rest. |
 | `cassette.left_wall_room_at_registered_width` | envelope | 1.398 mm | 2 to … | **fail** | Room left of the cassette if the width surplus is removed from the left side. Needs a wall plus clearance; 2 mm is a working minimum. |
 | `flywheel_on_capstan_axis` | axes | 0 mm | -0.05 to 0.05 | pass | Centre of the part against the axis it turns on; both faces of the chassis must share it. |
@@ -256,4 +256,4 @@ Checks that have no target of their own: they test that the model is consistent 
 | `fr_gear_a.swings_between_ff_and_rew` | motion | 3.688 mm | 0.5 to … | pass | FF sends drive to the take-up side, REW to the supply side, by swinging this gear. |
 | `pinch_roller.meets_capstan_in_play` | motion | -0.1 mm | -0.5 to 0 | pass | Roller-to-capstan gap in PLAY at the target roller and capstan sizes. |
 
-Totals by group: wiring 2 pass, 0 fail; solids 0 pass, 1 fail; envelope 23 pass, 8 fail; axes 34 pass, 1 fail; motion 81 pass, 0 fail, 7 for information; parts 12 pass, 0 fail; size 5 pass, 0 fail.
+Totals by group: wiring 2 pass, 0 fail; solids 0 pass, 1 fail; envelope 26 pass, 5 fail; axes 34 pass, 1 fail; motion 81 pass, 0 fail, 7 for information; parts 12 pass, 0 fail; size 5 pass, 0 fail.

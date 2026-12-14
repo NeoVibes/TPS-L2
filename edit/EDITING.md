@@ -2,7 +2,7 @@
 
 Open `Portable Tape Player.blend` in Blender 5.2 or newer. It contains no scripts, so leave "Auto Run Python Scripts" off. Units are millimetres.
 
-After an edit: save, then follow `../rebuild/REBUILDING.md` to see it in the viewer.
+Save your edits, then follow the [rebuild guide](../rebuild/REBUILDING.md) to see them in the folder viewer and the standalone player.
 
 ## What is in the file
 
@@ -15,11 +15,23 @@ After an edit: save, then follow `../rebuild/REBUILDING.md` to see it in the vie
 
 Every part is one object with a `part_id` (for example `CTL-04`). Extra pieces of the same part carry `owner_part_id`. Lettering is ordinary mesh.
 
-## Blender decides, the viewer shows
+## What moves where
 
-Blender decides shapes, positions, and how far and how fast things move; two controllers in *Motion rig* hold the sliders. The viewer decides timing, the guided tour and the travelling marks on the belts; those settings are in `../rebuild/config/model.json`.
+The *Motion rig* controllers and their drivers set the native poses, pivots and nominal speeds. To adjust a driver, find the part by `part_id` and follow its driver to the controller. Keep expressions simple so they work with scripts off. Use arithmetic, comparisons and `a if b else c`.
 
-To change a speed, find the part by `part_id`, follow its driver, and change the multiplier. Keep driver expressions simple (arithmetic, comparisons, `a if b else c`) so they work with scripts off.
+The viewer uses those exports to simulate the running mechanism. Check the relevant files in [the viewer source](../rebuild/viewer/) when changing a pulley, gear, key or wire.
+
+| Viewer source | What it controls |
+|---|---|
+| `belt-fit.mjs` | In the viewer, fits BLT-002 and both grooves to a 3.08 s cam revolution while preserving loop length. Relieves the belt side of the original THR-002 post by about 0.08 mm. Recheck the running clearance if you replace these meshes. |
+| `transmission.mjs`, `gear-mesh.mjs`, `spring-motion.mjs` | Motor speed, belt ratios, tooth indexing and winding spring motion |
+| `engagement.mjs`, `flywheel.mjs`, `shutoff.mjs` | Key travel, switch timing, acceleration, coast and cam release |
+| `tape.mjs`, `tape-path.mjs`, `tape-contact.mjs` | Pack radii, moving tape, guide rollers and pressure pad on the detailed cassette |
+| `service-order.mjs`, `service-mounts.mjs`, `service-solder.mjs` | Teardown order, estimated bench fixtures and individual lead releases |
+
+The detailed cassette is generated from `../rebuild/config/model.json`. The Blender file contains the original cassette. The four extra screws in `service-mounts.mjs` illustrate possible mounting positions on the bench only. Leave those ledger rows marked to make until the corresponding parts are modelled in Blender.
+
+After editing a connection, check the [wiring map and test guide](WIRING.md). Update the map separately when routing changes. The build does not regenerate the map.
 
 ## Accessories and plugs
 
@@ -46,7 +58,7 @@ In Blender's Python console, load `../rebuild/tools/authoring.py` and use:
 
 `registry_path` is the path to `part-ids.json`. The helpers do not save; you do. The build refuses a model with a missing or duplicate ID and says which object to fix.
 
-Keep the scene properties that begin `release_serial_` and the "12345" marking together: they record that the serial number is made up.
+Keep the fictional number 12345 on the battery label BAT-062 and chassis sticker MEC-017 consistent with the scene properties beginning with `release_serial_`. Use only fictional numbers. Keep personal identifiers, reference filenames and private paths out of the model, including embedded file references.
 
 ## The tape's music
 
@@ -54,12 +66,14 @@ Keep the scene properties that begin `release_serial_` and the "12345" marking t
 
 ## The four lists
 
-After changing one, run `npm run build:viewer` in `../rebuild/`; Blender is not needed.
+For list-only changes, run `npm run build:viewer` in `../rebuild/`. Changes to the native parts or ID registry require a full build.
 
 - `service-manual-parts.csv`: what Sony's manual says exists. `model_part_ids` names the model parts that represent an entry. An entry with none must be for the earlier model, servicing or packing, or be named by a piece still to make. Write `EXT-030/later` when only one state of a part is the manual's part.
 - `targets.json`: the numbers the model is meant to match, each with a value, a tolerance, a unit, a class and one line on what it rests on.
 - `assessments.json`: accepted confirmations. This is what raises a part's level.
 - `parts-ledger.csv`: one row per physical piece. A row naming model parts in `part_ids` is modelled; a row naming none is still to make and needs a `name`, a `basis`, and a Sony entry, a photograph or Sony's view and grid cell. Piece numbers are never reused: `last_piece` in `../rebuild/config/part-ids.json` is the highest issued, and only rises.
+
+When modelling an existing piece, preserve its piece number, evidence classification, mounting references and Sony relationship. Move the display name to the model and use the service catalogue for any Sony link. A photograph supporting a piece's existence does not establish its dimensions. For example, the battery label P-0573 is represented by BAT-062 and retains its two-unit photo basis.
 
 ## Accepting a confirmation
 

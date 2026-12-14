@@ -86,7 +86,7 @@ const TURN = 2 * Math.PI / TAPE.thicknessMm;   // radians a reel turns for each 
 
 /**
  * The reels' parts as the model was exported turn at fixed rates (equal 17 mm packs). spinOf(id) gives a part's spins
- * as exported (not the viewer's slowed display rates);
+ * as exported, at normal running speed.
  * scale(id, mode, state) is the factor on a part's exported rate now, and phase(id, spin, mode, seconds, angles) the
  * angle it turns over a stretch in which its reel turned `angles[side]` (the tour's seek; seconds already scaled).
  */

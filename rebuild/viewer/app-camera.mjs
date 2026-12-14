@@ -3,10 +3,52 @@
 // It is given the camera to move (through "stage") and owns the glide in progress.
 import config from "../config/model.json" with { type: "json" };
 import * as T from "three";
+import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {fitBoxDistance} from "./fit-camera.mjs";
 
 const V = (a) => new T.Vector3().fromArray(a), clamp = T.MathUtils.clamp;
 const halfFovTangent = Math.tan(16 * Math.PI / 180);
+
+const worldUp = new T.Vector3(0, 1, 0);
+
+// Keep Three's version-specific details here. Its orbit frame normally stays
+// fixed at construction, but our cutaways can put any of the six faces up.
+export class ModelOrbitControls extends OrbitControls {
+  constructor(camera, canvas) {
+    super(camera, canvas);
+    this.rotateSpeed = 0.48;
+    this.screenSpacePanning = true;
+    this.zoomToCursor = true;
+    this.minDistance = 6;
+    this.maxDistance = 12000;
+    this.mouseButtons.MIDDLE = T.MOUSE.PAN;
+    // Use direct manipulation. No residual motion when a gesture ends.
+    this.enableDamping = false;
+  }
+
+  update(dt) {
+    this._quat.setFromUnitVectors(this.object.up, worldUp);
+    this._quatInverse.copy(this._quat).invert();
+    return super.update(dt);
+  }
+
+  _updateZoomParameters(x, y) {
+    this.object.updateMatrixWorld();
+    super._updateZoomParameters(x, y);
+    if (!this.object.isPerspectiveCamera || !this.zoomToCursor) return;
+    // Three moves by a radius along a unit ray. Off-centre that walks the
+    // pivot backwards. Measure the step along the optical axis instead.
+    const forward = this.object.getWorldDirection(new T.Vector3());
+    this._dollyDirection.divideScalar(this._dollyDirection.dot(forward));
+  }
+
+  _customWheelEvent(event) {
+    const wheel = super._customWheelEvent(event);
+    // Keep precise trackpad deltas, but cap large wheel ticks and pinch spikes.
+    wheel.deltaY = clamp(wheel.deltaY, -240, 240);
+    return wheel;
+  }
+}
 
 /** Sets near and far planes so thin layers stay apart at the current viewing distance. */
 export function updateClipRange(camera, target) {
@@ -37,26 +79,32 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     camera.zoom = clamp(camera.zoom, orbit.minZoom, orbit.maxZoom);
   }
 
-  function to(target, pos, duration = 0.85) {
+  function to(target, pos, duration = 0.38) {
     const { camera, orbit } = stage;
-    invalidate();
+    const end = V(pos), point = V(target), up = camera.up.clone();
+    const radius = end.distanceTo(point);
+    // Interpolate the orientation and distance separately. Opposite presets
+    // should orbit around the player without travelling through its centre.
+    tween = {
+      from: orbit.target.clone(), to: point, up, end, radius,
+      startRadius: camera.position.distanceTo(orbit.target),
+      startRotation: camera.quaternion.clone(),
+      endRotation: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(end, point, up)),
+      t: 0, duration
+    };
     if (camera.isOrthographicCamera) {
-      const extent = V(pos).distanceTo(V(target)) * halfFovTangent;
+      const extent = radius * halfFovTangent;
+      const oldExtent = camera.top / camera.zoom;
       camera.top = extent;
       camera.bottom = -extent;
       camera.left = -extent * camera.aspect;
       camera.right = extent * camera.aspect;
-      camera.zoom = 1;
+      camera.zoom = extent / oldExtent;
       updateZoomLimits();
-      camera.updateProjectionMatrix();
+      tween.startZoom = camera.zoom;
     }
-    if (reducedMotion.matches) {
-      camera.position.copy(V(pos));
-      orbit.target.copy(V(target));
-      tween = null;
-      return;
-    }
-    tween = { start: camera.position.clone(), end: V(pos), from: orbit.target.clone(), to: V(target), t: 0, duration };
+    step(reducedMotion.matches || duration <= 0 ? Infinity : 0);
+    invalidate();
   }
 
   function setProjection(value) {
@@ -64,18 +112,15 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     if (!camera) return;
     state.projection = value;
     const old = camera;
-    if (tween) {
-      old.position.copy(tween.end);
-      orbit.target.copy(tween.to);
-      tween = null;
-      orbit.update();
-    }
+    tween = null;
     const aspect = old.aspect || 1;
-    const distance = old.position.distanceTo(orbit.target);
+    const distance = old.isOrthographicCamera
+      ? old.top / (old.zoom * halfFovTangent)
+      : old.position.distanceTo(orbit.target);
     const extent = distance * halfFovTangent;
     camera = value === "orthographic" ? new T.OrthographicCamera(-extent * aspect, extent * aspect, extent, -extent, 0.1, 6e3) : new T.PerspectiveCamera(32, aspect, old.near, old.far);
     camera.aspect = aspect;
-    camera.position.copy(old.position);
+    camera.position.copy(old.position).sub(orbit.target).setLength(distance).add(orbit.target);
     camera.quaternion.copy(old.quaternion);
     camera.up.copy(old.up);
     replaceCamera(camera);
@@ -87,27 +132,40 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     invalidate();
   }
 
+  function setPanMode(pan) {
+    const {orbit} = stage;
+    if (!orbit) return;
+    state.panMode = pan;
+    orbit.mouseButtons.LEFT = pan ? T.MOUSE.PAN : T.MOUSE.ROTATE;
+    orbit.touches.ONE = pan ? T.TOUCH.PAN : T.TOUCH.ROTATE;
+    $("orbitCamera").setAttribute("aria-pressed", String(!pan));
+    $("panCamera").setAttribute("aria-pressed", String(pan));
+    $("canvas").style.cursor = pan ? "move" : "grab";
+    $("controlHint").hidden = true;
+  }
+
   /** Handles keys on the focused canvas and reports whether the key was used. */
   function handleKey(key) {
     const {camera, orbit} = stage;
     if (!camera || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "-"].includes(key)) return false;
     tween = null;
-    const offset = camera.position.clone().sub(orbit.target);
     if (key === "+" || key === "-") {
-      const factor = key === "+" ? 0.9 : 1.1;
+      const factor = key === "+" ? 1 / 1.15 : 1.15;
       if (camera.isOrthographicCamera) {
         updateZoomLimits();
         camera.zoom = clamp(camera.zoom / factor, orbit.minZoom, orbit.maxZoom);
         camera.updateProjectionMatrix();
       } else {
+        const offset = camera.position.clone().sub(orbit.target);
         offset.setLength(clamp(offset.length() * factor, orbit.minDistance, orbit.maxDistance));
         camera.position.copy(orbit.target).add(offset);
       }
+      orbit.update();
+    } else if (key === "ArrowLeft" || key === "ArrowRight") {
+      orbit.rotateLeft(key === "ArrowRight" ? 0.095 : -0.095);
     } else {
-      offset.applyAxisAngle(key === "ArrowLeft" || key === "ArrowRight" ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0), key === "ArrowLeft" || key === "ArrowUp" ? 0.12 : -0.12);
-      camera.position.copy(orbit.target).add(offset);
+      orbit.rotateUp(key === "ArrowDown" ? 0.095 : -0.095);
     }
-    orbit.update();
     invalidate();
     return true;
   }
@@ -116,18 +174,18 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     const { camera } = stage;
     camera.up.set(0, 1, 0);
     const spec = config.viewer.cameraPresets[view];
-    if (spec && view === "assembled" && camera.isPerspectiveCamera && parts.length) {
+    if (view === "exploded" && layout()) return fitExploded();
+    if (spec && view === "assembled" && parts.length) {
       // As large as the stage allows: the player, with the accessories when they are out, from the preset's side.
       const box = new T.Box3();
       for (const p of parts) if (p.data.authoritativeBounds && (!p.accessory || state.accessories)) box.expandByPoint(V(p.data.authoritativeBounds.min)).expandByPoint(V(p.data.authoritativeBounds.max));
       const direction = V(spec.position).sub(V(spec.target)).normalize(), center = box.getCenter(new T.Vector3());
-      to(center.toArray(), center.clone().addScaledVector(direction, fitBoxDistance(box, direction, camera.up, camera.aspect, camera.fov)).toArray());
+      to(center.toArray(), center.clone().addScaledVector(direction, fitBoxDistance(box, direction, camera.up, camera.aspect, camera.fov ?? 32)).toArray());
     } else if (spec) {
       const position = [...spec.position];
       if (spec.depth) position[2] += spec.depth[0] * Math.max(spec.depth[1], spec.depth[2] / camera.aspect);
       to(spec.target, position);
     }
-    if (view === "exploded" && layout()) fitExploded();
   }
 
   function fitExploded(direction = [1.8, 0.8, 1.35]) {
@@ -161,12 +219,28 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     if (!tween) return;
     const { camera, orbit } = stage, x = tween;
     x.t += dt;
-    const t = clamp(x.t / x.duration, 0, 1), k = t * t * (3 - 2 * t);
-    camera.position.lerpVectors(x.start, x.end, k);
+    const t = x.duration > 0 ? clamp(x.t / x.duration, 0, 1) : 1, k = t * t * (3 - 2 * t);
     orbit.target.lerpVectors(x.from, x.to, k);
-    if (t === 1) tween = null;
+    if (t === 1) {
+      camera.position.copy(x.end);
+      camera.up.copy(x.up);
+      tween = null;
+    } else {
+      // Use the instantaneous screen vertical so a drag can take over even
+      // halfway through a transition between differently oriented cutaways.
+      const rotation = camera.quaternion.slerpQuaternions(x.startRotation, x.endRotation, k);
+      camera.up.set(0, 1, 0).applyQuaternion(rotation);
+      const radius = T.MathUtils.lerp(x.startRadius, x.radius, k);
+      camera.position.set(0, 0, radius).applyQuaternion(rotation).add(orbit.target);
+    }
+    if (camera.isOrthographicCamera) {
+      camera.zoom = x.startZoom ** (1 - k);
+      camera.updateProjectionMatrix();
+    }
+    camera.lookAt(orbit.target);
+    camera.updateMatrixWorld();
   }
 
-  return { to, setProjection, preset, fitExploded, controlView, handleKey, step, stop: () => { tween = null; }, get moving() { return Boolean(tween); },
+  return { to, setProjection, setPanMode, preset, fitExploded, controlView, handleKey, step, stop: () => { tween = null; }, get moving() { return Boolean(tween); },
     updateClipRange: () => updateClipRange(stage.camera, stage.orbit.target) };
 }

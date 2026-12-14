@@ -1,11 +1,10 @@
 // The guided tour: a timeline of steps, each with a view, a transport mode and a caption.
 // It owns where the tour is. Showing a step is done through the views and camera controllers.
 import {TOUR_SECONDS, tourLocation, tourMotion} from "./tour-timeline.mjs";
-import {reelSystem} from "./tape.mjs";
 
 
-export function createTour({ $, state, parts, steps, views, cam, invalidate }) {
-  const reels = reelSystem((id) => parts.find((p) => p.data.id === id)?.data.spin);   // the model's rates: part.spin carries rotationScale
+export function createTour({ $, state, parts, getTransmission, steps, views, cam, invalidate }) {
+  let rotating;
   let position = 0;   // seconds from the start of the tour
 
   /** Ends the tour and leaves everything else as it is; the player answers the pointer again. */
@@ -21,16 +20,18 @@ export function createTour({ $, state, parts, steps, views, cam, invalidate }) {
     const location2 = tourLocation(seconds);
     position = Math.min(TOUR_SECONDS, Math.max(0, seconds));
     if (state.tour !== location2.index) step(location2.index, true);
-    const motion = tourMotion(position, steps, state.speed);
-    for (const p of parts) {
-      const modes = p.data.is_cassette ? motion.mediaModeSeconds : motion.modeSeconds, angles = p.data.is_cassette ? motion.mediaReelAngle : motion.reelAngle;
-      p.phase = Object.entries(modes).reduce((sum, [mode, seconds2]) => sum + reels.phase(p.data.id, p.spin[mode], mode, seconds2 * state.speed, angles[mode]), 0);
-    }
+    rotating ??= parts.filter(p => Object.keys(p.spin).length);
+    const motion = tourMotion(position, steps, state, rotating, getTransmission());
     state.tapePosition = motion.tapePosition;
+    state.driveSpeed = motion.driveSpeed;
+    state.playbackScale = motion.playbackScale;
+    state.stroke = motion.stroke;
+    state.detectorPull = motion.detectorPull;
     $("tourSeek").value = position;
     $("tourClock").textContent = Math.floor(position) + " / " + TOUR_SECONDS + " s";
-    if (location2.ended) {
+    if (location2.ended && !state.paused) {
       state.paused = true;
+      views.sync();
     }
     invalidate();
   }
