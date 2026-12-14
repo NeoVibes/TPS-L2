@@ -12,7 +12,7 @@ The ZIP tool packages the existing `view/` folder. The standalone builder embeds
    ```
 
    Inspect the result and run a full build after changing the native file. `npm test` warns about home or temporary profile paths. Only the neutral folder above and its macOS `/private/tmp/` spelling are exempt.
-3. Set the version in `rebuild/config/release.json`, `rebuild/package.json` and `rebuild/package-lock.json`. Refresh the model images in `publish/github/three-versions.png` and `rebuild/viewer/social-preview.png` when appearance changes. Run `npm run build:viewer` after updating the preview source. Check `README.md` and the external release notes for accuracy.
+3. Set the version in `rebuild/config/release.json`, `rebuild/package.json` and `rebuild/package-lock.json`. Refresh the README's pictures in `publish/github/` and `rebuild/viewer/social-preview.png` with `node publish/walkthrough/picture.mjs` when appearance changes. Run `npm run build:viewer` after updating the preview source. Check `README.md` and the external release notes for accuracy.
 4. In `rebuild/`, run `npm run check`, `npm run test:fast` and `npm run test:release`. Require zero failures and zero skips. The release suite needs current native working files. From the kit root, run `node publish/walkthrough/run.mjs` for Chrome on disk and HTTP. Check real Safari from disk and HTTP for startup, views, drawers, Actions, transport, audio and full screen. Record unavailable checks as incomplete. Keep logs, screenshots and test evidence in `rebuild/build/` or outside the kit.
 
    Check System, Light and Dark during loading and after startup, including delayed or failed geometry, live device preference changes, blocked storage and Reset. Verify that switching themes preserves the current selection, camera, transport, tape position and audio, including a pending STOP/EJECT stroke. Check text, controls, keyboard focus, canvas labels and selection highlights at desktop and narrow widths. Use an explicit theme for comparison pictures.
@@ -73,7 +73,7 @@ Validate the candidate before packaging; use disposable copies for rebuild/edit 
 
   `B` reshapes a screw; `D` changes a speed and a travel; `C1-missing`, `C1-create`, `C1-attach`, `C1-rename`, `C1-remove` (in order, in one copy) add, extend, rename and remove a part; `C2-duplicate` must fail and `C2-roles` must change nothing.
 - `node publish/verify_build_rules.mjs "../Rules scratch"` proves the build's rules and the release tool on a throwaway copy, without Blender.
-- `node publish/walkthrough/picture.mjs` remakes the README's picture of the three exterior versions.
+- `node publish/walkthrough/picture.mjs` remakes the README's five pictures and the sharing image.
 - `publish/test_authoring.py` (run inside Blender) checks the editing helpers; `publish/rig_probe.py` records where every object sits in each control state.
 
 ## A live copy on the web
