@@ -1,31 +1,65 @@
-# Portable Tape Player v0.3.4
+# Sony TPS-L2
 
-**[Open the Sony TPS-L2](view/index.html)** and press **▶**. The cassette and two AA cells are already in place. Choose **See transport** while the music plays to watch the mechanism run. **Take apart** opens a separate service bench.
+The first Walkman, rebuilt in 3D. Press play and the tape runs. Open it up and the whole mechanism is there, turning. Then take it apart, screw by screw, and put it back together.
 
-![Early, Intermediate and Later lettering on the reconstructed Sony TPS-L2](publish/github/three-versions.png)
+### [▶ Play it in your browser](https://neovibes.github.io/TPS-L2/)
 
-This model is an estimate. It was worked out from photographs, videos, Sony’s service manual and the Compact Cassette standard, and no part has yet been checked against a real unit. Every part carries a confirmation level, from 1 (modelled, not checked) to 6 (measured on two units by two people); today all are at level 1.
+[![The Sony TPS-L2 in its three versions, Early, Intermediate and Later](publish/github/three-versions.png)](https://neovibes.github.io/TPS-L2/)
 
-Serial number 12345 was chosen completely arbitrarily for this model and is not taken from any real unit.
+Sony launched the TPS-L2 in 1979. It has two headphone sockets, so two people could listen together, and an orange **Hot Line** button so they could talk over the music. This model covers the three versions of the lettering, from the first **STEREO** players to the later **WALKMAN** lid.
 
-This is an unofficial project. Sony has no affiliation with it and has not endorsed it.
+## Watch it run
 
-## Open the player
+[![The motor, both belts, the brass flywheel and the gears, seen from the back](publish/github/drive.jpg)](https://neovibes.github.io/TPS-L2/#context=transport)
 
-For a single offline file, open **TPS-L2.html**, available separately alongside the ZIP. You can move or rename it. The music, model, parts catalogue and tools are built in. Links to GitHub need an internet connection.
+Press **▶** and choose **See transport**. The motor turns the first belt, the belt turns the flywheel, and the gears carry the drive to the reels. **Drive close-up** takes you right in. Slow it to **0.10×** under **Explore → Speed** and follow every part.
 
-For the editable kit, extract the ZIP and double-click **view/index.html**. Keep the whole `view/` folder together. The viewer targets Chrome and Safari with JavaScript and WebGL 2 enabled. Firefox is untested.
+## Follow the tape
 
-| Folder | What you can do |
+[![The tape running from one reel, past the playback head, to the other](publish/github/tape-path.jpg)](https://neovibes.github.io/TPS-L2/#context=transport)
+
+**Tape path** takes the cassette shell away. The tape leaves one reel, passes the head and winds onto the other at 4.76 cm a second, the real speed. Each reel speeds up or slows down as its pack of tape shrinks or grows.
+
+## Take it apart
+
+[![The service bench, with the motor's leads marked for desoldering](publish/github/take-apart.jpg)](https://neovibes.github.io/TPS-L2/)
+
+**Take apart** opens a service bench: 37 stages, up to 129 operations and 27 solder joints. Undo the screws, lift the boards and look at each part in the tray. **Undo** takes you back a step, and **Reassemble all** puts everything back.
+
+## See how it fits together
+
+[![The player spread out: lid, cassette, mechanism, circuit boards and case](publish/github/exploded.jpg)](https://neovibes.github.io/TPS-L2/)
+
+**Exploded** spreads out the player, and **All parts** lays out every piece. The parts list counts 575 pieces and 565 of them are here, down to the springs, clips and circuit boards. Only ten screws are missing.
+
+## More to try
+
+- Hold **FF** or **REW** while the tape plays to cue or review.
+- Take the batteries out in the middle of a song, from **Actions**.
+- Plug in the headphones with **Show accessories**.
+- Hold **Hot Line** to mix in the sound of a room.
+- Let the tape reach the end and watch the player switch itself off.
+
+## Keep a copy
+
+- **To enjoy it offline,** download [TPS-L2.html](https://github.com/NeoVibes/TPS-L2/releases/latest/download/TPS-L2.html) and open it. It is one file with the music built in.
+- **To see how it was made,** download the ZIP from the [latest release](https://github.com/NeoVibes/TPS-L2/releases/latest). In it, open `view/index.html` and keep the whole `view/` folder together.
+
+Use Chrome or Safari. Firefox is untested.
+
+| Folder | What is in it |
 |---|---|
-| [view](view/index.html) | Operate the player, inspect parts and try a teardown without installing anything. |
-| [edit](edit/EDITING.md) | Edit the Blender assembly, dimensions and parts lists. |
-| [rebuild](rebuild/REBUILDING.md) | Build the folder viewer and offline HTML using Blender and Node. |
-| [publish](publish/PUBLISHING.md) | Check and package your own version. |
+| `view` | The player |
+| `edit` | The Blender model and parts lists, explained in [EDITING.md](edit/EDITING.md) |
+| `rebuild` | The tools that turn the model into the player, explained in [REBUILDING.md](rebuild/REBUILDING.md) |
+| `publish` | The tools for sharing your own version, explained in [PUBLISHING.md](publish/PUBLISHING.md) |
 
-## Follow the drive
+## Guide
 
-- **[See transport](view/index.html#context=transport)** removes the case, boards and thrust bridge from view. **Fit boards** puts the boards and bridge back. **Lift boards** exposes the gears again. **Show player** closes the cutaway without rewinding the tape.
+<details>
+<summary><b>Follow the drive</b></summary>
+
+- **[See transport](https://neovibes.github.io/TPS-L2/#context=transport)** removes the case, boards and thrust bridge from view. **Fit boards** puts the boards and bridge back. **Lift boards** exposes the gears again. **Show player** closes the cutaway without rewinding the tape.
 - **Drive close-up** follows the motor pulley, both belts and the clutch. The first belt turns the flywheel and return wheel. The capstan shares the flywheel shaft. Its smaller pulley drives the second belt, middle pulley and cam train. The centre of the white pulley becomes translucent so you can see the gears behind it.
 - **Tape path** hides the cassette shell. With the detailed cassette selected, choose **Head close-up** to watch the spring-backed felt pad, head, moving tape, pinch roller and capstan. **Drive side** returns to the belts.
 - Under **Explore**, set **Speed** to **0.10×** before pressing PLAY to watch the key, switch, motor and rollers engage in sequence. At **0.05×** the belt marks and gear teeth are easier to follow. At full speed, a fast wheel can appear stationary or turn backwards between screen refreshes.
@@ -34,7 +68,10 @@ In PLAY the forward idler drives the take-up clutch. The capstan pulls the tape 
 
 During PLAY, hold **FF** to cue or **REW** to review. Release to resume playback. From STOP, either wind key latches. The winding tyre takes power from the flywheel rim and the gears select a reel. At the tape limit the reels stop while the motor and belts continue running. Press **■** to stop. To eject, open the cassette door after stopping and press **■** again.
 
-## Power and sound
+</details>
+
+<details>
+<summary><b>Power and sound</b></summary>
 
 Open **Actions** and remove the batteries during playback. The key stays engaged as the motor, light and sound switch off. Reinstall the cells or connect the AC-31 adapter to **DC IN** to resume. With the battery cover open, click a cell or the empty compartment to remove or insert the pair.
 
@@ -42,7 +79,10 @@ Choose **Show accessories** for the MDR-3L2 headphones and AC-31 adapter. Select
 
 **Canon in D** starts at the beginning of side A. Motion speed changes the music's speed and pitch. The tape runs silently after the song until the side ends, about 19 minutes at 1×. **Test tone** fills the side. **Mute** silences it. Drag the volume grips, adjust tone or hold **Hot Line** to mix in simulated room sound. The viewer uses no microphone. On narrow screens, look under **More** for controls.
 
-## Take apart and reassemble
+</details>
+
+<details>
+<summary><b>Take apart and reassemble</b></summary>
 
 Choose **Take apart** to start with power disconnected and the cassette out. The service bench has 37 stages and up to 129 operations, including two optional adjustments.
 
@@ -54,7 +94,10 @@ Choose **Take apart** to start with power disconnected and the cassette out. The
 
 The bench illustrates one possible assembly order. Thread pitches, support posts, wire bends and solder flow are estimates. The simulation omits tool forces, heat damage and some flexible-lead collisions. Use it for study only.
 
-## Camera, keyboard and appearance
+</details>
+
+<details>
+<summary><b>Camera, keyboard and appearance</b></summary>
 
 Choose **Assembled**, **Opened up**, **Exploded** or **All parts** above the player. **Explore** offers a guided tour and closer looks. The corner button hides the controls. Press Escape or the × to bring them back.
 
@@ -71,7 +114,10 @@ In **Orbit**, drag to rotate and tap to operate the player. Choose **Pan**, Shif
 
 Under **About → Version → Theme**, choose **System**, **Light** or **Dark**. System follows live device changes. Switching themes preserves the lighting, materials, camera, selection, tape position and audio. **Reset everything** keeps appearance and sound choices. The viewer remembers explicit theme, label and motion-mark choices when browser storage is available. With storage blocked they still work for the current page.
 
-## Find a part
+</details>
+
+<details>
+<summary><b>Find a part</b></summary>
 
 Open **Parts** and select an object or search by name, ID, Sony reference or part number. Try `8-835-008-11` for the motor. **Assemblies → Motor and headphone wiring** shows the two motor bands in amber, mixed or dark finishes. Under **Cut and filter** you can select a subsystem, switch projection or move a section plane.
 
@@ -79,9 +125,20 @@ Open **Parts** and select an object or search by name, ID, Sony reference or par
 
 Of the 575 pieces, 565 are modelled and ten screws remain to make. The bench illustrates possible positions for four of those screws, P-0565, P-0566, P-0569 and P-0571. They remain unmodelled in the physical inventory. The [ledger](edit/parts-ledger.csv) records the uncertainties.
 
-**Copy part details** includes the selected variant and the basis for its dimensions. **Copy part link** on a public site shares a link like [this one for the motor label](view/index.html#part=MTR-051). Local copies offer **Copy part ID** to keep file paths private. Use **Collapse details** for more room on small screens. If 3D fails, the catalogue remains available with a **Reload viewer** control. Even if the model metadata is missing, the embedded full list and CSV still work.
+**Copy part details** includes the selected variant and the basis for its dimensions. **Copy part link** on a public site shares a link like [this one for the motor label](https://neovibes.github.io/TPS-L2/#part=MTR-051). Local copies offer **Copy part ID** to keep file paths private. Use **Collapse details** for more room on small screens. If 3D fails, the catalogue remains available with a **Reload viewer** control. Even if the model metadata is missing, the embedded full list and CSV still work.
 
-## Evidence and limits
+</details>
+
+## Good to know
+
+This model is an estimate. It was worked out from photographs, videos, Sony’s service manual and the Compact Cassette standard, and no part has yet been checked against a real unit. Every part carries a confirmation level, from 1 (modelled, not checked) to 6 (measured on two units by two people); today all are at level 1.
+
+Serial number 12345 was chosen completely arbitrarily for this model and is not taken from any real unit.
+
+This is an unofficial project. Sony has no affiliation with it and has not endorsed it.
+
+<details>
+<summary><b>Evidence and limits</b></summary>
 
 A part's level is the lowest level among the features that define it. Dimensions in the parts list describe the assembled model at rest.
 
@@ -105,9 +162,11 @@ The [target report](view/TARGETS.md) lists the definitions, tolerances and resul
 - [Wiring checks](edit/WIRING.md) compare modelled contacts with Sony's New revision schematic using a 0.002 mm allowance. The copper artwork, three insulated links, harness routes, DC contact actuator and feedback phase remain approximate. The checks cannot establish analogue performance, charging behaviour or physical continuity.
 - The position and size of the rear STEREO lettering are estimates. Early has a flat white outline. Intermediate and Later have blue relief. The dark Early key legends still sit on moulded letters where the real surface is flat. The accessory dimensions, plug locations and cords are estimates. The unplugged headphone coil and adapter wraps bend tighter than three cord widths.
 
+</details>
+
 ## Take part
 
-1. **Share the model** with credit and the [licence notices](LICENSES.md).
+1. **Enjoy it and share it** with credit and the [licence notices](LICENSES.md).
 2. **Send a measurement.** Pick a part and choose **Confirm a feature**. Give the exterior version, the points you measured between, the value and the instrument. For photo evidence alone, choose **Report a correction**.
 3. **Edit a part.** Work in your own copy of the assembly and send a link to the result with its supporting measurement.
 
