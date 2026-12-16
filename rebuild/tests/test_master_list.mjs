@@ -5,10 +5,11 @@ import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
-import {VIEW, serviceCatalog, json, TARGETS, repositoryProblem} from '../tools/integrity.mjs';
+import {VIEW, serviceCatalog, json, repositoryProblem} from '../tools/integrity.mjs';
 import {parseCsv} from '../viewer/service-catalog.mjs';
 import {readView} from '../tools/compare.mjs';
-import {confirmation, MASTER_COLUMNS} from '../tools/confirmation.mjs';
+import {assess, confirmation, masterCsv, MASTER_COLUMNS, resultsRecord, targetsMarkdown} from '../tools/confirmation.mjs';
+import {comparisonTargets, runChecks, targetProblems} from '../tools/targets.mjs';
 import {exteriorStates} from '../viewer/exterior.mjs';
 
 assert.equal(repositoryProblem('https://github.com/example/project'), null);
@@ -45,10 +46,45 @@ for (const e of catalog.filter(e => !e.partIds.some(id => ids.has(id)))) {
 }
 for (const r of rows.filter(r => r.status.startsWith('not '))) { assert.equal(r.confirmation_level, '', r.row_id + ' is no piece of this player, so it has no level'); assert.equal(r.model_width_mm, ''); }
 for (const r of toMake) { assert.equal(r.confirmation_level, '0', r.row_id); assert.match(r.row_id, /^P-\d{4,}$/); assert(r.name && r.basis, r.row_id + ' says what it is and what it is known from'); }
-// A part named by targets shows them with their outcome.
-const targets = (await json(TARGETS)).targets.filter(t => (t.parts || []).includes('BAY-052'));
-for (const t of targets) assert(rows.find(r => r.row_id === 'BAY-052').targets.includes(t.id + ' ('), t.id);
 // The files in view/ are exactly what the current lists and model give.
-const again = await confirmation(view, JSON.parse(readFileSync(path.join(VIEW, 'build-record.json'), 'utf8')).version);
+const {version, exteriors} = await json('config/release.json'), again = await confirmation(view, version);
 for (const [name, content] of Object.entries(again.files)) assert.equal(readFileSync(path.join(VIEW, name), 'utf8'), content, 'view/' + name + ' matches the lists in edit/');
+const targets = comparisonTargets(again.targetFile);
+for (const t of targets.filter(t => t.parts?.includes('BAY-052'))) assert(rows.find(r => r.row_id === 'BAY-052').targets.includes(t.id + ' ('), t.id);
+
+// Stage a correction and two inputs in memory. Only their reference sections should change.
+const source = {id:'fixture.pitch', role:'source', class:'designed', unit:'mm', value:1.2, parts:['BAY-052'], basis:'Example pitch'};
+const plan = {...source, id:'planned.fixture.pitch', role:'planned', value:1.3, error:0.07, need:0.02, basis:'Revision of fixture.pitch'};
+const group = {id:'fixture.head', role:'source', class:'standard', unit:'mm', parts:['MEDIA-001'], variant:'detailed',
+  value:{diameter:2.8, height:0.85}, tol:.05, spec:{recess:'cross'}, basis:'Example head'};
+const targetFile = {...again.targetFile, targets:[...targets, source, plan, group]};
+assert.deepEqual(targetProblems(targetFile, [...ids]), []);
+assert.deepEqual(comparisonTargets(targetFile), targets);
+const checks = runChecks(targetFile, view.measured), levels = assess({...again, targetFile, checks});
+assert.deepEqual(checks, again.checks);
+assert.deepEqual(levels, again.levels);
+assert.deepEqual(resultsRecord({...again, targetFile, checks, levels, version}), resultsRecord({...again, version}));
+assert.equal(masterCsv(again.rows, levels, targetFile, checks), text, 'neither role appears in the master list');
+const markdown = targetsMarkdown(targetFile, checks, version, exteriors), sections = markdown.split(/^## /m);
+const section = name => sections.find(s => s.startsWith(name)) || '';
+assert(markdown.includes('Of ' + targets.length + ' targets,'));
+assert(section('Targets').includes('capstan.diameter'));
+assert.doesNotMatch(section('Targets'), /fixture\./);
+assert(!section('Active sources').includes(plan.id));
+assert.match(section('Active sources'), /^Active sources \(2\)/);
+assert.match(section('Planned'), /^Planned \(1\)/);
+for (const field of [source.id, source.basis, group.id, group.basis, 'mm', 'diameter', '2.8', 'height', '0.85', '± 0.05', 'recess', 'cross'])
+  assert(section('Active sources').includes(field), 'Active sources should show ' + field);
+for (const field of [plan.id, plan.basis, 'BAY-052', 'mm', '1.3', '0.07', '0.02'])
+  assert(section('Planned').includes(field), 'Planned should show ' + field);
+assert.doesNotMatch(section('Active sources') + section('Planned'), /\[object Object\]|\| no check \|/);
+
+// A measured comparison for one cassette must not appear as unchecked on the other.
+const detail = {id:'fixture.width', unit:'mm', class:'designed', basis:'Example width', variant:'detailed',
+  measure:{size_of:'MEDIA-001', along:'width'}, value:view.measured.cassette_detailed['MEDIA-001'].size_mm[0], tol:0};
+const variantFile = {...targetFile, targets:[...targetFile.targets, detail]};
+const variants = parseCsv(masterCsv(again.rows, levels, variantFile, runChecks(variantFile, view.measured)));
+const about = variant => variants.find(r => r[0] === 'MEDIA-001/' + variant)[header.indexOf('targets')];
+assert(about('detailed').includes('fixture.width (pass)'));
+assert(!about('original').includes('fixture.width'));
 console.log('Master list:', modelled.length, 'modelled rows,', toMake.length, 'to make,', rows.length - modelled.length - toMake.length, 'Sony entries that are no piece of this player; the files in view/ match the lists in edit/');

@@ -10,7 +10,7 @@ import {TOUR_SECONDS} from "./tour-timeline.mjs";
 import config from "../config/model.json" with {type: "json"};
 
 // One availability flag and selector keep controls and their handlers consistent after a graphics failure.
-export const GRAPHICS_CONTROLS = '[data-step], #accessories, #cells, #showAll, #seeTransport, #takeApart, #transportBoards, #tapeSide, #driveClose, #wrapFinish, [data-plug], [data-mode], [data-view], #viewMenu, [data-angle], [data-category], [data-context], #tour, #tourNext, #tourPause, #pause, #reset, #spread, #speed, #motionCues, #toggleLabels, #projection, #section, #sectionOffset, #subsystem, #homeCamera, .camera-tools button, #controlCamera, #inspectCassette, #batteryDoor, #eject, #door, #cassette, #focus, #isolate, #clearContext, #audioSource, #hotline, #volumeLeft, #volumeRight, #tone, #tapePosition, #tourSeek, #retryAssets';
+export const GRAPHICS_CONTROLS = '[data-step], #accessories, #cells, #showAll, #seeTransport, #takeApart, #transportBoards, #tapeSide, #driveClose, #wrapFinish, [data-plug], [data-mode], [data-view], #viewMenu, [data-angle], [data-category], [data-context], #tour, #tourNext, #tourPause, #pause, #reset, #spread, #speed, #motionCues, #toggleLabels, #projection, #section, #sectionOffset, #subsystem, #homeCamera, .camera-tools button, #controlCamera, #inspectCassette, #batteryDoor, #eject, #door, #cassette, #insertCassette, #focus, #isolate, #clearContext, #audioSource, #hotline, #volumeLeft, #volumeRight, #tone, #tapePosition, #tourSeek, #retryAssets';
 export function syncUnavailable($, state, model) {
   if (!state.graphicsUnavailable) return false;
   $("shell").setAttribute("aria-busy", "false");
@@ -21,6 +21,7 @@ export function syncUnavailable($, state, model) {
   for (const b of document.querySelectorAll("button[data-drawer]")) b.setAttribute("aria-pressed", String(b.dataset.drawer === "parts"));
   $("loading").querySelector(".spinner").hidden = true;
   $("loadingRetry").hidden = false;
+  $("cassetteTools").hidden = $("cassetteDrop").hidden = true;
   $("retryAssets").hidden = true;
   $("packageStatus").hidden = true;
   $("partCount").textContent = model ? model.parts.length + " components · catalog only" : "Embedded parts list available";
@@ -47,7 +48,7 @@ const descriptions = {
   motor: ["01 / The source of motion", "The motor turns the flywheel through a belt. The heavy flywheel keeps the capstan turning steadily."],
   belts: ["02 / Following the drive", "Follow the white mark around each black belt to see which way it runs. Slow the motion down in Explore to see it clearly. The marks are drawn on; real belts have none."],
   gears: ["03 / Switching direction", "The gears and the clutch turn the reels. Fast forward and rewind change which wheels drive them. Gears that mesh turn opposite ways. Part of the rewind drive is a stand-in."],
-  tape: ["04 / At the tape", "PLAY moves the head and the pinch roller up to the tape. The capstan and roller pull the tape and the take-up reel winds it in. Open the door to lift the cassette out."],
+  tape: ["04 / At the tape", "PLAY moves the head and the pinch roller up to the tape. The capstan and roller pull the tape and the take-up reel winds it in. To take the cassette out, choose Assembled, open the door and tap the cassette."],
   controls: ["05 / Beneath the buttons", "Watch the keys go down and come back. STOP lets go of PLAY before the door and the cassette move. The links hidden behind the keys are guesses."]
 };
 
@@ -126,7 +127,7 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     $("cells").textContent = state.cells ? "Remove batteries" : "Put batteries in";
     $("accessories").textContent = state.accessories ? "Hide accessories" : "Show accessories";
     $("accessories").setAttribute("aria-pressed", String(state.accessories));
-    for (const id of ["batteryDoor", "door", "cassette", "cells", "eject"]) $(id).disabled = separated;
+    for (const id of ["batteryDoor", "door", "cells", "eject"]) $(id).disabled = separated;
     // The transport line shows only when there is something to say.
     const power = powerSource(state);
     const notes = [separated ? "Taken apart, transport off" : !power ? "No power · insert batteries or connect DC IN" : state.paused ? "Paused" : windEnd(state) ? "Tape end" : state.cue ? (state.cue === "ff" ? "Cue" : "Review") : { stop: "", play: "Playing", ff: "Fast forward", rew: "Rewinding" }[state.mode]];
@@ -263,13 +264,14 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
   function updateVisibility() {
     if (syncUnavailable($, state, stage.model)) return;
     const { materials, highlightMaterials } = stage;
+    if (!stage.cassette.eligible) transport.cancelCassette();
+    stage.cassette.sync();
     const driveSide = state.contextKey === "transport" && !state.tapeSide && !state.boardsFitted && !state.isolate;
     for (const p of parts) {
       const covered = !state.contextIds && state.view === "assembled" && !state.door && !state.batteryOpen && state.uiMode === "operate" && !state.selected && state.subsystem === "all";
-      // EJECT leaves the lifted cassette over the spindles. Once taken out,
-      // it must clear the player's face, even looking straight into the bay.
-      // The separated views and explicit part selection can still show it.
-      const takenOut = state.view === "assembled" && (!state.contextKey || state.contextKey === "transport") &&
+      // Only the assembled player puts a loose cassette beside the bay.
+      // Cutaways, tours and part selection keep their original visibility.
+      const takenOut = !stage.cassette.active && state.view === "assembled" && (!state.contextKey || state.contextKey === "transport") &&
         state.media === "removed" && p.data.is_cassette && !state.selected?.data.is_cassette && state.tour < 0;
       const accessoryVisible = !p.accessory || p === state.selected || (isCell(p) ? state.cells : state.accessories);
       p.group.visible = !takenOut && (!covered || p.data.package === "exterior" || p.family === "tape") && (!state.isolate || p === state.selected) && (state.subsystem === "all" || p.data.group === state.subsystem) && (!state.contextIds || state.contextIds.includes(p.data.id)) && accessoryVisible;

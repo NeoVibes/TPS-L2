@@ -43,7 +43,7 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
 const contexts = new Set();   // every page a check opens; closed after the check, whatever happened
 /** Opens the page in a fresh browser context, in front (a page behind others stops animating), and waits until it
  *  is ready or has given up on 3D. */
-async function open(url, {width = 1280, height = 800, scheme = 'light', init = [], before} = {}) {
+async function open(url, {width = 1280, height = 800, scheme = 'light', init = [], before, until = 'load'} = {}) {
   const context = await browser.context();
   contexts.add(context);
   const page = await context.page({width, height, colorScheme: scheme, reducedMotion: 'reduce', init});
@@ -59,7 +59,7 @@ async function open(url, {width = 1280, height = 800, scheme = 'light', init = [
     };
   }
   if (before) await before(page);
-  await page.goto(url, {until: 'load'});
+  await page.goto(url, {until});
   await page.waitFor(`document.getElementById('shell').getAttribute('aria-busy')==='false'||window.portableTapePlayerError`, 240);
   return page;
 }
@@ -156,6 +156,70 @@ async function drag(page, a, b) {
   await mouse(page, 'mouseMoved', a); await mouse(page, 'mousePressed', a, true);
   for (let i = 1; i <= 8; i++) await mouse(page, 'mouseMoved', {x: a.x + (b.x - a.x) * i / 8, y: a.y + (b.y - a.y) * i / 8}, true);
   await mouse(page, 'mouseReleased', b); await frames(page);
+}
+// Chrome touch emulation sends real pointer streams through the model's hit test.
+const touch = (page, type, ...points) => page.send('Input.dispatchTouchEvent', {
+  type, touchPoints: points.map(({x,y}, id) => ({x,y,id}))
+});
+const cameraPose = page => page.call(() => {
+  const c = portableTapePlayer.snapshot({appearance:true}).appearanceInvariant.camera;
+  return [...c.position, ...c.target, ...c.quaternion, c.zoom].map(n => +n.toFixed(5)).join();
+});
+const resting = s => s.state.media === 'removed' && s.render?.cassettePhase === 'resting' && !s.render.cassetteTarget;
+const atRest = page => until(page, resting, 'the cassette did not come to rest beside the player');
+async function openBay(page, {waitForDetail = true} = {}) {
+  await until(page, s => (!waitForDetail || s.loaded.includes('cassette')) && s.controls['EXT-030']?.inFrustum, 'the cover never appeared');
+  await frames(page);
+  await clickAt(page, (await look(page)).controls['EXT-030']);
+  await until(page, s => s.render?.doorOpen && s.loaded.includes('mechanism'), 'the lid did not open on the model');
+  await frames(page);
+}
+async function takeOut(page) {
+  const at = (await look(page)).controls['MEDIA-001'];
+  expect(at?.inFrustum && !await shown(page, '#actionsMenu'), 'cannot reach the cassette directly');
+  await clickAt(page, at);
+  return atRest(page);
+}
+async function seated(page) {
+  const s = await until(page, s => s.state.media === 'loaded' && s.render?.media === 'loaded' && s.render.doorOpen,
+    'the cassette did not seat with the door fully open');
+  expect(!s.render.cassetteTarget && !await shown(page, '#insertCassette'), 'insertion left the target or button visible');
+  return s;
+}
+// A state-only check passes even if the entire cassette disappears. Compare all
+// six displayed owner transforms with the seated ones, then pick the actual shell.
+async function checkCassette(page, label) {
+  await frames(page);
+  const s = await atRest(page);
+  expect(await shown(page, '#insertCassette') && !await page.disabled('#insertCassette'), label + ': insertion button unavailable');
+  expect(await page.call(offset => {
+    const {parts,controls} = portableTapePlayer.snapshot(), media = parts.filter(p => p.id.startsWith('MEDIA-'));
+    return media.length === 6 && media.every(p => {
+      const stop = portableTapePlayerData.model.meta.parts.find(m => m.id === p.id).poses.stop[0];
+      return p.visible && controls[p.id]?.inFrustum && p.position.every((v,i) => Math.abs(v - stop[i] - offset[i]) < .001);
+    });
+  }, s.render.cassetteOffset), label + ': missing, separated or offscreen cassette parts');
+  expect(/cassette/i.test(await hintAt(page, s.controls['MEDIA-001'])), label + ': cannot pick the resting shell');
+  await mouse(page, 'mouseMoved', {x:5, y:110});
+}
+async function dragToBay(page, finger = false) {
+  const s = await atRest(page), from = s.controls['MEDIA-001'];
+  const to = await toScreen(page, [-8,-7,s.state.door ? 5 : 15]);
+  if (finger) {
+    await touch(page, 'touchStart', from);
+    await touch(page, 'touchMove', to);
+  } else {
+    await mouse(page, 'mousePressed', from, true);
+    await mouse(page, 'mouseMoved', to, true);
+  }
+  await frames(page);
+  const now = await look(page);
+  expect(now.render.cassettePhase === 'dragging' && now.render.cassetteTarget && now.state.media === 'removed' &&
+    await shown(page, '#cassetteOutline'),
+    (finger ? 'touch' : 'mouse') + ' drag did not highlight the ' + (s.state.door ? 'open bay' : 'closed lid'));
+  const point = now.controls['MEDIA-001'];
+  expect(Math.hypot(point.x - to.x, point.y - to.y) < 8, 'drag failed to carry the cassette with the pointer');
+  return to;
 }
 /** Where a plug's tip sits in a socket and at its mouth, and where its grip sits when plugged in: the mouth of the
  *  socket lies between the first two, and the grip is what to click to pull the plug out. */
@@ -417,6 +481,306 @@ const CHECKS = {
     }
     await page.done();
   },
+  async cassette(url, protocol) {
+    const page = await open(url);
+    await setInput(page, 'tapePosition', .42);
+    await openBay(page);
+    await page.media({reducedMotion:'no-preference'});
+    // Observe every rendered transition, including short ones between test polls.
+    await page.call(() => {
+      const stage = document.getElementById('stage');
+      let previous = 'loaded';
+      window.seatings = [];
+      window.earlyReturn = false;
+      new MutationObserver(() => {
+        const r = JSON.parse(stage.dataset.test);
+        if (['aligning','seating'].includes(r.cassettePhase) && (!r.doorOpen || r.media !== 'removed')) window.earlyReturn = true;
+        if (r.media === 'loaded' && previous === 'removed') window.seatings.push(r.doorOpen);
+        previous = r.media;
+      }).observe(stage, {attributes:true, attributeFilter:['data-test']});
+    });
+    await takeOut(page);
+    await settle(page);
+    await checkCassette(page, 'detailed');
+    if (protocol === 'file') await page.screenshot(path.join(out, 'cassette.png'));
+    const before = await cameraPose(page);
+    const miss = await toScreen(page, [0,54,14]);   // fixed upper panel
+    await drag(page, (await look(page)).controls['MEDIA-001'], miss);
+    await atRest(page);
+    if (protocol === 'file') await page.screenshot(path.join(out, 'cassette-miss.png'));
+    expect(await cameraPose(page) === before && (await look(page)).state.door, 'miss rotated the player or closed the lid');
+    // Passing the threshold counts even if the pointer doubles back.
+    const start = (await look(page)).controls['MEDIA-001'];
+    await mouse(page, 'mousePressed', start, true);
+    await mouse(page, 'mouseMoved', {x:start.x+9, y:start.y}, true);
+    await mouse(page, 'mouseReleased', start);
+    await frames(page); await atRest(page);
+    await page.send('Emulation.setTouchEmulationEnabled', {enabled:true, maxTouchPoints:2});
+    for (const finger of [false, true]) {
+      if (finger) {
+        await page.select('#cassetteVariant', 'original');
+        await page.select('#projection', 'orthographic');
+        await page.viewport(390,844); await frames(page);
+        await checkCassette(page, 'portrait after resize');
+        if (protocol === 'file') await page.screenshot(path.join(out, 'cassette-phone.png'));
+      }
+      for (const closed of [true, false]) {
+        if (closed) {
+          await clickAt(page, (await look(page)).controls['EXT-030']);
+          await until(page, s => !s.state.door && !s.render.doorOpen && resting(s), 'closing the empty lid lost the cassette');
+          if (!finger) await settle(page);
+        }
+        const to = await dragToBay(page, finger);
+        if (protocol === 'file' && closed && !finger) await page.screenshot(path.join(out, 'cassette-drop.png'));
+        if (finger) await touch(page, 'touchEnd');
+        else await mouse(page, 'mouseReleased', to);
+        const s = await seated(page);
+        if (protocol === 'file' && closed && !finger) await page.screenshot(path.join(out, 'cassette-inserted.png'));
+        expect(s.state.tapePosition === .42 && s.state.cassetteVariant === (finger ? 'original' : 'refined'), 'drop changed tape or style');
+        if (!finger && closed) {
+          await page.media({reducedMotion:'reduce'});
+          await page.press('#eject');
+          await until(page, s => s.state.media === 'ejected' && !s.render.stopCycle, 'EJECT did not leave the cassette raised');
+        }
+        await takeOut(page);
+      }
+    }
+    // A touch tap, a mouse tap at the exact threshold and both keyboard activations.
+    await touch(page, 'touchStart', (await look(page)).controls['MEDIA-001']);
+    await touch(page, 'touchEnd'); await seated(page);
+    await takeOut(page);
+    const shell = (await look(page)).controls['MEDIA-001'];
+    const tap = {x:Math.round(shell.x), y:Math.round(shell.y)};
+    await mouse(page, 'mousePressed', tap, true);
+    await mouse(page, 'mouseReleased', {x:tap.x+3,y:tap.y+4});
+    await seated(page);
+    for (const key of ['Space','Enter']) {
+      await takeOut(page);
+      await page.focus('#canvas'); await page.key('Minus'); await page.key('ArrowLeft'); await page.key('Home');
+      await checkCassette(page, 'Home in ' + (await look(page)).state.projection);
+      await page.key('Tab');
+      expect(await page.evaluate('document.activeElement.id === "insertCassette"'), 'Tab cannot reach Insert cassette');
+      await page.key(key); await seated(page);
+      expect(await page.evaluate('document.activeElement.id === "canvas"'), key + ' did not restore stage focus');
+      if (key === 'Space') await page.select('#projection', 'perspective');
+    }
+    expect(await page.evaluate('!earlyReturn && seatings.length === 8 && seatings.every(Boolean)'), 'early or duplicate seating, or a missing insertion');
+    expect(!await shown(page, '#actionsMenu') && !page.log.errors.length, 'direct insertion opened Actions or threw');
+    await page.done();
+  },
+  async cassetteCancel(url, protocol) {
+    const page = await open(url);
+    await openBay(page); await takeOut(page);
+    await page.press('button[data-drawer=explore]'); await page.press('[data-angle=front]'); await page.press('#closeDrawer');
+    await checkCassette(page, 'front');
+    const front = await atRest(page);
+    expect(Math.abs(front.render.cassetteOffset[0]) > 64, 'the resting cassette covers the bay from the front');
+    if (protocol === 'file') await page.screenshot(path.join(out, 'cassette-front.png'));
+    await clickAt(page, front.controls['EXT-030']);
+    await until(page, s => !s.state.door && resting(s), 'could not close the lid from the front');
+    const drop = await dragToBay(page);
+    expect((await look(page)).render.cassetteOffset[2] > 15, 'dragged tape is hidden under the closed lid');
+    await mouse(page, 'mouseReleased', drop); await seated(page); await takeOut(page);
+    await page.focus('#canvas');
+    await page.call(() => document.addEventListener('pointerdown', e => { window.grabId = e.pointerId; }, true));
+    const before = await cameraPose(page);
+    for (const cancel of ['Escape', 'blur', 'hidden', 'capture', 'second touch', 'touchCancel']) {
+      const finger = cancel.includes('touch');
+      if (finger) await page.send('Emulation.setTouchEmulationEnabled', {enabled:true, maxTouchPoints:2});
+      const at = await dragToBay(page, finger);
+      if (cancel === 'second touch') await touch(page, 'touchStart', at, {x:at.x+35,y:at.y});
+      if (cancel === 'Escape') await page.key('Escape');
+      if (cancel === 'blur') await page.evaluate("window.dispatchEvent(new Event('blur'))");
+      if (cancel === 'hidden') await page.call(() => {
+        Object.defineProperty(document, 'hidden', {value:true, configurable:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      if (cancel === 'capture') {
+        await page.evaluate("document.getElementById('canvas').releasePointerCapture(grabId)");
+        await mouse(page, 'mouseMoved', {x:at.x+1,y:at.y}, true);
+      }
+      if (finger) await touch(page, cancel === 'touchCancel' ? 'touchCancel' : 'touchEnd');
+      else await mouse(page, 'mouseReleased', at);
+      await frames(page); await atRest(page);
+      expect(await cameraPose(page) === before && (await look(page)).state.door, cancel + ' did not cancel cleanly');
+    }
+    // A mouse and a touch each have a primary pointer. Their native clicks
+    // can operate a real button even after cancelling pointerdown and up.
+    const play = 'button[data-mode=play]';
+    for (const finger of [true,false]) {
+      const at = await dragToBay(page, finger);
+      if (finger) {
+        await page.press(play);
+        await touch(page, 'touchEnd');
+      } else {
+        const button = await page.call(selector => {
+          const r = document.querySelector(selector).getBoundingClientRect();
+          return {x:r.left+r.width/2,y:r.top+r.height/2};
+        }, play);
+        await touch(page, 'touchStart', button); await touch(page, 'touchEnd');
+        await mouse(page, 'mouseReleased', at);
+      }
+      const s = await atRest(page);
+      expect(s.state.mode === 'stop' && await cameraPose(page) === before, 'a second pointer started PLAY or moved the camera');
+    }
+    await page.press(play);
+    await until(page, s => s.state.mode === 'play', 'fresh PLAY press blocked after cancellation');
+    await page.press('#eject');
+    await until(page, s => s.state.mode === 'stop' && !s.render.stopCycle, 'STOP failed after cancellation');
+    const at = await dragToBay(page);
+    await page.click('#seeTransport'); await mouse(page, 'mouseReleased', at);
+    await until(page, s => s.state.contextKey === 'transport' && !s.render.cassetteTarget, 'drag leaked into the transport cutaway');
+    expect(!await shown(page, '#insertCassette'), 'cutaway offers insertion');
+    await page.press('#showAll'); await atRest(page);
+    // Start two commands in the same task to reverse before even a very fast first frame.
+    await clickAt(page, (await look(page)).controls['EXT-030']);
+    await until(page, s => !s.state.door && !s.render.doorOpen, 'the lid did not close');
+    await page.media({reducedMotion:'no-preference'});
+    for (const next of ['#door', 'button[data-view=exploded]']) {
+      const opening = await page.call(selector => {
+        document.getElementById('insertCassette').click();
+        const open = portableTapePlayer.snapshot().state.door;
+        document.querySelector(selector).click();
+        return open;
+      }, next);
+      expect(opening, 'inserting did not open the lid');
+      await settle(page);
+      const s = await look(page);
+      expect(s.state.media === 'removed' && !s.render.cassetteTarget, 'interruption left a pending insertion');
+      if (next === '#door') expect(!s.state.door, 'manual reversal failed');
+      else expect(s.state.view === 'exploded' && !await shown(page, '#insertCassette'), 'insertion active in exploded view');
+    }
+    await page.media({reducedMotion:'reduce'});
+    await page.press('button[data-view=assembled]'); await atRest(page);
+    await page.press('button[data-drawer=parts]');
+    expect(!await shown(page, '#insertCassette'), 'inspection offers insertion');
+    await page.press('#closeDrawer'); await atRest(page);
+    await page.press('button[data-view=service]');
+    expect(!await shown(page, '#insertCassette'), 'opened-up view offers insertion');
+    await page.press('button[data-view=assembled]'); await atRest(page);
+    await page.press('#takeApart');
+    await until(page, s => s.bench?.step === 'trim', 'bench did not open with cassette out');
+    expect(!await shown(page, '#insertCassette'), 'bench offers insertion');
+    await page.press('#benchExit'); await atRest(page);
+    const resetAt = await dragToBay(page);
+    await page.click('#reset'); await mouse(page, 'mouseReleased', resetAt); await frames(page);
+    const reset = await look(page);
+    expect(!reset.state.door && reset.state.media === 'loaded' && !reset.render.cassetteTarget, 'reset left an active drag');
+    const p = reset.controls['EXT-030'], home = await cameraPose(page);
+    await drag(page, p, {x:p.x+50,y:p.y+35});
+    expect(await cameraPose(page) !== home, 'orbit did not resume');
+    await page.press('#fitCamera'); await frames(page);
+    await openBay(page); await takeOut(page);
+    await page.press('button[data-drawer=explore]'); await page.press('#tour');
+    await until(page, s => s.state.uiMode === 'tour', 'tour did not begin with cassette out');
+    expect(!await shown(page, '#insertCassette'), 'tour offers insertion');
+    await page.press('#tour');
+    expect((await look(page)).state.uiMode === 'operate', 'tour did not return control');
+    await page.done();
+  },
+  async cassetteLoad(url) {
+    // Hold the optional file until the visitor has taken out the original shell.
+    let pending;
+    const page = await open(url, {until:'dom', before:p => p.route('geometry/cassette/cassette.js', r => { pending = r; })});
+    await openBay(page, {waitForDetail:false});
+    const before = await takeOut(page);
+    expect(pending && !before.loaded.includes('cassette'), 'the detailed shell was already loaded');
+    await checkCassette(page, 'before detail loads');
+    await pending.continue();
+    const after = await until(page, s => s.loaded.includes('cassette') && resting(s), 'detail did not load at rest');
+    expect(after.state.cassetteVariant === 'refined' && after.render.cassetteOffset.every((x,i) => x === before.render.cassetteOffset[i]),
+      'loading the detailed cassette moved the resting shell');
+    await checkCassette(page, 'after detail loads');
+    // From behind the player the projected bay is blocked by the back cover.
+    await page.press('button[data-drawer=explore]'); await page.press('[data-angle=back]'); await page.press('#closeDrawer');
+    await checkCassette(page, 'rear');
+    const over = await toScreen(page, [-8,-7,5]);
+    await mouse(page, 'mousePressed', (await look(page)).controls['MEDIA-001'], true);
+    await mouse(page, 'mouseMoved', over, true); await frames(page);
+    const drag = await look(page);
+    expect(drag.render.cassettePhase === 'dragging' && !drag.render.cassetteTarget, 'the blocked bay accepted a drop through the back');
+    await mouse(page, 'mouseReleased', over); await atRest(page);
+    await clickAt(page, (await look(page)).controls['MEDIA-001']); await seated(page);
+    expect(!page.log.errors.length, 'late cassette load raised a browser error');
+    await page.done();
+  },
+  async cassetteEject(url) {
+    const page = await open(url);
+    await openBay(page);
+    await setInput(page, 'speed', .05);
+    await page.press('#eject');
+    await until(page, s => s.state.media === 'ejected' && s.render.stopCycle === 'eject', 'no raised cassette during slow eject');
+    await page.focus('#canvas'); await page.key('Space');
+    const raised = await look(page);
+    expect(raised.state.paused && raised.render.ejectTravel > 0 && raised.render.stopCycle === 'eject', 'missed the active stroke');
+    await takeOut(page);
+    await clickAt(page, (await look(page)).controls['MEDIA-001']);
+    await seated(page);
+    for (const paused of [true, false]) {
+      if (!paused) { await page.focus('#canvas'); await page.key('Space'); }
+      await frames(page);
+      const s = await look(page);
+      expect(s.state.paused === paused && !s.render.stopCycle && !s.render.ejectTravel && s.render.doorOpen &&
+        s.state.media === 'loaded', 'a previous eject outlived manual seating');
+      expect(await page.call(() => {
+        const media = portableTapePlayer.snapshot().parts.filter(p => p.id.startsWith('MEDIA-'));
+        return media.length === 6 && media.every(p => {
+          const seat = portableTapePlayerData.model.meta.parts.find(m => m.id === p.id).poses.stop[0];
+          return p.visible && p.position.every((v,i) => Math.abs(v - seat[i]) < .001);
+        });
+      }), 'a cassette part rose off its seat after insertion');
+    }
+    await page.done();
+  },
+  async cassettePlay(url) {
+    const page = await open(url);
+    await openBay(page);
+    await setInput(page, 'volumeRight', .2);
+    for (const mode of ['play','paused','ff','rew']) {
+      const paused = mode === 'paused', key = paused ? 'play' : mode;
+      const position = key === 'play' ? .03 : .5;   // within the music, or mid-side to wind
+      await setInput(page, 'tapePosition', position);
+      await page.press('button[data-mode=' + key + ']');
+      await until(page, s => s.state.mode === key && s.state.tapePosition !== position && (key !== 'play' || s.audio.music.playing), mode + ' did not start');
+      if (paused) { await page.focus('#canvas'); await page.key('Space'); }
+      const out = await takeOut(page);
+      if (!paused) await until(page, s => s.phase !== out.phase, 'empty shaft stopped in ' + mode);
+      await frames(page);
+      const still = await look(page);
+      expect(still.state.tapePosition === out.state.tapePosition && !still.audio.music.playing && still.audio.state !== 'playing',
+        'tape or audio ran while removed in ' + mode);
+      await clickAt(page, still.controls['MEDIA-001']);
+      const back = await seated(page);
+      expect(back.state.mode === key && back.state.paused === paused && back.state.volumeRight === .2 && back.state.audioSource === 'music',
+        'insertion changed settings in ' + mode);
+      if (paused) expect(back.state.tapePosition === out.state.tapePosition && !back.audio.music.playing, 'insertion unpaused PLAY');
+      else await until(page, s => s.state.tapePosition !== out.state.tapePosition && (key !== 'play' || s.audio.music.playing), mode + ' did not resume');
+      await page.press('#eject');
+      await until(page, s => s.state.mode === 'stop' && !s.render.stopCycle, 'STOP failed after ' + mode);
+    }
+    // Empty PLAY cannot trip the end stop until the cassette is seated.
+    await setInput(page, 'tapePosition', 1);
+    await takeOut(page);
+    await page.press('button[data-mode=play]');
+    await until(page, s => s.state.mode === 'play' && resting(s), 'empty PLAY failed at the end of the side');
+    await clickAt(page, (await look(page)).controls['MEDIA-001']);
+    await seated(page);
+    await until(page, s => s.state.mode === 'stop' && s.state.tapePosition === 1 && !s.audio.music.playing,
+      'PLAY did not stop at the end of the reinserted side');
+    // Power failure with the key down must survive an entire round trip.
+    await setInput(page, 'tapePosition', .03);
+    await page.press('#actionsButton'); await page.press('#cells'); await page.key('Escape');
+    await until(page, s => !s.state.powerSource, 'AA power did not disconnect');
+    await page.press('button[data-mode=play]');
+    await takeOut(page);
+    await clickAt(page, (await look(page)).controls['MEDIA-001']);
+    const back = await seated(page);
+    expect(!back.state.powerSource && back.state.mode === 'play' && back.state.tapePosition === .03 && !back.audio.music.playing,
+      'unpowered seating changed playback or key selection');
+    await page.done();
+  },
   async actions(url) {
     const page = await open(url);
     await page.press('#actionsButton'); expect(await shown(page, '#actionsMenu'), 'the Actions menu does not open');
@@ -424,7 +788,7 @@ const CHECKS = {
     await step('#door', s => s.state.door, 'Open cassette door does not open it');
     expect(await text(page, 'door') === 'Close cassette door', 'the door item does not say what it will do next');
     await step('#door', s => !s.state.door, 'Close cassette door does not close it');
-    await step('#cassette', s => s.state.door && s.state.media === 'removed', 'Remove cassette does not open the door and take the cassette out');
+    await step('#cassette', s => s.state.door && resting(s), 'Remove cassette does not open the door and take the cassette out');
     await step('#cassette', s => s.state.media === 'loaded', 'Put cassette in does not put it back');
     await step('#door', s => !s.state.door, 'the door does not close again');
     expect((await look(page)).state.powerSource === 'AA', 'the player must start with its AA cells installed');
@@ -556,6 +920,51 @@ const CHECKS = {
     expect(!await shown(page, '#story'), 'the caption stays after the tour');
     await page.done();
   },
+  async themeButton(url, protocol) {
+    const page = await open(url), toggle = 'header button#theme-toggle';
+    const check = async (preference, resolved = preference) => {
+      const label = resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      await waitFor(page, `(() => {
+        const root = document.documentElement, button = document.querySelector('${toggle}');
+        const visible = icon => button.querySelector('.theme-' + icon).getClientRects().length > 0;
+        return button && !button.disabled && button.tabIndex >= 0 && button.title === '${label}' &&
+          visible('moon') === ${resolved === 'light'} && visible('sun') === ${resolved === 'dark'} &&
+          button.getAttribute('aria-label') === button.title && document.getElementById('theme-select').value === '${preference}' &&
+          (root.dataset.theme || 'system') === '${preference}' && getComputedStyle(root).getPropertyValue('--theme-resolved').trim() === '${resolved}';
+      })()`, `Theme button, selector and colours disagree for ${preference} (${resolved})`, 15);
+    };
+    const picture = async name => {
+      if (protocol !== 'file') return;
+      await mouse(page, 'mouseMoved', {x:5, y:150});
+      await frames(page);
+      await page.screenshot(path.join(out, 'theme-' + name + '.png'));
+    };
+    await settle(page);
+    await check('system', 'light'); await picture('light');
+    await page.press(toggle); await check('dark'); await picture('dark');
+    await page.focus(toggle);
+    await page.key('Enter'); await check('light');
+    await page.key('Space'); await check('dark');
+    expect(!(await look(page)).state.paused, 'Space on the theme button paused the player');
+    await page.select('#theme-select', 'system'); await check('system', 'light');
+    await page.media({colorScheme:'dark'}); await check('system', 'dark');
+    await page.press(toggle); await check('light');
+    await page.select('#theme-select', 'dark'); await check('dark');
+    await page.media({colorScheme:'light'}); await check('dark');
+    for (const [width, height] of [[390,844], [320,640]]) {
+      await page.viewport(width, height); await frames(page);
+      expect(await page.call(selector => {
+        const header = document.querySelector('header'), button = document.querySelector(selector);
+        const r = button.getBoundingClientRect(), bar = header.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= bar.top && r.bottom <= bar.bottom &&
+          header.scrollWidth <= header.clientWidth + 1 && button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }, toggle), width + ' px wide: the theme button is clipped or covered, or the header overflows');
+      await picture(width === 390 ? 'phone' : 'small');
+      await page.press(toggle); await check(width === 390 ? 'light' : 'dark');
+    }
+    expect(!page.log.errors.length, 'theme toggle raised a browser error');
+    await page.done();
+  },
   async appearance(url) {
     const page = await open(url + '#part=MEC-011');
     await until(page, s => s.state.selectedId === 'MEC-011', 'the flywheel link did not select the part');
@@ -613,6 +1022,7 @@ const CHECKS = {
   async 'no-3d'(url) {
     const page = await open(url, {init: ['HTMLCanvasElement.prototype.getContext = () => null;']});
     expect(await text(page, 'loadingTitle') === '3D unavailable; parts catalog available.', 'without 3D the page does not say so');
+    expect(!await shown(page, '#insertCassette') && await page.disabled('#insertCassette'), 'insertion active in graphics fallback');
     expect((await page.evaluate('document.body.dataset.drawer')) === 'parts' && await shown(page, '#loadingRetry'), 'without 3D the parts list is not offered');
     await page.fill('#search', 'motor');
     await waitFor(page, `document.querySelectorAll('#results .part-result').length>0`, 'without 3D the search finds nothing');
@@ -635,7 +1045,7 @@ const CHECKS = {
     await page.done();
   },
 };
-const WHERE = {'missing-file': ['hosted'], 'missing-model': ['hosted']};
+const WHERE = {'missing-file': ['hosted'], 'missing-model': ['hosted'], cassetteLoad: ['hosted']};
 
 // ---- run
 

@@ -33,12 +33,13 @@ function fixture({stored = null, dark = false, storageError = null} = {}) {
       removeItem(key) { if (storageError === 'remove') throw Error('storage remove denied'); writes.push(['remove', key]); values.delete(key); },
     };
   };
-  const root = bootstrapWith(storage), select = new EventTarget(), media = new EventTarget();
+  const root = bootstrapWith(storage), select = new EventTarget(), media = new EventTarget(), toggle = new EventTarget();
+  Object.assign(toggle, makeRoot());
   select.value = ''; media.matches = dark;
-  const theme = createTheme({root, select, media, storage, onChange: change => notifications.push(change)});
+  const theme = createTheme({root, select, toggle, media, storage, onChange: change => notifications.push(change)});
   const choose = value => { select.value = value; select.dispatchEvent(new Event('change')); };
   const system = value => { media.matches = value; media.dispatchEvent(new Event('change')); };
-  return {theme, root, select, media, values, writes, notifications, choose, system};
+  return {theme, root, select, toggle, media, values, writes, notifications, choose, system};
 }
 
 for (const dark of [false, true]) {
@@ -51,7 +52,15 @@ for (const dark of [false, true]) {
   assert.equal(f.theme.resolved, dark ? 'light' : 'dark'); assert.equal(f.notifications.length, 2);
   assert.equal(f.root.getAttribute('data-theme'), null, 'System never becomes an explicit attribute');
   f.system(!dark); assert.equal(f.notifications.length, 2, 'Duplicate media notifications need no redraw');
+  const next = dark ? 'dark' : 'light';
+  assert.equal(f.toggle.getAttribute('aria-label'), 'Switch to ' + next + ' mode');
+  f.toggle.dispatchEvent(new Event('click'));
+  assert.equal(f.select.value, next);
+  assert.equal(f.values.get(THEME_STORAGE_KEY), next);
+  assert.equal(f.toggle.title, dark ? 'Switch to light mode' : 'Switch to dark mode');
   f.theme.dispose();
+  f.toggle.dispatchEvent(new Event('click'));
+  assert.equal(f.theme.preference, next);
 }
 
 for (const stored of ['light', 'dark']) {
@@ -89,7 +98,7 @@ f.choose('unexpected'); assert.equal(f.select.value, 'system'); assert.equal(f.r
 f.choose('light'); const count = f.notifications.length;
 f.theme.dispose(); f.choose('dark'); f.system(true);
 assert.equal(f.theme.preference, 'light'); assert.equal(f.root.getAttribute('data-theme'), 'light');
-assert.equal(f.notifications.length, count, 'Disposal removes both event listeners');
+assert.equal(f.notifications.length, count, 'Disposal removes the theme event listeners');
 console.log('Theme: first-paint override, System changes, explicit choices, storage failures and operating-reset separation pass.');
 
 const {readPreferences,savePreferences,VIEWER_PREFERENCES_KEY}=await import('../viewer/preferences.mjs');

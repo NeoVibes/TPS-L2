@@ -1,6 +1,6 @@
 # Targets
 
-Version 0.3.4. Written by the build from `edit/targets.json`; edit that file, not this one.
+Version 0.3.5. Written by the build from `edit/targets.json`; edit that file, not this one.
 
 **These are the numbers the model is meant to match, and how the model compares today.** Most come from photographs, videos, Sony's service manual and published standards. A target is not a measurement of a real unit unless its class is `measured`. Where the model fails a target, the model is wrong or the target is in doubt; both are shown rather than hidden.
 
@@ -186,6 +186,103 @@ Tolerance is the uncertainty on the target, not a manufacturing tolerance. Lengt
 | `accessory.adapter_blade_spacing` | 12.7 | not stated | mm | standard | NEMA 1-15 plug: blade centres 0.500 in apart | AC31-005 AC31-006 |  | no check |
 | `accessory.adapter_input` | 120 | not stated | V AC, 60 Hz, 5 W | reported | The AC-31's rating label | AC31-003 |  | no check |
 | `accessory.adapter_output` | 3 | not stated | V DC, 300 mA, centre negative | reported | The AC-31's rating label | AC31-003 |  | no check |
+
+## Active sources (33)
+
+The current model uses these inputs. Only targets above contribute to the comparison totals.
+
+| ID | Value | Unit | Class | Basis | Applies to and specification | Tolerance | Error | Required accuracy |
+|---|---|---|---|---|---|---|---|---|
+| `gear.primary_pinion.teeth` | 12 | teeth | designed | the part as modelled | DRV-015 |  |  |  |
+| `middle_pulley.idler_step_radius` | 3.1 | mm | designed | the part as modelled | in PLAY · DRV-020 FWD-021 |  |  |  |
+| `tape.reference_pack_radius` | 17 | mm | designed | Reel axis to tape surface for nominal PLAY rates only | in PLAY · MEDIA-004 MEDIA-006 |  |  |  |
+| `gear.wind.index_onset` | 0.95 | mm | designed | Extra centre distance above the engaged pose where winding gear indexing starts | in FF, REW · DRV-012 DRV-014 DRV-011 |  |  |  |
+| `gear.wind.index_blend_width` | 0.34 | mm | designed | Decrease in centre distance from the start of indexing to full tooth alignment | in FF, REW · DRV-012 DRV-014 DRV-011 |  |  |  |
+| `engagement.pinch_contact` | 0.956 | fraction | designed | Fraction of PLAY travel when the pinch roller reaches the capstan | in PLAY · BAY-061 BAY-052 |  |  |  |
+| `engagement.idler_contact` | 0.954 | fraction | designed | Fraction of PLAY travel when the idler drives the clutch drum from the middle pulley | in PLAY · FWD-021 DRV-020 CLT-030 |  |  |  |
+| `engagement.wind_tyre_contact` | 0.94 | fraction | designed | Combined FF and REW travel when the winding tyre touches the flywheel | in FF, REW · DRV-023 MEC-011 |  |  |  |
+| `engagement.wind_gear_mesh` | 0.84 | fraction | designed | Travel toward the selected winding pose when gear A reaches its mate, including a reversal | in FF, REW · DRV-012 DRV-014 DRV-011 |  |  |  |
+| `switch.s901.make_fraction` | 0.98826 | fraction | designed | S901 leaf travel at first contact of the two buttons | SWT-002 SWT-004 SWT-005 SWT-003 |  |  |  |
+| `switch.s901.full_throw_fraction` | 0.5 | fraction | designed | Estimated fraction of combined key travel needed for full S901 deflection | SWT-007 SWT-002 SWT-003 |  |  |  |
+| `flywheel.run_up` | 0.145 | s | designed | Estimated motor and flywheel time from rest to governed speed | MTR-004 MEC-011 |  |  |  |
+| `flywheel.coast` | 0.34 | s | designed | Estimated motor and flywheel time from governed speed to rest after switch opening | MTR-004 MEC-011 |  |  |  |
+| `fr_pulley.loaded_pickup` | 0.09 | s | designed | Estimated full-speed shaft time for loaded reels to reach winding speed from rest | in FF, REW · DRV-023 MEC-011 DRV-014 DRV-010 |  |  |  |
+| `dc_jack.battery_preload` | 0.0875 | fraction | designed | Fraction of CNJ901 leaf deflection before the tab leaves the lug | JCK-36 JCK-35 |  |  |  |
+| `shutoff.detector_travel` | 7 | deg | designed | Forward take-up shaft rotation from released to fully pulled detector | in PLAY, FF · DRV-104 CLT-040 CLT-042 |  |  |  |
+| `shutoff.rack_travel` | 3 | pitches | designed | Pinion travel from rack engagement to release | CAM-010 STF-012 |  |  |  |
+| `shutoff.entry_sixteenths` | 3 | sixteenths of a pitch | designed | Half-width of the engagement window around a permitted tooth phase | CAM-010 STF-012 |  |  |  |
+| `shutoff.first_entry_tooth` | 7 | tooth index | designed | The first allowed rack entry phase, counted from cam phase zero | Zero-based pitch index in the direction of cam rotation · CAM-010 STF-012 |  |  |  |
+| `shutoff.second_entry_tooth` | 8 | tooth index | designed | The second allowed rack entry phase, counted from cam phase zero | Zero-based pitch index in the direction of cam rotation · CAM-010 STF-012 |  |  |  |
+| `shutoff.rack_lift` | 0.075 | s | designed | Estimated time from motor release until the rack clears the pinion | STF-012 STF-030 |  |  |  |
+| `shutoff.rack_retract` | 0.105 | s | designed | Estimated return time from tooth clearance to the rack rest position | STF-012 STF-030 |  |  |  |
+| `shutoff.detector_drop_limit` | 0.16 | s | designed | Maximum modelled time from a stall to detector drop, limited by the time to engagement | CLT-040 |  |  |  |
+| `shutoff.face_x` | 0.559 | ratio | designed | Fitted x component of the direction from the cam centre to the resting blade foot | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-011 |  |  |  |
+| `shutoff.pivot_x` | 10.15 | mm | designed | Signed x displacement from the cam centre to the shutoff lever pivot | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-101 STF-010 |  |  |  |
+| `shutoff.face_y` | 0.829 | ratio | designed | Fitted y component of the direction from the cam centre to the resting blade foot | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-011 |  |  |  |
+| `shutoff.pivot_y` | -0.05 | mm | designed | Signed y displacement from the cam centre to the shutoff lever pivot | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-101 STF-010 |  |  |  |
+| `shutoff.foot_distance` | 5.85 | mm | designed | Fitted distance from the cam centre to the centre of the resting blade foot | CAM-010 STF-011 |  |  |  |
+| `shutoff.follower_angle` | -9 | deg | designed | Fitted follower rotation from rest to full lift | About the shutoff pivot, positive from cam x toward y · STF-010 STF-011 STF-101 |  |  |  |
+| `shutoff.cam_offset` | 2.5 | mm | designed | Fitted distance from the gear axis to the centre of its eccentric rib | CAM-010 |  |  |  |
+| `shutoff.rib_radius` | 3.3 | mm | designed | Fitted radius from the eccentric rib centre to its contact surface | CAM-010 |  |  |  |
+| `belt.second.flywheel_pitch_radius` | 2.729000575 | mm | designed | From the flywheel axis to the belt pitch line, fitted jointly to the loop length and cam rate | BLT-002 MEC-011 |  |  |  |
+| `belt.second.middle_pitch_radius` | 7.525443425 | mm | designed | From the middle pulley axis to the belt pitch line, fitted jointly to the loop length and cam rate | BLT-002 DRV-020 |  |  |  |
+
+## Planned (50)
+
+These values await implementation. They have no effect on the current model or its assessments.
+
+| ID | Value | Unit | Class | Basis | Applies to and specification | Tolerance | Error | Required accuracy |
+|---|---|---|---|---|---|---|---|---|
+| `planned.hardware.precision.m1_4.nominal` | 1.4 | mm | documented | Sony service manual, p. 26, precision P1.4 and K1.4 rows | Nominal d across the screw thread |  |  |  |
+| `planned.hardware.precision.m2.nominal` | 2 | mm | documented | Sony service manual, pp. 20 and 26, precision P2 type 1 | JCK-31 JCK-32 · Nominal d across the DC jack screw thread |  |  |  |
+| `planned.hardware.precision.p14.type1.l1_6` | 1.6 | mm | documented | Sony service manual, pp. 6 and 19 and p. 26, P1.4 × 1.6 type 1 | BAY-040 BAY-041 BAY-042 BAY-043 · Pan, bearing face to tip · Reel panel |  |  |  |
+| `planned.hardware.precision.p14.type1.l2_5` | 2.5 | mm | documented | Sony service manual, p. 21 and p. 26, P1.4 × 2.5 type 1 | SWT-006 · Pan, bearing face to tip · Power switch |  |  |  |
+| `planned.hardware.precision.p14.type1.l4` | 4 | mm | documented | Sony service manual, pp. 5 and 19 and p. 26, P1.4 × 4 type 1 | SCR-R01 SCR-R02 · Pan, bearing face to tip · Panel assembly, rear pair |  |  |  |
+| `planned.hardware.precision.p14.type3.l1_6` | 1.6 | mm | documented | Sony service manual, p. 22 and p. 26, P1.4 × 1.6 type 3 | DRV-310 DRV-311 DRV-312 · Pan, bearing face to tip · Bearing assembly |  |  |  |
+| `planned.hardware.precision.p14.type3.l2` | 2 | mm | documented | Sony service manual, pp. 19–21 and p. 26, P1.4 × 2 type 3 | BAT-051 LCK-011 THR-010 THR-011 JCK-34 HDC-041 STP-016 STP-017 MTR-050 · Pan, bearing face to tip · Battery, counter, thrust, DC retainer, head support, control bracket and motor |  |  |  |
+| `planned.hardware.precision.p14.type3.l2_5` | 2.5 | mm | documented | Sony service manual, pp. 5–6 and 19 and p. 26, P1.4 × 2.5 type 3 | BAT-050 JCK-14 SCR-F01 SCR-F02 · Pan, bearing face to tip · Battery, grille and board callouts |  |  |  |
+| `planned.hardware.precision.p14.type3.l3` | 3 | mm | documented | Sony service manual, pp. 19–20 and p. 26, P1.4 × 3 type 3 | BAS-013 FCR-011 · Pan, bearing face to tip · Control base and lever retainer |  |  |  |
+| `planned.hardware.precision.p14.type3.l3_5` | 3.5 | mm | documented | Sony service manual, pp. 5 and 19–20 and p. 26, P1.4 × 3.5 type 3 | SCR-T01 SCR-T02 SCR-T03 MEC-014 MEC-015 MEC-016 · Pan, bearing face to tip · Ornamental strip and capstan sleeve |  |  |  |
+| `planned.hardware.precision.p14.type3.l5` | 5 | mm | documented | Sony service manual, p. 20 and p. 26, P1.4 × 5 type 3 | FCL-010 · Pan, bearing face to tip · Forward lever with SW1.4 |  |  |  |
+| `planned.hardware.precision.p2.type1.l4` | 4 | mm | documented | Sony service manual, p. 20 and p. 26, P2 × 4 type 1 | JCK-31 JCK-32 · Pan, bearing face to tip · DC input jack |  |  |  |
+| `planned.hardware.precision.k14.type1.l1_6` | 1.6 | mm | documented | Sony service manual, p. 21 and p. 26, K1.4 × 1.6 type 1 | STP-015 · Flat countersunk, cone neck to tip · Eject lever |  |  |  |
+| `planned.hardware.precision.k14.type1.l3` | 3 | mm | documented | Sony service manual, p. 22 and p. 26, K1.4 × 3 type 1 | Flat countersunk, cone neck to tip · Chassis underside, receiver unresolved |  |  |  |
+| `planned.hardware.precision.k14.type1.l3_5` | 3.5 | mm | documented | Sony service manual, pp. 5 and 19 and p. 26, K1.4 × 3.5 type 1 | Flat countersunk, cone neck to tip · End of panel assembly, receiver unresolved |  |  |  |
+| `planned.hardware.tap.p2.nominal` | 2 | mm | documented | Sony service manual, pp. 6 and 19, TA P2 type 2 | JCK-15 · Tapping screw nominal d |  |  |  |
+| `planned.hardware.tap.p2.l4` | 4 | mm | documented | Sony service manual, pp. 6 and 19, TA P2 × 4 type 2 | JCK-15 · Jack board, marked length |  |  |  |
+| `planned.hardware.tap.p2.l5` | 5 | mm | documented | Sony service manual, p. 19, TA P2 × 5 type 2 | Battery retainer, marked length |  |  |  |
+| `planned.hardware.head_mount.p2.nominal` | 2 | mm | documented | Sony service manual, p. 21, P2 × 4 pair | HDC-010 HDC-011 · Head mount and azimuth screw nominal d |  |  |  |
+| `planned.hardware.head_mount.p2.l4` | 4 | mm | documented | Sony service manual, pp. 10 and 21, P2 × 4 pair | HDC-010 HDC-011 · Head mount and azimuth screw, marked length |  |  |  |
+| `planned.hardware.volume.p2.nominal` | 2 | mm | documented | Sony service manual, p. 19, new model inset P2 × 10 | VOL-060 · Volume fixing screw nominal d |  |  |  |
+| `planned.hardware.volume.p2.l10` | 10 | mm | documented | Sony service manual, p. 19, new model inset P2 × 10 | VOL-060 · Volume fixing screw, marked length |  |  |  |
+| `planned.hardware.volume.n2.nominal` | 2 | mm | documented | Sony service manual, p. 19, new model inset N-2 on P2 × 10 | VOL-061 · Nut nominal mating size |  |  |  |
+| `planned.hardware.washer.battery.nominal` | 1.4 | mm | documented | Sony service manual, p. 19, 6-1 A2, 3-557-565-00 | BAT-052 · Washer diameter designation only |  |  |  |
+| `planned.hardware.washer.flywheel.thickness` | 0.13 | mm | documented | Sony service manual, p. 20, 6-2 A4/B4, 3-545-715-00 | MEC-012 · Plastic washer face-to-face thickness t |  |  |  |
+| `planned.hardware.washer.plastic_2.nominal` | 2 | mm | documented | Sony service manual, pp. 20–21, 6-2 and 6-3, 3-701-437-01 | MEC-013 RLC-010 HDC-004 STP-012 · Washer diameter designation only |  |  |  |
+| `planned.hardware.washer.plastic_2.thickness` | 0.13 | mm | documented | Sony service manual, pp. 20–21, 6-2 and 6-3, 3-701-437-01 | MEC-013 RLC-010 HDC-004 STP-012 · Plastic washer face-to-face thickness t |  |  |  |
+| `planned.hardware.washer.plastic_1_6.nominal` | 1.6 | mm | documented | Sony service manual, p. 22, 6-4 D and LB, 3-701-436-01 | CAM-201 CAM-202 DRV-203 DRV-206 DRV-207 DRV-216 DRV-218 FWD-202 FWD-203 STF-201 · Washer diameter designation only |  |  |  |
+| `planned.hardware.washer.plastic_1_6.thickness` | 0.13 | mm | documented | Sony service manual, p. 22, 6-4 D and LB, 3-701-436-01 | CAM-201 CAM-202 DRV-203 DRV-206 DRV-207 DRV-216 DRV-218 FWD-202 FWD-203 STF-201 · Plastic washer face-to-face thickness t |  |  |  |
+| `planned.hardware.washer.plastic_1_2.nominal` | 1.2 | mm | documented | Sony service manual, p. 22, 6-4 B and LA, 3-559-408-00 | DRV-202 DRV-205 DRV-213 DRV-217 FWD-201 · Washer diameter designation only |  |  |  |
+| `planned.hardware.washer.plastic_1_2.thickness` | 0.25 | mm | documented | Sony service manual, p. 22, 6-4 B and LA, 3-559-408-00 | DRV-202 DRV-205 DRV-213 DRV-217 FWD-201 · Plastic washer face-to-face thickness t |  |  |  |
+| `planned.hardware.washer.sw1_4.nominal` | 1.4 | mm | documented | Sony service manual, p. 20, 6-2 B2/C2, SW1.4 | FCL-011 · Spring washer nominal screw size |  |  |  |
+| `planned.hardware.ring.e1_2.nominal` | 1.2 | mm | documented | Sony service manual, pp. 20 and 22, 6-2 and 6-4, E1.2 | LCK-003 STF-251 DRV-256 FWD-251 FWD-252 · E-ring size designation only |  |  |  |
+| `planned.hardware.ring.e1_5.nominal` | 1.5 | mm | documented | Sony service manual, pp. 20–21, 6-2 and 6-3, E1.5 | RLC-020 SPL-010 HDC-023 HDC-032 STP-013 · E-ring size designation only |  |  |  |
+| `planned.hardware.ring.e2.nominal` | 2 | mm | documented | Sony service manual, p. 20, 6-2 C2, E2 | LVB-020 · E-ring size designation only |  |  |  |
+| `planned.hardware.precision.m1_4.pitch` | 0.3 | mm | standard | JCIS 10-70, section 7 and attached table 1, M1.4 | Precision P types 1 and 3, K type 1 · axial thread pitch reference |  |  |  |
+| `planned.hardware.precision.m2.pitch` | 0.4 | mm | standard | JCIS 10-70, section 7 and attached table 1, M2 | Precision P type 1 · axial thread pitch reference |  |  |  |
+| `planned.hardware.precision.p14.type1.head_diameter` | 2 | mm | standard | JCIS 10-70, attached table 1, M1.4 pan type 1 | D across head · standard reference for the matching precision family |  |  |  |
+| `planned.hardware.precision.p14.type1.head_height` | 0.5 | mm | standard | JCIS 10-70, attached table 1, M1.4 pan type 1 | H along head axis · standard reference for the matching precision family |  |  |  |
+| `planned.hardware.precision.p14.type3.head_diameter` | 2.5 | mm | standard | JCIS 10-70, attached table 1, M1.4 pan type 3 | D across head · standard reference for the matching precision family |  |  |  |
+| `planned.hardware.precision.p14.type3.head_height` | 0.8 | mm | standard | JCIS 10-70, attached table 1, M1.4 pan type 3 | H along head axis · standard reference for the matching precision family |  |  |  |
+| `planned.hardware.precision.k14.type1.head_diameter` | 2 | mm | standard | JCIS 10-70, attached table 2, M1.4 flat countersunk type 1 | D across head · standard reference for the matching precision family |  |  |  |
+| `planned.hardware.precision.k14.type1.head_height` | 0.45 | mm | standard | JCIS 10-70, attached table 2, M1.4 flat countersunk type 1 | H along head axis · standard reference for the matching precision family |  |  |  |
+| `planned.hardware.precision.p2.type1.head_diameter` | 3 | mm | standard | JCIS 10-70, attached table 1, M2 pan type 1 | D across head · standard reference for the matching precision family |  |  |  |
+| `planned.hardware.precision.p2.type1.head_height` | 0.6 | mm | standard | JCIS 10-70, attached table 1, M2 pan type 1 | H along head axis · standard reference for the matching precision family |  |  |  |
+| `planned.gear.fr_gear_b.teeth` | 33 | teeth | photo-measured | Proposed correction to gear.fr_gear_b.teeth. Complete rims on two installed carriers and a loose gear agree. | DRV-013 · FF and REW gear B · full rim |  |  |  |
+| `planned.gear.step_mate.teeth` | 36 | teeth | photo-measured | Proposed correction to gear.step_mate.teeth. Loose rim count supported by two exposed sectors beside the take-up spindle. | DRV-017 · Counter gear · full rim, mating layer unresolved |  |  |  |
+| `planned.gear.secondary.teeth` | 31 | teeth | photo-measured | Proposed correction to gear.secondary.teeth. Complete loose rim counted by tips and gaps, with an installed arc check. | DRV-016 · Secondary drive gear · outer rim |  |  |  |
+| `planned.gear.secondary_pinion.teeth` | 11 | teeth | photo-measured | Proposed correction to gear.secondary_pinion.teeth. Raised teeth counted separately from the rim and checked by angular repetition. | DRV-016 · Secondary drive gear · raised pinion |  |  |  |
+| `planned.gear.fr_pulley_pinion.teeth` | 27 | teeth | photo-measured | Proposed correction to gear.fr_pulley_pinion.teeth. One loose wheel counted around both faces and checked against the exposed silhouette. | DRV-021 · FF and REW pulley · pinion beneath the tyre |  |  |  |
 
 ## Other checks
 

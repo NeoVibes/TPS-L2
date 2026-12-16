@@ -17,49 +17,28 @@ $("cassetteVariant").onchange = (e) => {
   if (state.graphicsUnavailable) { state.cassetteVariant = e.target.value; inspect.refreshPartInformation(); }
   else packages.setCassetteVariant(e.target.value);
 };
-$("batteryDoor").onclick = () => { clearTimeout(pending.cells); transport.modelAction(config.roles.batteryDoor[0], "click"); };
+$("batteryDoor").onclick = () => { clearTimeout(pendingCells); transport.modelAction(config.roles.batteryDoor[0], "click"); };
 $("eject").onclick = transport.stopEject;
-$("door").onclick = () => {
-  clearTimeout(pending.cassette);
-  tour.clear();
-  transport.operation({ type: "door" });
-  packages.ensure("mechanism").catch(() => {
-  });
-  views.sync();
-};
-// A menu item does the step it needs first: the door before the cassette, the cover before the batteries.
-const pending = {cassette:0, cells:0};
+$("door").onclick = () => transport.modelAction(config.roles.door[0], "click");
+$("cassette").onclick = () => transport.cassetteAction(state.media === "removed");
+$("insertCassette").onclick = event => transport.cassetteAction(true, event.detail === 0);
+let pendingCells = 0;
 function cancelPending() {
-  for(const timer of Object.values(pending))clearTimeout(timer);
+  clearTimeout(pendingCells);
+  transport.cancelCassette();
 }
-function afterOpening(key, milliseconds, step) {
-  pending[key] = setTimeout(() => {
-    if(state.benchActive || state.graphicsUnavailable || state.tour >= 0 || state.explode || state.radial)return;
-    step();
-    views.sync();
-  }, milliseconds);
-}
-$("cassette").onclick = () => {
-  clearTimeout(pending.cassette);
-  tour.clear();
-  const inserted = state.media === "removed";
-  if (state.door) transport.operation({ type: "cassette", inserted });
-  else {
-    transport.operation({ type: "door", open: true });
-    afterOpening("cassette",700, () => { if (state.door) transport.operation({ type: "cassette", inserted }); });
-  }
-  packages.ensure("mechanism").catch(() => {
-  });
-  views.sync();
-};
 $("cells").onclick = () => {
-  clearTimeout(pending.cells);
+  clearTimeout(pendingCells);
   tour.clear();
   const put = !state.cells;
   if (state.batteryOpen) views.setCells(put);
   else {
     transport.modelAction(config.roles.batteryDoor[0], "click");
-    afterOpening("cells",900, () => { if (state.batteryOpen) views.setCells(put); });
+    pendingCells = setTimeout(() => {
+      if (state.benchActive || state.graphicsUnavailable || state.tour >= 0 || state.explode || state.radial) return;
+      if (state.batteryOpen) views.setCells(put);
+      views.sync();
+    }, 900);
   }
 };
 $("takeApart").onclick = () => {
@@ -180,6 +159,7 @@ $("zoomIn").onclick = () => cam.handleKey("+");
 $("zoomOut").onclick = () => cam.handleKey("-");
 $("fitCamera").onclick = $("homeCamera").onclick = () => {
   if (state.benchActive) return cam.bench.fit();
+  transport.cancelCassette();
   if (camera) state.isolate ? inspect.focusPart() : state.contextKey ? inspect.fitInspectionContext(state.contextKey) : cam.preset(state.view);
 };
 for (const b of document.querySelectorAll("[data-angle]")) b.onclick = () => {
@@ -196,9 +176,12 @@ for (const b of document.querySelectorAll("[data-angle]")) b.onclick = () => {
   const target = state.view === "catalog" ? [0, 500, 90] : [0, 0, 0], d = state.view === "catalog" ? 1850 : state.view === "service" ? 480 : 340;
   const positions = { front: [0, 0, d], back: [0, 0, -d], side: [d, 0, 0], top: [0, d, 0.01] };
   if (!positions[b.dataset.angle]) return;   // "Tape edge" belongs to the cassette view only
+  transport.cancelCassette();
+  if (state.media === "removed" && cam.fitCassette(positions[b.dataset.angle])) return;
   cam.to(target, V(target).add(V(positions[b.dataset.angle])).toArray());
 };
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && transport.cancelCassette()) { e.preventDefault(); return; }
   if (e.defaultPrevented || e.target.tagName === "SELECT") return;
   if (state.benchActive) return cam.bench.key(e);
   if (e.key === "Escape") {   // closes what is open, one thing at a time
@@ -232,7 +215,7 @@ $("tourSeek").oninput = (e) => {
   views.sync();
 };
 $("tourPause").onclick = togglePause;
-$("projection").onchange = (e) => cam.setProjection(e.target.value);
+$("projection").onchange = (e) => { transport.cancelCassette(); cam.setProjection(e.target.value); };
 $("clearContext").onclick = () => {
   inspect.clearInspectionContext();
   inspect.select(null);
@@ -248,6 +231,7 @@ $("subsystem").onchange = (e) => {
 };
 $("section").onchange = (e) => {
   state.section = e.target.value;
+  views.updateVisibility();
   packages.ensureAll();
   views.applySection();
 };
@@ -342,7 +326,7 @@ $("canvas").addEventListener("keydown", (e) => {
     if (state.selected && e.key !== "Home") inspect.focusPart();
     else $("fitCamera").click();
     e.preventDefault();
-  } else if (cam.handleKey(e.key)) e.preventDefault();
+  } else if (!transport.draggingCassette && cam.handleKey(e.key)) e.preventDefault();
 });
 // Keep these actions on the same path as direct transport input.
 for (const button of document.querySelectorAll("[data-step]")) button.onclick = () => {

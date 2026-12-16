@@ -1,6 +1,6 @@
-// Only holds and sliders own a pointer. Ordinary taps share the same pointer
+// Holds, sliders and a loose cassette own a pointer. Ordinary taps share the same pointer
 // stream as OrbitControls, so even the lid can be a starting point for a turn.
-export function installControlPointers({canvas,hitTest,describe,enabled,value,projectedAxis,activate,inspect,hint,setOrbitEnabled,panMode=()=>false}) {
+export function installControlPointers({canvas,hitTest,describe,enabled,value,projectedAxis,activate,inspect,hint,setOrbitEnabled,panMode=()=>false,cassette}) {
  let down = null;
  const suppressed = new Set(), orbitPointers = new Set();
  const stop = event => { event.preventDefault(); event.stopImmediatePropagation(); };
@@ -9,15 +9,40 @@ export function installControlPointers({canvas,hitTest,describe,enabled,value,pr
   canvas.style.cursor = pan(event) ? 'move' : orbitPointers.size ? 'grabbing' : 'grab';
   hint('');
  };
- function release(keepCapture = false) {
+ function release({keepCapture = false, up} = {}) {
   const old = down;
   down = null;
   if (!old?.owned) return;
   if (old.control.hold) activate(old.hit.partId, 'release');
   setOrbitEnabled(true);
   if (!keepCapture && canvas.hasPointerCapture?.(old.id)) canvas.releasePointerCapture(old.id);
-  hint('');
+  if (old.cassette) {
+   cameraCursor(up || {});
+   if (up && enabled() && !pan(up)) old.cassette.release(up, old.moved);
+   else old.cassette.cancel();
+  } else hint('');
  }
+ // A second pointer may land on a button outside the canvas. Browsers can
+ // send a separate click even when both pointer events were cancelled.
+ const interruptedClicks = new Set();
+ function interruptCassette(event) {
+  if (!down?.cassette || down.id === event.pointerId) return false;
+  interruptedClicks.clear();
+  for (const id of [down.id, event.pointerId]) {
+   suppressed.add(id);
+   interruptedClicks.add(id);
+  }
+  stop(event);
+  release();
+  return true;
+ }
+ canvas.ownerDocument?.addEventListener('pointerdown', event => {
+  interruptedClicks.delete(event.pointerId); // New press, possibly a reused mouse ID.
+  if (event.target !== canvas) interruptCassette(event);
+ }, true);
+ canvas.ownerDocument?.addEventListener('click', event => {
+  if (interruptedClicks.delete(event.pointerId)) stop(event);
+ }, true);
  function endSuppressed(event) {
   if (!suppressed.delete(event.pointerId)) return false;
   stop(event);
@@ -32,19 +57,21 @@ export function installControlPointers({canvas,hitTest,describe,enabled,value,pr
  }
  canvas.addEventListener('pointerdown', event => {
   if (down?.id === event.pointerId) return;
+  if (interruptCassette(event)) return;
   suppressed.delete(event.pointerId);
   if (down || orbitPointers.size || event.button !== 0 || pan(event)) {
    // Orbit never saw a captured hold/drag. Release that control exactly
    // once and consume the remainder of its pointer stream.
    if (down?.owned) suppressed.add(down.id);
-   release(true);
+   release({keepCapture:true});
    orbitPointers.add(event.pointerId);
    cameraCursor(event);
    return;
   }
   const hit = hitTest(event), control = hit && enabled() ? describe(hit.partId) : null;
-  const owned = Boolean(control?.hold || control?.drag);
-  down = {id:event.pointerId, x:event.clientX, y:event.clientY, hit, control, owned, moved:false};
+  const loose = control?.cassette && cassette;
+  const owned = Boolean(loose || control?.hold || control?.drag);
+  down = {id:event.pointerId, x:event.clientX, y:event.clientY, hit, control, owned, moved:false, cassette:loose};
   if (!owned) {
    orbitPointers.add(event.pointerId);
    cameraCursor(event);
@@ -53,6 +80,12 @@ export function installControlPointers({canvas,hitTest,describe,enabled,value,pr
   stop(event);
   setOrbitEnabled(false);
   canvas.setPointerCapture(event.pointerId);
+  if (loose) {
+   canvas.style.cursor = 'grabbing';
+   hint('');
+   loose.grab(hit, event);
+   return;
+  }
   if (control.hold) activate(hit.partId, 'press');
   if (control.drag) {
    down.initial = value(hit.partId);
@@ -66,8 +99,8 @@ export function installControlPointers({canvas,hitTest,describe,enabled,value,pr
    if (orbitPointers.size || event.pointerType === 'touch') return;
    if (pan(event) || !enabled()) { cameraCursor(event); return; }
    const hit = hitTest(event), control = hit && describe(hit.partId);
-   canvas.style.cursor = control ? (control.drag ? 'ns-resize' : 'pointer') : 'grab';
-   hint(control ? control.label + (control.hold ? ' · press and hold' : control.drag ? ' · drag to adjust' : ' · click') : '');
+   canvas.style.cursor = control?.drag ? 'ns-resize' : control && !control.cassette ? 'pointer' : 'grab';
+   hint(control ? control.label + (control.cassette ? ' · drag or click' : control.hold ? ' · press and hold' : control.drag ? ' · drag to adjust' : ' · click') : '');
    return;
   }
   if (down.id !== event.pointerId) return;
@@ -78,6 +111,10 @@ export function installControlPointers({canvas,hitTest,describe,enabled,value,pr
    return;
   }
   stop(event);
+  if (down.cassette) {
+   if (down.moved) down.cassette.move(event);
+   return;
+  }
   // A slight wobble on a tone tap must not drag and then toggle it back.
   if (down.control.drag && down.axis && (!down.control.toggle || down.moved)) {
    const [a,b] = down.axis, dx = b.x-a.x, dy = b.y-a.y, length2 = dx*dx+dy*dy;
@@ -94,8 +131,8 @@ export function installControlPointers({canvas,hitTest,describe,enabled,value,pr
   trackTravel(event);
   const old = down;
   if (old.owned) stop(event);
-  release();
-  if (old.moved || !old.hit || pan(event)) return;
+  release({up:event});
+  if (old.cassette || old.moved || !old.hit || pan(event)) return;
   if (!old.control) inspect(old.hit.partId);
   else if (!old.control.hold && (!old.control.drag || old.control.toggle)) activate(old.hit.partId, 'click');
  }, true);

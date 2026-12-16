@@ -1,14 +1,21 @@
-// CAM-010's nine-tooth pinion moves the rack by three pitches. These
-// engagement windows are fitted to the model, not measured shut-off times.
-const turn = 2 * Math.PI, pitch = turn / 9, travel = 3 * pitch;
-const entry = pitch * 3 / 16;
+import {driveNumber} from './drive-numbers.mjs';
+
+// The rack stroke and the half-width of the entry window are separate
+// fits, in whole pitches and sixteenths of a pitch respectively.
+const turn = 2 * Math.PI, pitch = turn / driveNumber('gear.third_pinion.teeth');
+const travel = driveNumber('shutoff.rack_travel') * pitch;
+const entry = pitch * driveNumber('shutoff.entry_sixteenths') / 16;
+const entryTeeth = [driveNumber('shutoff.first_entry_tooth'), driveNumber('shutoff.second_entry_tooth')];
+const lift = driveNumber('shutoff.rack_lift');
+const retract = driveNumber('shutoff.rack_retract');
+const dropLimit = driveNumber('shutoff.detector_drop_limit');
+
 const wrap = x => {
   const a = (x % turn + turn) % turn;
   return a > turn - 1e-9 ? 0 : a;
 };
 const clamp = x => Math.min(1, Math.max(0, x));
 const ease = x => { const t = clamp(x); return t * t * (3 - 2 * t); };
-const lift = .075, retract = .105;
 
 // 'used' is motor time up to the stall in this frame. The drive and
 // operating-state integrators must plan from exactly the same cam angle.
@@ -19,7 +26,7 @@ export function planShutoff(cam, used = 0) {
   // Keep the high part of the cam clear throughout the three-pitch stroke.
   // The roller must clear the high lobe even with the rack fully in.
   // The two entry teeth keep the entire stroke between 280° and 80°.
-  const lead = entry + Math.min(...[7, 8].map(i => wrap(i * pitch - phase - entry)));
+  const lead = entry + Math.min(...entryTeeth.map(i => wrap(i * pitch - phase - entry)));
   const motor = (lead + travel) / rate;
   return {elapsed: 0, lead, rate, motor, duration: motor + lift + retract};
 }
@@ -31,29 +38,33 @@ export function camProgress(cycle) {
   // lift it clear of the stationary teeth before sliding it back.
   const mesh = clamp((angle + entry) / (2 * entry)) * (1 - ease(returned / lift));
   const trip = clamp(angle / travel) * (1 - ease((returned - lift) / retract));
-  const detector = ease(cycle.elapsed / Math.min(.16, cycle.lead / cycle.rate));
+  const detector = ease(cycle.elapsed / Math.min(dropLimit, cycle.lead / cycle.rate));
   return {stalled: true, mesh, trip, detector};
 }
 
 // Contact of the third gear's eccentric rib with the rounded blade foot.
 // Local origin is the gear centre. Dimensions in mm from the exported rig.
 // The return spring holds the blade at its stop while the rib clears it.
-const face = Math.atan2(.829,.559), pivotX = 10.15, pivotY = -.05;
-const footX = 5.85*Math.cos(face)-pivotX, footY = 5.85*Math.sin(face)-pivotY;
+const face = Math.atan2(driveNumber('shutoff.face_y'), driveNumber('shutoff.face_x'));
+const pivotX = driveNumber('shutoff.pivot_x'), pivotY = driveNumber('shutoff.pivot_y');
+const foot = driveNumber('shutoff.foot_distance');
+const footX = foot*Math.cos(face)-pivotX, footY = foot*Math.sin(face)-pivotY;
+const eccentricity = driveNumber('shutoff.cam_offset');
+const ribRadius = driveNumber('shutoff.rib_radius');
 // Fit the rolling shoe to the blade stroke.
 // The measured eccentric and the three gear centres stay fixed.
-export const outAngle = -9 * Math.PI / 180;
+export const outAngle = driveNumber('shutoff.follower_angle') * Math.PI / 180;
 export const shoeRadius = Math.hypot(
   pivotX + footX*Math.cos(outAngle)-footY*Math.sin(outAngle),
   pivotY + footX*Math.sin(outAngle)+footY*Math.cos(outAngle)
-) - 2.5 - 3.3;
+) - eccentricity - ribRadius;
 export function camLift(phase) {
-  const x = pivotX + 2.5*Math.cos(face+phase);
-  const y = pivotY + 2.5*Math.sin(face+phase);
+  const x = pivotX + eccentricity*Math.cos(face+phase);
+  const y = pivotY + eccentricity*Math.sin(face+phase);
   function clears(lift) {
     const c = Math.cos(lift*outAngle), s = Math.sin(lift*outAngle);
     const dx = x + c*footX - s*footY, dy = y + s*footX + c*footY;
-    return dx*dx + dy*dy >= (3.3+shoeRadius)**2;
+    return dx*dx + dy*dy >= (ribRadius+shoeRadius)**2;
   }
   if (clears(0)) return 0;
   let lo = 0, hi = 1;

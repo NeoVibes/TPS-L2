@@ -7,7 +7,7 @@ import path from 'node:path';
 import {ROOT, VIEW, json, kitPath, walk, modelInputs, viewerInputs, dependencyVersions, inputChanges, haveWorkingFiles, verifyExports, serviceCatalog, repositoryProblem, SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER} from './integrity.mjs';
 import {validateServiceCatalog} from '../viewer/part-information.mjs';
 import {computerPathsIn} from './blend_file.mjs';
-import {targetProblems} from './targets.mjs';
+import {targetProblems, registerSections} from './targets.mjs';
 import {listRows, assessmentProblems, versionProblems, partsLedger, ledgerProblems} from './confirmation.mjs';
 import {validateView} from './view-integrity.mjs';
 
@@ -49,7 +49,9 @@ export async function checkKit() {
     const targetFile = await json(TARGETS), file = await json(ASSESSMENTS);
     const problems = [...targetProblems(targetFile, ids), ...versionProblems(targetFile, view.meta), ...(view.measured ? assessmentProblems(file, listRows(view, await serviceCatalog(), await partsLedger()), targetFile) : [])];
     if (problems.length) throw Error(problems.join('; '));
-    facts.targets = targetFile.targets.length; facts.assessments = file.assessments.length;
+    const {comparisons, sources, planned} = registerSections(targetFile);
+    facts.targets = comparisons.length; facts.sources = sources.length; facts.planned = planned.length;
+    facts.assessments = file.assessments.length;
   });
   await rule('parts ledger', async () => {
     const ledger = await partsLedger(), problems = ledgerProblems(ledger, await serviceCatalog(), ids);
