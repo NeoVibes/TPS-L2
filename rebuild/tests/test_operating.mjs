@@ -232,4 +232,34 @@ const pendingEnable = delayedAudio.enable(pendingState);
 resetOperating(pendingState); delayedAudio.sync(pendingState); releaseResume(); await pendingEnable;
 assert.equal(delayedAudio.status.state, 'off'); assert.equal(MockContext.instances.at(-1).active.size, 0); await delayedAudio.dispose();
 
-console.log('Operating state and generated audio: time-step consistency, mixed actions, stereo/tone/Hot Line, autoplay denial, background recovery, stale resume and reset passed.');
+// The viewer requests insertion only once the cassette is back on the shafts.
+// Exercise the real transport and audio engine either side of that handoff.
+for (const [mode, paused, cells, position] of [
+  ['stop',false,true,.31], ['play',false,true,.31], ['play',true,true,.31],
+  ['ff',false,true,.31], ['rew',false,true,.31], ['play',false,false,.31],
+  ['ff',false,true,1], ['rew',false,true,0], ['play',false,true,1]
+]) {
+  const s = createOperatingState({mode, paused, cells, view:'assembled', door:true, tapePosition:position,
+    cassetteVariant:'original', audioSource:'tone', volumeLeft:.2, volumeRight:.65});
+  const engine = createAudioEngine({AudioContextClass:MockContext});
+  await engine.enable(s);
+  act(s,'cassette',{inserted:false});
+  engine.sync(s);
+  advanceOperating(s,4);
+  assert.equal(s.tapePosition,position);
+  assert.equal(isTapeMoving(s),false);
+  assert.equal(MockContext.instances.at(-1).active.size,0);
+  assert.equal(s.autoStop,null);
+  act(s,'cassette',{inserted:true});
+  assert.deepEqual([s.mode,s.paused,s.cells,s.volumeLeft,s.volumeRight,s.cassetteVariant,s.audioSource],
+    [mode,paused,cells,.2,.65,'original','tone']);
+  advanceOperating(s,.05); engine.sync(s);
+  const moving = mode!=='stop' && cells && !paused && position===.31;
+  assert.equal(s.tapePosition!==position,moving);
+  assert.equal(engine.status.state==='playing',moving && mode==='play');
+  if(position===1 && mode==='play') {
+    assert(s.autoStop); advanceOperating(s,10); assert.equal(s.mode,'stop');
+  } else assert.equal(s.mode,mode);
+  await engine.dispose();
+}
+console.log('Operating state, generated audio, cassette removal and playback on insertion passed.');

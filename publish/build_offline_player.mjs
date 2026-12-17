@@ -1,4 +1,4 @@
-// Build one double-clickable player from the validated view. Run with Node 24.
+// Build one double-clickable player from the validated view. Run with Node 24 or newer.
 import {checkKit} from '../rebuild/tools/check.mjs';
 import {KIT} from '../rebuild/tools/integrity.mjs';
 import {outputFolder} from './output-folder.mjs';

@@ -1,11 +1,15 @@
 import {delayAtKey} from './engagement.mjs';
+import {driveNumber} from './drive-numbers.mjs';
 
 // With S901's leaf fully deflected the fitted buttons overlap slightly.
 // First contact is at 1.18 / 1.194 mm. The overtravel in the key linkage,
 // run-up and drag times are estimates, in simulated seconds.
-const make = .98826, closedAt = .5;
+const make = driveNumber('switch.s901.make_fraction');
+const closedAt = driveNumber('switch.s901.full_throw_fraction');
+const windPickup = driveNumber('fr_pulley.loaded_pickup');
 const tripped = state => state.autoStop?.motor != null && state.autoStop.elapsed >= state.autoStop.motor - 1e-12;
-export const RUN_UP = .145, RUN_DOWN = .34;
+export const RUN_UP = driveNumber('flywheel.run_up');
+export const RUN_DOWN = driveNumber('flywheel.coast');
 const throwOf = p => p.play + p.ff + p.rew;
 export function switchTravel(state) {
   if (state.mode === 'stop' || tripped(state)) return 0;
@@ -55,8 +59,8 @@ export function shaftClock(state, seconds, afterRelease = 0) {
   if (state.stroke && state.view !== 'service' && state.media === 'loaded' && (state.mode === 'ff' || state.mode === 'rew')) {
     // The wind tyre slips while accelerating the loaded reels, even when
     // the flywheel is already up to speed during cue or review. Integrate
-    // the estimated 90 ms pickup in drive travel so frame splits agree.
-    const pickup = ramp(state.stroke.windSpeed ?? 0, available, true, .09);
+    // pickup in drive travel so frame splits agree.
+    const pickup = ramp(state.stroke.windSpeed ?? 0, available, true, windPickup);
     windSpeed = pickup.speed;
     tape = pickup.area;
     idler -= available - tape;

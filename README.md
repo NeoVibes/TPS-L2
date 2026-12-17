@@ -66,14 +66,16 @@ Use Chrome or Safari. Firefox is untested.
 
 In PLAY the forward idler drives the take-up clutch. The capstan pulls the tape at 4.76 cm/s at 1×. Each reel changes speed as its tape pack grows or shrinks. **Explore → Tape position → End** during PLAY shows automatic shut-off. The reels stall, the cam drives the release rack and the key returns to STOP.
 
-During PLAY, hold **FF** to cue or **REW** to review. Release to resume playback. From STOP, either wind key latches. The winding tyre takes power from the flywheel rim and the gears select a reel. At the tape limit the reels stop while the motor and belts continue running. Press **■** to stop. To eject, open the cassette door after stopping and press **■** again.
+During PLAY, hold **FF** to cue or **REW** to review. Release to resume playback. From STOP, either wind key latches. The winding tyre takes power from the flywheel rim and the gears select a reel. At the tape limit the reels stop while the motor and belts continue running. Press **■** to stop.
+
+In **Assembled**, open the door. Press **■** again to raise the cassette, or tap it to take it out directly. To put it back, tap it, drag it onto the bay or closed door, or Tab to **Insert cassette** and press Enter or Space. The door stays fully open.
 
 </details>
 
 <details>
 <summary><b>Power and sound</b></summary>
 
-Open **Actions** and remove the batteries during playback. The key stays engaged as the motor, light and sound switch off. Reinstall the cells or connect the AC-31 adapter to **DC IN** to resume. With the battery cover open, click a cell or the empty compartment to remove or insert the pair.
+Open **Actions** and remove the batteries during playback. The key stays engaged as the motor, light and sound switch off. Reinstall the cells or connect the AC-31 adapter to **DC IN** to resume. In **Assembled**, tap the battery cover to open it, then tap a cell to take the pair out. They rest beside the player. To put them back, tap them, drag them onto the open case or the closed cover, or Tab to **Insert batteries** and press Enter or Space.
 
 Choose **Show accessories** for the MDR-3L2 headphones and AC-31 adapter. Select a socket in **Actions** or tap socket A, B or DC IN on the model. Tap a plug to pull it out. The DC plug opens the battery contact as it goes in. The viewer assumes a seated adapter supplies power. Separated views show the accessories unplugged.
 
@@ -112,7 +114,7 @@ In **Orbit**, drag to rotate and tap to operate the player. Choose **Pan**, Shif
 | Cmd+Z or Ctrl+Z | Undo on the bench |
 | Escape | Back out one step |
 
-Under **About → Version → Theme**, choose **System**, **Light** or **Dark**. System follows live device changes. Switching themes preserves the lighting, materials, camera, selection, tape position and audio. **Reset everything** keeps appearance and sound choices. The viewer remembers explicit theme, label and motion-mark choices when browser storage is available. With storage blocked they still work for the current page.
+Use the sun or moon beside **Explore** to switch themes. **About → Version → Theme → System** follows your device. Lighting, materials, camera, selection and playback stay unchanged. **Reset everything** keeps appearance and sound choices. Without browser storage, theme, label and motion-mark choices last until you reload.
 
 </details>
 
@@ -167,8 +169,21 @@ The [target report](view/TARGETS.md) lists the definitions, tolerances and resul
 ## Take part
 
 1. **Enjoy it and share it** with credit and the [licence notices](LICENSES.md).
-2. **Send a measurement.** Pick a part and choose **Confirm a feature**. Give the exterior version, the points you measured between, the value and the instrument. For photo evidence alone, choose **Report a correction**.
+2. **Send a measurement.** Pick a part and choose **Confirm a feature**. Give the exterior version, endpoints, reading and instrument. For photos alone, choose **Report a correction**.
 3. **Edit a part.** Work in your own copy of the assembly and send a link to the result with its supporting measurement.
+
+### Priority measurements
+
+1. Cassette liner to battery pull ribbon with cells seated.
+2. Motor bracket foot to the folded chassis edge.
+3. Locating pin flange to flywheel front face.
+4. Capstan tip travel between its two axial stops.
+5. FF/REW gear A shaft centre to supply gear B shaft centre in REW.
+6. Left case edge to the flat front’s right edge.
+7. Same left edge to the raised control side, excluding buttons.
+8. Closed cassette door to rear case, excluding controls.
+
+Please send flat scans with marked endpoints and an in-plane ruler. Include instrument accuracy if known.
 
 GitHub submissions are public. Hide serial numbers, omit personal details and remove location data from photographs. The maintainer reviews submissions before changing a model or its level.
 

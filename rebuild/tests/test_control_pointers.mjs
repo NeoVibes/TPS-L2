@@ -38,6 +38,7 @@ class FakeTarget {
 
 const controls = {
   'EXT-030': { label: 'Cassette cover' },
+  'MEDIA-001': { label: 'Insert cassette', cassette: true },
   'CTL-03': { label: 'Play' },
   'CTL-05': { label: 'Left volume', drag: true },
   'CTL-07': { label: 'Hot Line', hold: true },
@@ -54,7 +55,7 @@ function harness(options = {}) {
     if (orbit) orbitEvents.push([type, event.pointerId]);
   });
   const api = installControlPointers({
-    canvas, panMode: options.panMode, hitTest: event => {
+    canvas, panMode: options.panMode, cassette: options.cassette, hitTest: event => {
       hitCount++;
       return event.hit === undefined ? { partId: options.partId ?? 'CTL-03' } : event.hit;
     },
@@ -117,7 +118,7 @@ check('Pinching on the lid hands both touches to the camera and cancels the tap'
   assert.deepEqual(h.actions, [['EXT-030','click']]);
 });
 check('Camera modifiers and pan mode bypass controls, inspection, and hover hit testing', () => {
-  for (const partId of ['CTL-05', 'CTL-07', 'EXT-030']) for (const enabled of [true,false]) {
+  for (const partId of ['CTL-05', 'CTL-07', 'EXT-030', 'MEDIA-001']) for (const enabled of [true,false]) {
     for (const modifier of ['shiftKey', 'ctrlKey', 'metaKey', 'panMode']) {
       const h = harness({partId, enabled, panMode: () => modifier === 'panMode'});
       const event = {[modifier]:true};
@@ -128,6 +129,97 @@ check('Camera modifiers and pan mode bypass controls, inspection, and hover hit 
       assert.deepEqual(h.orbitEvents.map(e=>e[0]), ['pointermove','pointerdown','pointermove','pointerup']);
       assert.deepEqual(h.canvas.captureLog, []);
     }
+  }
+});
+function looseCassette() {
+  const events = [], h = harness({partId:'MEDIA-001', cassette:{
+    grab(hit, event) { events.push(['grab', hit.partId, event.pointerId]); },
+    move(event) { events.push(['move', event.clientX, event.clientY]); },
+    release(event, moved) { events.push(['release', event.clientX, event.clientY, moved]); },
+    cancel() { events.push(['cancel']); },
+  }});
+  h.events = events;
+  return h;
+}
+check('A five-pixel cassette wobble is one captured tap, including a touch tap', () => {
+  for (const pointerType of ['mouse','touch']) {
+    const h = looseCassette(), pos = {pointerType, clientX:13, clientY:24};
+    h.canvas.emit('pointerdown', {pointerType});
+    assert.ok(h.canvas.hasPointerCapture(1));
+    h.canvas.emit('pointermove', pos);
+    h.canvas.emit('pointerup', pos);
+    assert.deepEqual(h.events, [['grab','MEDIA-001',1], ['release',13,24,false]]);
+    assert.deepEqual(h.actions, []); assert.deepEqual(h.orbitEvents, []);
+    assert.deepEqual(h.orbitChanges, [false,true]);
+    assert.deepEqual(h.canvas.captureLog, [['set',1],['release',1]]);
+  }
+});
+check('A loose cassette tracks both axes, even back to its starting point, and drops at the release point', () => {
+  const h = looseCassette();
+  h.canvas.emit('pointerdown');
+  h.canvas.emit('pointermove', {clientX:15});
+  h.canvas.emit('pointermove', {clientX:15,clientY:21});
+  h.canvas.emit('pointermove');
+  h.canvas.emit('pointerup', {clientX:11,clientY:18});
+  h.canvas.emit('pointerup');
+  assert.deepEqual(h.events, [['grab','MEDIA-001',1],['move',15,21],['move',10,20],['release',11,18,true]]);
+  assert.deepEqual(h.actions, []); assert.deepEqual(h.inspected, []);
+  for (const end of [{clientX:16}, {getCoalescedEvents: () => [{clientX:16,clientY:20}]}]) {
+    const h = looseCassette();
+    h.canvas.emit('pointerdown'); h.canvas.emit('pointerup', end);
+    assert.deepEqual(h.events.at(-1), ['release',end.clientX ?? 10,20,true]);
+  }
+});
+check('Interruption cancels a loose cassette exactly once and restores camera control', () => {
+  for (const event of ['pointercancel','lostpointercapture','external-cancel','outside','modifier']) {
+    const h = looseCassette();
+    h.canvas.emit('pointerdown'); h.canvas.emit('pointermove', {clientX:80});
+    if (event === 'external-cancel') h.api.cancel();
+    else if (event === 'outside') h.canvas.ownerDocument.emit('pointerup');
+    else if (event === 'modifier') h.canvas.emit('pointerup', {shiftKey:true});
+    else h.canvas.emit(event);
+    h.api.cancel(); h.canvas.emit('pointerup');
+    assert.deepEqual(h.events, [['grab','MEDIA-001',1],['move',80,20],['cancel']], event);
+    assert.deepEqual(h.actions, []); assert.equal(h.canvas.captures.size, 0);
+    assert.deepEqual(h.orbitChanges, [false,true]);
+    h.canvas.emit('pointerdown', {hit:null}); h.canvas.emit('pointerup');
+    assert.deepEqual(h.orbitEvents.slice(-2), [['pointerdown',1],['pointerup',1]]);
+  }
+});
+check('A second touch on or outside the model cancels the drag without starting a turn or inserting', () => {
+  for (const outside of [false,true]) {
+    const h = looseCassette(), second = outside ? h.canvas.ownerDocument : h.canvas;
+    h.canvas.emit('pointerdown', {pointerType:'touch'});
+    h.canvas.emit('pointermove', {pointerType:'touch',clientY:80});
+    second.emit('pointerdown', {pointerType:'touch',pointerId:2});
+    assert.equal(h.canvas.captures.size, 0); assert.deepEqual(h.orbitChanges, [false,true]);
+    for (const pointerId of [2,1]) {
+      h.canvas.emit('pointermove', {pointerId,pointerType:'touch',clientY:40});
+      (pointerId === 2 ? second : h.canvas).emit('pointerup', {pointerId,pointerType:'touch'});
+    }
+    assert.deepEqual(h.events, [['grab','MEDIA-001',1],['move',10,80],['cancel']]);
+    assert.deepEqual(h.actions, []); assert.deepEqual(h.orbitEvents, []);
+    h.canvas.emit('pointerdown'); h.canvas.emit('pointerup');
+    assert.deepEqual(h.events.at(-1), ['release',10,20,false]);
+  }
+});
+check('A second pointer cannot click a button while interrupting a cassette drag', () => {
+  for (const click of [true,false]) {
+    const h = looseCassette(), doc = h.canvas.ownerDocument;
+    const button = {pointerId:2, target:new FakeTarget()};
+    h.canvas.emit('pointerdown');
+    h.canvas.emit('pointermove', {clientX:70});
+    doc.emit('pointerdown', button);
+    doc.emit('pointerup', button);
+    assert(!doc.emit('click', {pointerId:-1, detail:0}).defaultPrevented);
+    if (click) {
+      const e = doc.emit('click', button);
+      assert(e.defaultPrevented && e.immediateStopped);
+    }
+    h.canvas.emit('pointerup');
+    doc.emit('pointerdown', button);
+    doc.emit('pointerup', button);
+    assert(!doc.emit('click', button).defaultPrevented, 'fresh press must work even after a missing click');
   }
 });
 check('Cancelled or interrupted lid taps do not operate a control', () => {

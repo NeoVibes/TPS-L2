@@ -3,7 +3,8 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import {assess, assessmentProblems, bindingFor, conflicting, PLACEHOLDER} from '../tools/confirmation.mjs';
-import {runChecks, targetProblems, targetOutcome, targetDefinition} from '../tools/targets.mjs';
+import {comparisonTargets, runChecks, targetProblems, targetOutcome, targetDefinition} from '../tools/targets.mjs';
+import {createDriveLookup, driveNumber} from '../viewer/drive-numbers.mjs';
 import {describeChanges} from '../tools/compare.mjs';
 
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -133,6 +134,59 @@ assert.match(problems({checklists: {SHAFT: {features: ['diameter']}}}), /reviewe
 assert.match(problems({assessments: [diameter, length], corroborations: [{assessments: ['A-1', 'A-2'], distinct_people_and_units_verified: true}]}), /same feature/);
 assert.equal(problems({checklists, assessments: [diameter, length]}), '');
 assert.match(targetProblems({classes: {}, targets: [{id: 'x', value: 1}]}).join(' | '), /unknown class.*basis/);
+
+// A source with an ID known to the fixed checks and a plan with a generic measure must both be ignored.
+const source = {id: 'wiring.playback_cables', role: 'source', value: 1, unit: 'cables', parts: ['SHAFT'], class: 'measured', basis: 'issue'};
+const plan = size('planned.shaft.length', 'SHAFT', 'depth', 25, .2, {role: 'planned', basis: 'Alternative to shaft.length'});
+const group = {id: 'head', role: 'source', value: {height: .8, width: 2}, unit: 'mm', class: 'standard', basis: 'fixture', spec: {recess: 'cross'}};
+const register = (...extra) => ({classes: {...targetFile.classes, standard: 'fixture'}, targets: [...targetFile.targets, ...extra]});
+const staged = register(source, plan, group);
+assert.deepEqual(targetProblems(staged), []);
+assert.deepEqual(comparisonTargets(staged), targetFile.targets);
+assert.deepEqual(runChecks(staged, measured), checks);
+const legacy = [{id: 'reverse', value: true}, {id: 'axis', value: [1, 2]}, {id: 'limit', range: [1, 3]}]
+  .map(t => ({class: 'measured', basis: 'issue', ...t}));
+assert.deepEqual(targetProblems(register(...legacy)), []);
+for (const role of [null, undefined, false, '', 'comparison', 'future']) {
+  const invalid = register({...source, role});
+  assert.match(targetProblems(invalid).join(' '), /role/i, String(role));
+  assert.throws(() => createDriveLookup(invalid)(source.id), error => error.message.includes(source.id));
+}
+for (const id of [undefined, '', '  ', 'shaft.length', source.id])
+  assert.match(targetProblems(register(source, {...plan, id})).join(' '), /id/i, String(id));
+for (const value of [null, '2', true, NaN, Infinity, [1], {}, {x: {}}, {x: '1'}, {x: Infinity}])
+  assert(targetProblems(register({...group, value})).length, 'invalid input ' + String(value));
+const {role, ...standard} = group;
+assert.deepEqual(targetProblems(register(standard)), []);
+for (const fields of [{value:{nested:{width:2}}}, {value:{diameter:2, recess:'cross'}}, {class:['standard']}, {range:[1,2]}])
+  assert(targetProblems(register({...standard, ...fields})).length, 'malformed comparison group');
+assert.match(targetProblems(register({...source, range:[0,2]})).join(' '), /range/);
+for (const fields of [{error: -1}, {error: Infinity}, {need: 0}, {need: -1}, {need: '1'}])
+  assert(targetProblems(register({...plan, ...fields})).length, 'invalid uncertainty or required accuracy');
+
+// Old passing records cannot promote a role-tagged row or invalidate a conflicting, valid measurement.
+for (const t of [source, plan]) {
+  const invalid = {...other, target: t.id, bound_to: {...other.bound_to, target: targetDefinition(t)}};
+  const file = {checklists: lengthOnly, assessments: [invalid]};
+  assert(assessmentProblems(file, rows, staged).some(message => message.includes(t.id)));
+  assert.throws(() => bindingFor(invalid, {...state, targetFile: staged}), error => error.message.includes(t.id));
+  const staleChecks = [...checks, {target: t.id, status: 'pass', parts: ['SHAFT']}];
+  assert.equal(levelsOf(file, fingerprints, staged, staleChecks).get('SHAFT').level, 1);
+  assert.equal(levelsOf({...file, assessments: [length, invalid]}, fingerprints, staged, staleChecks).get('SHAFT').level, 5);
+}
+
+// The viewer may read a comparison or an active scalar, but never a proposal or a non-scalar value.
+const lookup = createDriveLookup(register(source, plan, group, ...legacy));
+assert.equal(lookup('shaft.length'), 23);
+assert.equal(lookup(source.id), 1);
+assert(driveNumber('capstan.diameter') > 0);
+assert.throws(() => createDriveLookup(register(source, source)), /duplicate.*wiring\.playback_cables/i);
+assert.throws(() => createDriveLookup(register({...source, role:null}))(source.id), /unknown role/);
+assert.throws(() => createDriveLookup(register({...source, range:[0,1]}))(source.id), /range/);
+for (const id of [plan.id, group.id, ...legacy.map(t => t.id), 'missing'])
+  assert.throws(() => lookup(id), error => error.message.includes(id) && (id !== plan.id || /planned/i.test(error.message)));
+for (const value of ['1', NaN, Infinity])
+  assert.throws(() => createDriveLookup(register({...source, value}))(source.id), error => error.message.includes(source.id));
 
 // Dropping a hard feature from a checklist, or a level changing, shows up in the change report and must be accepted.
 const fp = confirmation => ({parts: {}, settings: '', controls: '', confirmation});

@@ -9,7 +9,7 @@
 // not changed, its target is unchanged, and the model passes that target's check.
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {targetDefinition, targetOutcome, summarise, runChecks, targetProblems} from './targets.mjs';
+import {comparisonTargets, registerSections, targetDefinition, targetOutcome, summarise, runChecks, targetProblems} from './targets.mjs';
 import {ROOT, kitPath, json, fileHash, serviceCatalog, SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER} from './integrity.mjs';
 import {fingerprint} from './compare.mjs';
 import {exteriorStates} from '../viewer/exterior.mjs';
@@ -139,7 +139,7 @@ export function listRows(view, catalog, ledger = []) {
 
 /** What is wrong with edit/assessments.json, as sentences. Empty when it is sound. */
 export function assessmentProblems(file, rows, targetFile) {
-  const problems = [], rowIds = new Map(rows.filter(r => r.status === 'modelled').map(r => [r.row_id, r])), targets = new Set(targetFile.targets.map(t => t.id)), ids = new Set();
+  const problems = [], rowIds = new Map(rows.filter(r => r.status === 'modelled').map(r => [r.row_id, r])), targets = new Set(comparisonTargets(targetFile).map(t => t.id)), ids = new Set();
   // A cassette part, or a part whose lettering differs between exterior versions, has several rows; say which exist.
   const several = part => { const variants = rows.filter(r => r.part_id === part.split('/')[0] && r.variant).map(r => r.variant); return variants.length ? '; this part needs "variant": ' + variants.map(v => '"' + v + '"').join(' or ') : ''; };
   for (const [row, list] of Object.entries(file.checklists || {})) {
@@ -157,7 +157,7 @@ export function assessmentProblems(file, rows, targetFile) {
     if (typeof a.feature !== 'string' || !a.feature.trim() || a.feature === PLACEHOLDER) problems.push(where + ': name the feature that was assessed');
     if (!Number.isInteger(a.level) || a.level < 2 || a.level > 5) problems.push(where + ': "level" must be 2, 3, 4 or 5 (level 6 comes from a corroboration)');
     if (a.level >= 3 && !a.target) problems.push(where + ': levels 3 to 5 rest on a measurement, so they need a "target"');
-    if (a.target && !targets.has(a.target)) problems.push(where + ': target ' + a.target + ' is not in edit/targets.json');
+    if (a.target && !targets.has(a.target)) problems.push(where + ': ' + a.target + ' must be a comparison in edit/targets.json');
     if (!Array.isArray(a.issues) || !a.issues.length || a.issues.some(n => !Number.isInteger(n) || n < 1)) problems.push(where + ': "issues" must list the issue numbers it came from');
     const extra = Object.keys(a).filter(k => !['id', 'part', 'variant', 'feature', 'level', 'target', 'issues', 'note', 'bound_to'].includes(k));
     if (extra.length) problems.push(where + ': unknown field ' + extra.join(', ') + ' (names and serial numbers are never stored here)');
@@ -202,7 +202,8 @@ export function catalogStateProblems(catalog, rows) {
 export function bindingFor(assessment, {targetFile, checks, fingerprints}) {
   const variant = assessment.variant || '', own = fingerprintKey(assessment.part, variant, fingerprints.parts), keys = new Set([own]), bound = {parts: {}};
   if (assessment.target) {
-    const target = targetFile.targets.find(t => t.id === assessment.target);
+    const target = comparisonTargets(targetFile).find(t => t.id === assessment.target);
+    if (!target) throw Error('assessment ' + assessment.id + ': ' + assessment.target + ' must be a comparison in edit/targets.json');
     bound.target = targetDefinition(target);
     // Other parts the target and its checks involve: a relation between parts must be reviewed when either moves.
     for (const id of [...(target.parts || []), ...targetOutcome(checks, target.id, variant).checks.flatMap(c => c.parts)]) keys.add(id === assessment.part ? own : id);
@@ -229,7 +230,7 @@ export function conflicting(a, b) {
 
 /** Works out every row's level. Returns a Map of row_id → {level, checklist, features, required, confirmed}. */
 export function assess({rows, file, targetFile, checks, fingerprints}) {
-  const targets = new Map(targetFile.targets.map(t => [t.id, t])), result = new Map();
+  const targets = new Map(comparisonTargets(targetFile).map(t => [t.id, t])), result = new Map();
   const judged = new Map();   // assessment id → {counts, why}
   for (const a of file.assessments || []) {
     const variant = a.variant || '', why = [];
@@ -245,7 +246,7 @@ export function assess({rows, file, targetFile, checks, fingerprints}) {
     }
     if (a.level >= 3 && !a.target) why.push('levels 3 to 5 need a target');
     if (a.target) {
-      if (!targets.has(a.target)) why.push('target ' + a.target + ' is not in edit/targets.json');
+      if (!targets.has(a.target)) why.push(a.target + ' must be a comparison in edit/targets.json');
       else {
         const outcome = targetOutcome(checks, a.target, variant);
         if (outcome.status === 'no check') why.push('target ' + a.target + ' has no check' + (variant ? ' for the ' + variant + ' cassette' : '') + ' yet, so the model cannot be compared with it');
@@ -305,9 +306,12 @@ export const MASTER_COLUMNS = ['row_id', 'status', 'piece', 'part_id', 'variant'
  * this unit or not part of the player. The model_ columns are the model's own sizes, not measurements of a real unit.
  */
 export function masterCsv(rows, levels, targetFile, checks) {
+  const comparisons = comparisonTargets(targetFile);
   const lines = rows.map(row => {
     const l = levels.get(row.row_id), m = row.measured, modelled = row.status === 'modelled';
-    const about = modelled ? targetFile.targets.filter(t => (t.parts || []).includes(row.part_id) || t.measure?.size_of === row.part_id).map(t => t.id + ' (' + targetOutcome(checks, t.id, row.variant).status + ')') : [];
+    const about = modelled ? comparisons.filter(t => (!t.variant || t.variant === row.variant) &&
+      (t.parts?.includes(row.part_id) || t.measure?.size_of === row.part_id))
+      .map(t => t.id + ' (' + targetOutcome(checks, t.id, row.variant).status + ')') : [];
     return [row.row_id, row.status, row.piece, row.part_id, row.variant, row.name, row.group, row.category, row.geometry_file, row.manual_part_no, row.manual_ref_no, row.manual_catalog_id,
       row.sony_view, row.sits_on, row.basis, row.note, l.level, modelled ? l.confirmed + ' of ' + l.required : '', l.features.map(f => f.name + ': ' + f.level + (f.level === 1 && !f.assessments.length ? ' (not assessed)' : '') + (f.required ? '' : ' (not required)')).join('; '),
       l.features.flatMap(f => f.why.filter(w => !w.startsWith('not assessed')).map(w => f.name + ': ' + w)).join('; '), about.join('; '),
@@ -319,28 +323,48 @@ export function masterCsv(rows, levels, targetFile, checks) {
 }
 
 const cell = v => String(v ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
-const shown = t => 'range' in t ? t.range[0] + ' to ' + t.range[1] : Array.isArray(t.value) ? '(' + t.value.join(', ') + ')' : String(t.value);
-const tolerance = t => 'range' in t ? '' : t.tol !== undefined && t.tol !== null ? '± ' + t.tol : t.tol_pct ? '± ' + t.tol_pct + ' %' : 'not stated';
+const describe = v => v && typeof v === 'object' ? Object.entries(v).map(([key, value]) => key + ' = ' + value).join(', ') : v;
+const shown = t => 'range' in t ? t.range[0] + ' to ' + t.range[1] : Array.isArray(t.value) ? '(' + t.value.join(', ') + ')' : describe(t.value);
+const tolerance = t => 'range' in t ? '' : t.tol != null ? '± ' + t.tol : t.tol_pct != null ? '± ' + t.tol_pct + ' %' : 'not stated';
+const scope = t => [t.frame, t.modes ? 'in ' + t.modes.join(', ') : '', (t.parts || []).join(' '), t.variant].filter(Boolean);
+
+// Keep the original comparison table intact when there are no extra inputs.
+function inputTable(title, rows, explanation) {
+  const heading = '\n## ' + title + ' (' + rows.length + ')\n\n';
+  if (!rows.length) return heading + 'No entries.\n';
+  const lines = rows.map(t => {
+    const details = [...new Set([...scope(t), t.measure?.size_of, describe(t.spec)].filter(Boolean))].join(' · ');
+    const values = [shown(t), t.unit, t.class, t.basis, details, t.tol != null || t.tol_pct != null ? tolerance(t) : '', t.error, t.need];
+    return '| `' + cell(t.id) + '` | ' + values.map(cell).join(' | ') + ' |';
+  });
+  return heading + explanation + '\n\n' +
+    '| ID | Value | Unit | Class | Basis | Applies to and specification | Tolerance | Error | Required accuracy |\n' +
+    '|---|---|---|---|---|---|---|---|---|\n' + lines.join('\n') + '\n';
+}
 
 /** view/TARGETS.md: every target and how the model compares, for reading. */
 export function targetsMarkdown(targetFile, checks, version, exteriors) {
   const summary = summarise(checks), counts = {pass: 0, fail: 0, 'no data': 0, 'no check': 0}, passes = {};
-  const table = targetFile.targets.map(t => {
+  const {comparisons, sources, planned} = registerSections(targetFile);
+  const table = comparisons.map(t => {
     const outcome = targetOutcome(checks, t.id); counts[outcome.status]++;
     if (outcome.status === 'pass') passes[t.class] = (passes[t.class] || 0) + 1;
     const model = outcome.checks.map(c => c.value + (c.id.includes('axis') && c.expected === 0 ? ' off' : '')).join(', ');
-    const notes = [t.frame, t.modes ? 'in ' + t.modes.join(', ') : '', (t.parts || []).join(' ')].filter(Boolean).join('; ');
+    const notes = [...scope(t), describe(t.spec), 'error' in t && 'error ' + t.error, 'need' in t && 'required accuracy ' + t.need].filter(Boolean).join('; ');
     return '| `' + t.id + '` | ' + cell(shown(t)) + ' | ' + cell(tolerance(t)) + ' | ' + cell(t.unit || '') + ' | ' + t.class + ' | ' + cell(t.basis) + ' | ' + cell(notes) + ' | ' + cell(model) + ' | ' + (outcome.status === 'pass' ? 'pass' : outcome.status === 'fail' ? '**fail**' : outcome.status) + ' |';
   });
   const other = checks.filter(c => !c.target).map(c => '| `' + c.id + '` | ' + c.group + ' | ' + cell(c.value) + ' ' + cell(c.unit) + ' | ' + cell(c.allowed ? c.allowed.map(v => v ?? '…').join(' to ') : c.status === 'info' ? '' : 'must be true') + ' | ' + (c.status === 'fail' ? '**fail**' : c.status) + ' | ' + cell(c.note) + ' |');
   const v = targetFile.versions, order = [...exteriors].reverse();   // oldest first, as people tell the story
+  const inputs = sources.length || planned.length ?
+    inputTable('Active sources', sources, 'The current model uses these inputs. Only targets above contribute to the comparison totals.') +
+    inputTable('Planned', planned, 'These values await implementation. They have no effect on the current model or its assessments.') : '';
   return `# Targets
 
 Version ${version}. Written by the build from \`edit/targets.json\`; edit that file, not this one.
 
 **These are the numbers the model is meant to match, and how the model compares today.** Most come from photographs, videos, Sony's service manual and published standards. A target is not a measurement of a real unit unless its class is \`measured\`. Where the model fails a target, the model is wrong or the target is in doubt; both are shown rather than hidden.
 
-Of ${targetFile.targets.length} targets, the model passes ${counts.pass}, fails ${counts.fail} and has no check yet for ${counts['no check']}${counts['no data'] ? '; ' + counts['no data'] + ' could not be checked on this model' : ''}.
+Of ${comparisons.length} targets, the model passes ${counts.pass}, fails ${counts.fail} and has no check yet for ${counts['no check']}${counts['no data'] ? '; ' + counts['no data'] + ' could not be checked on this model' : ''}.
 
 A pass means the model agrees with the target, and a target is only as good as what it rests on. The ${counts.pass} passes by class: ${Object.keys(targetFile.classes).filter(k => passes[k]).map(k => passes[k] + ' ' + k).join(', ')}.${passes.designed ? ' A `designed` target is a number the model was built to, so the model passes it by construction.' : ''}${passes.measured ? '' : ' No pass is of class `measured` yet.'}
 
@@ -378,7 +402,7 @@ Tolerance is the uncertainty on the target, not a manufacturing tolerance. Lengt
 | Target | Value | Tolerance | Unit | Class | Rests on | Applies to | Model | Outcome |
 |---|---|---|---|---|---|---|---|---|
 ${table.join('\n')}
-
+${inputs}
 ## Other checks
 
 Checks that have no target of their own: they test that the model is consistent with itself or with several targets at once.
@@ -398,7 +422,7 @@ export function resultsRecord({rows, levels, targetFile, checks, boundTo, versio
   return {
     what: 'Results of checking the model against edit/targets.json and edit/assessments.json. Written by "npm run build"; do not edit. Issue numbers refer to this project\'s GitHub issues.',
     version, bound_to: boundTo, levels: LEVELS, rows_at_each_level: count, check_totals: summarise(checks),
-    targets: Object.fromEntries(targetFile.targets.map(t => { const o = targetOutcome(checks, t.id); return [t.id, {definition: targetDefinition(t), outcome: o.status, checks: o.checks.map(c => c.id)}]; })),
+    targets: Object.fromEntries(comparisonTargets(targetFile).map(t => { const o = targetOutcome(checks, t.id); return [t.id, {definition: targetDefinition(t), outcome: o.status, checks: o.checks.map(c => c.id)}]; })),
     checks,
     rows: Object.fromEntries(rows.filter(r => r.status === 'modelled').map(r => { const l = levels.get(r.row_id); return [r.row_id, {level: l.level, checklist: l.checklist, features: l.features}]; })),
     to_make: rows.filter(r => r.status === 'to make').map(r => r.row_id),

@@ -31,6 +31,8 @@ import {beginStroke, playLatchMotion} from "./engagement.mjs";
 import {driveFrame, spinIncrement, shutOffStaged} from "./motion-rules.mjs";
 import {updateOperationIndicator} from "./operation-indicator.mjs";
 import {batterySequence} from "./operating-pose.mjs";
+import {createCassetteHandling, OPEN_TOLERANCE} from "./cassette-handling.mjs";
+import {createBatteryHandling} from "./battery-handling.mjs";
 import {createDoorMotion, applyHingePose} from "./door-motion.mjs";
 import {createExplodedLayout} from "./exploded-layout.mjs";
 import {deformationWeights} from "./native-deformation.mjs";
@@ -43,7 +45,7 @@ import {motorCircuit, createOperatingState, advanceOperating, windEnd, resetOper
 import {createAudioEngine} from "./audio.mjs";
 import {createTour} from "./app-tour.mjs";
 import {createTransport} from "./app-transport.mjs";
-import {createViews, syncUnavailable, GRAPHICS_CONTROLS} from "./app-views.mjs";
+import {createViews, syncUnavailable, GRAPHICS_CONTROLS, isCell} from "./app-views.mjs";
 import {createInspect, expandVisiblePartBounds} from "./app-inspect.mjs";
 import {createPackages} from "./app-packages.mjs";
 import {createCamera, ModelOrbitControls, renderPixelRatio} from "./app-camera.mjs";
@@ -123,7 +125,7 @@ export const packages = createPackages({ $, state, parts, stage, metrics, motion
   onFailure: (error) => markGraphicsUnavailable(error.message),
   onLoaded: (name) => {
     views.updateVisibility();
-    if (name !== "cassette") updateParts(10);
+    if (name !== "cassette") updateParts(stage.cassette.moving || stage.batteries.moving ? 0 : 10);
     invalidate();
   },
   onVariant: () => {
@@ -147,6 +149,14 @@ export const transport = createTransport({ $, state, parts, stage, packages, aud
     }
   } });
 export const cam = createCamera({ $, state, parts, stage, layout: () => explodedLayout, invalidate, reducedMotion, replaceCamera: (next) => { camera = next; } });
+const cassette = stage.cassette = createCassetteHandling({$, state, stage, parts, reducedMotion, invalidate,
+  dispatch: action => { transport.operation(action); views.sync(); },
+  fit: () => cam.fitCassette(), hitTest: transport.modelHit});
+const batteries = stage.batteries = createBatteryHandling({$, state, stage, parts, reducedMotion, invalidate, isCell,
+  coverOpen: () => state.batteryOpen && displayBattery === 1,
+  openCover: () => { transport.operation({type: "battery-door", open: true}); packages.ensureAll(); views.sync(); },
+  setCells: on => views.setCells(on),
+  fit: () => cam.fitCells(), hitTest: transport.modelHit});
 export const views = createViews({ $, state, parts, stage, packages, cam, transport, audio, invalidate, clearTour: () => tour.clear(), tourPosition: () => tour.position, tourSteps: config.viewer.tourSteps,
   clearInspectionContext: () => inspect.clearInspectionContext(), select: (part) => inspect.select(part),
   onExterior: () => { inspect.refreshPartInformation(); } });
@@ -252,7 +262,7 @@ function followLinks(p, weights, smoothing) {
 // latched. The pinch roller and idler still withdraw for winding.
 const playLatch = new Set(["CTL-03","FCL-001","FCL-010","FCL-011","JNT-001","JNT-010","JNT-020","LVB-001","LVB-002","LVB-010"]);
 let previousTapePosition = 0;
-function updateParts(dt, drive = null, snapPose = false) {
+function updateParts(dt, drive = null, snapPose = false, advanceCassette = false) {
   const smoothing = snapPose ? 1 : 1 - Math.exp(-dt * config.viewer.poseSmoothingRate), pose = transport.poseName();
   // The key and its contacts use the same eased travel, also at low speed.
   // A STOP that committed this frame begins its return on the next stroke.
@@ -266,7 +276,9 @@ function updateParts(dt, drive = null, snapPose = false) {
   if (Math.abs(displayRadial - state.radial) < 1e-5) displayRadial = state.radial;
   if (Math.abs(displayExplosion - state.explode) < 1e-5) displayExplosion = state.explode;
   if (Math.abs(displayService - (state.view === "service" ? 1 : 0)) < 1e-5) displayService = state.view === "service" ? 1 : 0;
-  displayBattery = T.MathUtils.lerp(displayBattery, ["exploded", "catalog"].includes(state.view) ? 0 : Number(state.batteryOpen), smoothing);
+  const coverTarget = ["exploded", "catalog"].includes(state.view) ? 0 : Number(state.batteryOpen);
+  displayBattery = T.MathUtils.lerp(displayBattery, coverTarget, smoothing);
+  if (Math.abs(displayBattery - coverTarget) < 1e-4) displayBattery = coverTarget;   // loose cells wait for the cover's exact end
   const battery = batterySequence(displayBattery), eject = ejectTravel(state), contact = model.parts.find((p) => p.ejectContact)?.ejectContact;
   const playerParts = parts.reduce((n, q) => n + (q.accessory ? 0 : 1), 0);   // the separation stagger counts the player's parts only
   for (const key in plugMotion) { const target = plugTarget(state, key); stepPlug(plugMotion[key], target, snapPose || target !== state[key] ? Infinity : dt, config.accessories.plugSeconds); }   // hidden or separated: unplugged at once
@@ -285,7 +297,8 @@ function updateParts(dt, drive = null, snapPose = false) {
     const targetPose = state.view === "service" && p.data.rest_when_separated ? "stop" : held ? "play" : pose;
     p.deformPlay = T.MathUtils.lerp(p.deformPlay || 0, held || state.mode === "play" ? 1 : 0, partTravel);
     let base = p.poses[targetPose];
-    if (p.data.is_cassette && state.media !== "removed" && contact) {
+    if (p.data.is_cassette && cassette.active) base = p.poses.stop;
+    else if (p.data.is_cassette && state.media !== "removed" && contact) {
       base = { ...base, p: p.poses[state.door ? "open" : "stop"].p.clone() };
       base.p.z += cassetteLift(contact, eject);
     }
@@ -303,10 +316,14 @@ function updateParts(dt, drive = null, snapPose = false) {
     if (p.links) followLinks(p, staged || [[targetPose, 1]], follow);
     else if (p.batteryHinge || p.accessory) p.baseQ.copy(base.q);   // accessories cut to their places
     else p.baseQ.slerp(base.q, follow);
-    if (p.hinge) p.baseQ.normalize();
+    if (p.hinge) {
+      p.baseQ.normalize();
+      if (state.door && cassette.eligible && p.baseQ.angleTo(p.hinge.openQuaternion) <= OPEN_TOLERANCE)
+        p.baseQ.copy(p.hinge.openQuaternion);
+    }
     if (p.batteryHinge) applyHingePose(p.batteryHinge, p.baseQ, p.baseP);
     else if (p.hinge) applyHingePose(p.hinge, p.baseQ, p.baseP);
-    else if (config.roles.instantTranslation.includes(p.data.id) || p.accessory || p.data.is_cassette && state.media !== "removed" && contact) p.baseP.copy(base.p);
+    else if (config.roles.instantTranslation.includes(p.data.id) || p.accessory || p.data.is_cassette && (cassette.active || state.media !== "removed" && contact)) p.baseP.copy(base.p);
     else if (!p.links) p.baseP.lerp(base.p, follow);
     p.group.scale.copy(base.s);
   }
@@ -316,6 +333,12 @@ function updateParts(dt, drive = null, snapPose = false) {
   resetMesh = false;
   const head = parts.find(p => p.data.id === "BAY-060");
   const headRetreat = head ? head.baseP.x - head.poses.play.p.x : Infinity;
+  // Only a real frame may commit the handoff, after the displayed hinge
+  // and eject contacts are known. Loading and inspection can also call updateParts.
+  if (advanceCassette) cassette.step(dt);
+  if (advanceCassette) batteries.step(dt);
+  const looseCells = batteries.shown;
+  const loose = cassette.active;
   const seated = state.media === "loaded" && state.view === "assembled" && !displayExplosion && !displayRadial;
   for (const p of parts) {
     const a = p.reference;
@@ -329,15 +352,23 @@ function updateParts(dt, drive = null, snapPose = false) {
       p.group.position.copy(p.baseP);
       p.group.quaternion.copy(p.baseQ);
     }
-    const d = p.data, delay = 0.32 * d.order / Math.max(1, playerParts - 1), progress = clamp((displayExplosion - delay) / (1 - delay), 0, 1), axial = clamp(progress / 0.45, 0, 1), fan = clamp((progress - 0.45) / 0.55, 0, 1), service = (d.is_cassette && state.mode !== "stop" ? Number(state.view === "service") : displayService) * clamp((1 - displayExplosion) / (1 - delay), 0, 1);
-    p.group.position.x += d.service[0] * service + d.direction[0] * d.distance * axial + d.fan[0] * fan;
-    p.group.position.y += d.service[1] * service + d.direction[1] * d.distance * axial + d.fan[1] * fan;
-    p.group.position.z += d.service[2] * service + d.direction[2] * d.distance * axial + d.fan[2] * fan;
-    if (explodedLayout) {
-      const offset = explodedLayout.offsets[d.id];
-      p.group.position.addScaledVector(V(offset), displayRadial);
+    const d = p.data;
+    if (loose && d.is_cassette) {
+      // Replace any initial EJECT lift or residual separation with the
+      // shared translation. Preserve each reel's local pivot and phase.
+      p.group.position.sub(p.baseP).add(p.poses.stop.p).add(cassette.offset);
+    } else {
+      const delay = 0.32 * d.order / Math.max(1, playerParts - 1), progress = clamp((displayExplosion - delay) / (1 - delay), 0, 1), axial = clamp(progress / 0.45, 0, 1), fan = clamp((progress - 0.45) / 0.55, 0, 1), service = (d.is_cassette && state.mode !== "stop" ? Number(state.view === "service") : displayService) * clamp((1 - displayExplosion) / (1 - delay), 0, 1);
+      p.group.position.x += d.service[0] * service + d.direction[0] * d.distance * axial + d.fan[0] * fan;
+      p.group.position.y += d.service[1] * service + d.direction[1] * d.distance * axial + d.fan[1] * fan;
+      p.group.position.z += d.service[2] * service + d.direction[2] * d.distance * axial + d.fan[2] * fan;
+      if (explodedLayout) {
+        const offset = explodedLayout.offsets[d.id];
+        p.group.position.addScaledVector(V(offset), displayRadial);
+      }
+      if (state.view !== "exploded" && state.view !== "catalog") p.group.position.add(V(controlVisualOffset(d.id, state)));
+      if (looseCells && isCell(p)) p.group.position.add(batteries.offset);   // out of the case, both cells together
     }
-    if (state.view !== "exploded" && state.view !== "catalog") p.group.position.add(V(controlVisualOffset(d.id, state)));
     for (const mesh of p.group.children) {
       const g = mesh.geometry, deformation = g?.userData.nativeDeformation;
       if (g?.userData.nativeArticulation) applyArticulation(mesh, g.userData.nativeArticulation, eject);
@@ -395,7 +426,7 @@ function animate(now) {
   const wallDt = frameSeconds(now, lastTime);
   lastTime = now;
   const keyMoving = state.stroke && (state.stroke.mode !== state.mode || state.stroke.elapsed < state.stroke.duration);
-  const moving = stage.bench?.moving || !state.paused && (keyMoving || (state.mode === "stop" && state.driveSpeed > 0 && state.explode === 0 && state.radial === 0) || Boolean(state.stopCycle) || state.tour >= 0 || (powerSource(state) && state.mode !== "stop" && state.explode === 0 && state.radial === 0));
+  const moving = cassette.moving || batteries.moving || stage.bench?.moving || !state.paused && (keyMoving || (state.mode === "stop" && state.driveSpeed > 0 && state.explode === 0 && state.radial === 0) || Boolean(state.stopCycle) || state.tour >= 0 || (powerSource(state) && state.mode !== "stop" && state.explode === 0 && state.radial === 0));
   // Keep one final render even if the previous frame ran past the deadline.
   const { active, draw } = frameState({ now, settleUntil, dirty, moving, cameraMoving: cam.moving, plugsMoving: plugMoving(state, plugMotion) });
   if (!draw) { framePending = false; return; }
@@ -423,7 +454,7 @@ function advancePlayer(now, wallDt, moving) {
   // Both take visible wall time, including a long gap on a slow renderer.
   const { final, snapPose } = settling({ now, settleUntil, moving, reducedMotion: reducedMotion.matches });
   if (final) settleUntil = 0;
-  updateParts(wallDt, transportStep, snapPose);
+  updateParts(wallDt, transportStep, snapPose, true);
 }
 
 function drawFrame(wallDt, start, moving, active) {
@@ -458,7 +489,8 @@ function drawFrame(wallDt, start, moving, active) {
   audio.sync(state);
   // Publish every completed render: a slow renderer can become idle before
   // the throttled UI update reaches its fifteenth frame.
-  $("stage").dataset.test = JSON.stringify({ settled: !settleUntil && !moving && !cam.moving, mode: state.mode, view: state.view, door: state.door, media: state.media, batteryOpen: state.batteryOpen, batteryProgress: displayBattery, stopTravel: state.stopTravel, ejectTravel: ejectTravel(state), stopCycle: state.stopCycle?.kind || null, explode: displayExplosion, radial: displayRadial, cassetteVariant: state.cassetteVariant, cassetteReady: packages.loaded.has("cassette"), batteryCaseReady: packages.loaded.has("exterior"), paused: state.paused, tour: state.tour, visible: parts.filter((p) => p.group.visible).length, volumeLeft: state.volumeLeft, volumeRight: state.volumeRight, tone: state.tone, hotline: state.hotline, assemblyLabels: labels.visibleAssemblies(), frames: frameNumber, phase: parts.find((p) => p.data.id === "MEC-011")?.phase, draws: renderer.info.render.calls, triangles: renderer.info.render.triangles, near: camera.near, far: camera.far, pixelRatio: renderer.getPixelRatio() });
+  $("stage").dataset.test = JSON.stringify({ settled: !settleUntil && !moving && !cam.moving && !cassette.moving && !batteries.moving,
+    cassettePhase: cassette.phase, cassetteTarget: cassette.target, cassetteOffset: cassette.offset.toArray(), doorOpen: cassette.doorOpen, cells: state.cells, cellsPhase: batteries.phase, cellsTarget: batteries.target, cellsOffset: batteries.offset.toArray(), mode: state.mode, view: state.view, door: state.door, media: state.media, batteryOpen: state.batteryOpen, batteryProgress: displayBattery, stopTravel: state.stopTravel, ejectTravel: ejectTravel(state), stopCycle: state.stopCycle?.kind || null, explode: displayExplosion, radial: displayRadial, cassetteVariant: state.cassetteVariant, cassetteReady: packages.loaded.has("cassette"), batteryCaseReady: packages.loaded.has("exterior"), paused: state.paused, tour: state.tour, visible: parts.filter((p) => p.group.visible).length, volumeLeft: state.volumeLeft, volumeRight: state.volumeRight, tone: state.tone, hotline: state.hotline, assemblyLabels: labels.visibleAssemblies(), frames: frameNumber, phase: parts.find((p) => p.data.id === "MEC-011")?.phase, draws: renderer.info.render.calls, triangles: renderer.info.render.triangles, near: camera.near, far: camera.far, pixelRatio: renderer.getPixelRatio() });
   if (frameNumber % 15 === 0 || !active) {
     $("tapePosition").value = state.tapePosition;
     $("tapeValue").textContent = Math.round(state.tapePosition * 100) + "%";
@@ -628,6 +660,10 @@ export async function init() {
       }
       camera.updateProjectionMatrix();
       if (state.benchActive && Math.abs(camera.aspect - previousAspect) > .001) stage.bench.fit();
+      if (cassette.phase === "dragging") transport.cancelCassette();
+      if (cassette.active) cam.refitCassette();
+      if (batteries.phase === "dragging") transport.cancelCells();
+      if (batteries.active) cam.refitCells();
       invalidate();
     };
     new ResizeObserver(resize).observe($("stage"));

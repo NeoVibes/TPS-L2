@@ -9,7 +9,7 @@ import {ROOT, KIT, VIEW, WORK, kitPath, hash, json, requireNode, modelInputs, ex
 import {geometryFiles, pageFile} from './build_viewer.mjs';
 import {readView, compareViews} from './compare.mjs';
 import {confirmation, LEVELS} from './confirmation.mjs';
-import {targetOutcome} from './targets.mjs';
+import {registerSections, targetOutcome} from './targets.mjs';
 
 import {findBlender} from './blender.mjs';
 export {findBlender} from './blender.mjs';
@@ -148,10 +148,12 @@ function printLists({rows, levels, checks, targetFile}) {
   for (const row of rows) status[row.status] = (status[row.status] || 0) + 1;
   for (const {level} of levels.values()) if (level !== null) count[level] = (count[level] || 0) + 1;
   const outcomes = {pass: 0, fail: 0, 'no check': 0, 'no data': 0};
-  for (const t of targetFile.targets) outcomes[targetOutcome(checks, t.id).status]++;
+  const {comparisons, sources, planned} = registerSections(targetFile);
+  for (const t of comparisons) outcomes[targetOutcome(checks, t.id).status]++;
   console.log('Wrote view/master-parts.csv: ' + (status.modelled || 0) + ' modelled rows, ' + (status['to make'] || 0) + ' pieces still to make, and of Sony\'s entries ' + (status['not in this unit'] || 0) + ' not in this unit and ' +
     (status['not part of the player'] || 0) + ' not part of the player. Confirmation levels: ' + Object.entries(count).map(([level, n]) => n + ' at level ' + level).join(', ') + '.');
-  console.log('Wrote view/TARGETS.md: of ' + targetFile.targets.length + ' targets the model passes ' + outcomes.pass + ', fails ' + outcomes.fail + ', and ' + outcomes['no check'] + ' have no check yet' + (outcomes['no data'] ? ' (' + outcomes['no data'] + ' could not be checked)' : '') + '.');
+  console.log('Wrote view/TARGETS.md: of ' + comparisons.length + ' targets the model passes ' + outcomes.pass + ', fails ' + outcomes.fail + ', and ' + outcomes['no check'] + ' have no check yet' + (outcomes['no data'] ? ' (' + outcomes['no data'] + ' could not be checked)' : '') + '.');
+  if (sources.length || planned.length) console.log('Active sources (' + sources.length + '). Planned (' + planned.length + ').');
 }
 
 function printChanges(report) {

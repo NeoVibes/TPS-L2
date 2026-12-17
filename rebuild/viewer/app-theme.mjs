@@ -4,6 +4,7 @@ const preferenceOf = value => value === 'light' || value === 'dark' ? value : 's
 
 /** Bind after theme-init.js has applied the stored override. CSS resolves the System choice. */
 export function createTheme({root = document.documentElement, select = document.getElementById('theme-select'),
+  toggle = root.ownerDocument?.getElementById('theme-toggle'),
   media = matchMedia('(prefers-color-scheme: dark)'), storage = () => localStorage, onChange = () => {}} = {}) {
   let preference = preferenceOf(root.getAttribute('data-theme'));
   const resolved = () => preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
@@ -13,6 +14,10 @@ export function createTheme({root = document.documentElement, select = document.
     else root.setAttribute('data-theme', preference);
     if (select) select.value = preference;
     lastResolved = resolved();
+    if (toggle) {
+      toggle.title = lastResolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      toggle.setAttribute('aria-label', toggle.title);
+    }
     onChange({preference, resolved: lastResolved});
   }
   function setPreference(value) {
@@ -28,10 +33,12 @@ export function createTheme({root = document.documentElement, select = document.
     else if (select) select.value = preference;
   }
   const selected = () => setPreference(select.value);
+  const switchMode = () => setPreference(resolved() === 'dark' ? 'light' : 'dark');
   const systemChanged = () => {
     if (preference === 'system' && resolved() !== lastResolved) apply();
   };
   select?.addEventListener('change', selected);
+  toggle?.addEventListener('click', switchMode);
   media.addEventListener('change', systemChanged);
   apply();
   return {
@@ -40,6 +47,7 @@ export function createTheme({root = document.documentElement, select = document.
     setPreference,
     dispose() {
       select?.removeEventListener('change', selected);
+      toggle?.removeEventListener('click', switchMode);
       media.removeEventListener('change', systemChanged);
     },
   };

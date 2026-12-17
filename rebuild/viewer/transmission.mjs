@@ -2,6 +2,25 @@
 // radians per shaft radian. For the two reels the moving tape supplies
 // their exact angles at the current pack radii. All lengths are mm.
 import {TAPE, REEL_SIDE} from './tape.mjs';
+import {driveNumber} from './drive-numbers.mjs';
+
+const primaryPinion = driveNumber('gear.primary_pinion.teeth');
+const secondaryTeeth = driveNumber('gear.secondary.teeth');
+const secondaryPinion = driveNumber('gear.secondary_pinion.teeth');
+const thirdTeeth = driveNumber('gear.third.teeth');
+const idlerStepRadius = driveNumber('middle_pulley.idler_step_radius');
+const referencePackRadius = driveNumber('tape.reference_pack_radius');
+const windRetention = 1 - driveNumber('fr_pulley.slip_while_winding') / 100;
+const windPinion = driveNumber('gear.fr_pulley_pinion.teeth');
+const windBTeeth = driveNumber('gear.fr_gear_b.teeth');
+const windATeeth = driveNumber('gear.fr_gear_a.teeth');
+const windASmall = driveNumber('gear.fr_gear_a_small_tier.teeth');
+const supplyBTeeth = driveNumber('gear.s_gear_b.teeth');
+const supplyATeeth = driveNumber('gear.s_gear_a.teeth');
+const takeupTeeth = driveNumber('gear.takeup.teeth');
+const takeupStep = driveNumber('gear.takeup.step_teeth');
+const stepMate = driveNumber('gear.step_mate.teeth');
+
 const modes = ['play','ff','rew'];
 const rotor = /^MTR-(004|005|02[0-9])$/;
 
@@ -28,23 +47,23 @@ export function createTransmission(parts) {
   const reverse = belt(1,'BLT-001','MTR-005','DRV-022');
   const middle = belt(fly,'BLT-002','MEC-011','DRV-020');
   const primary = through(middle,'DRV-015');
-  const secondary = through(primary,'DRV-016',12/30);
-  const cam = through(secondary,'CAM-010',13/44);
+  const secondary = through(primary,'DRV-016',primaryPinion/secondaryTeeth);
+  const cam = through(secondary,'CAM-010',secondaryPinion/thirdTeeth);
 
   // PLAY has two branches. The capstan meters tape. The smaller step on
   // the middle pulley drives the rubber idler and slipping take-up clutch.
   const capstan = through(fly,'BAY-052');
   const linear = capstan * radius('BAY-052');
   const pinch = through(linear,'BAY-061',1/radius('BAY-061'));
-  const forward = through(through(middle,'FWD-020'),'FWD-021',3.1/radius('FWD-021'));
+  const forward = through(through(middle,'FWD-020'),'FWD-021',idlerStepRadius/radius('FWD-021'));
   const drum = through(forward,'CLT-030',radius('FWD-021')/radius('CLT-030'));
 
   // In FF and REW the winding tyre bears on the main-belt flywheel.
-  // Its 28% running slip is an estimate. The other belt still drives the cam.
-  const tyre = through(fly,'DRV-023',.72*radius('MEC-011')/radius('DRV-023'));
+  // Running slip is estimated. The other belt still drives the cam.
+  const tyre = through(fly,'DRV-023',windRetention*radius('MEC-011')/radius('DRV-023'));
   const windHub = through(tyre,'DRV-021');
-  const windB = through(windHub,'DRV-013',28/36);
-  const windA = through(windB,'DRV-012',36/26);
+  const windB = through(windHub,'DRV-013',windPinion/windBTeeth);
+  const windA = through(windB,'DRV-012',windBTeeth/windATeeth);
   const fixed = {
     'MEC-011':fly, 'BAY-052':capstan, 'DRV-022':reverse, 'DRV-020':middle,
     'DRV-015':primary, 'DRV-016':secondary, 'CAM-010':cam
@@ -67,8 +86,8 @@ export function createTransmission(parts) {
       return value;
     };
     const clutch = has('CLT-031','CLT-032') ? through(drum,'CLT-010') : 0;
-    const feed = rew ? through(windA,'DRV-011',15/60)*60/40 :
-      play ? clutch : windA*26/60;
+    const feed = rew ? through(windA,'DRV-011',windASmall/supplyBTeeth)*supplyBTeeth/supplyATeeth :
+      play ? clutch : windA*windATeeth/takeupTeeth;
     const driven = rew ? through(feed,'DRV-010') : through(feed,'DRV-014');
     const spindle = rew ? 'BAY-031' : 'BAY-030';
     const tape = has('MEDIA-003','MEDIA-004','MEDIA-005','MEDIA-006');
@@ -91,9 +110,9 @@ export function createTransmission(parts) {
     }
     side(supply,rew ? feed : 0);
     side(takeup,rew ? 0 : feed);
-    if (reelRatio.has('DRV-010')) link('DRV-011',ratio['DRV-010'],40/60);
+    if (reelRatio.has('DRV-010')) link('DRV-011',ratio['DRV-010'],supplyATeeth/supplyBTeeth);
     if (reelRatio.has('DRV-014')) {
-      link('DRV-017',ratio['DRV-014'],42/38);
+      link('DRV-017',ratio['DRV-014'],takeupStep/stepMate);
       for (const id of ['CLT-010','CLT-031','CLT-032']) link(id,ratio['DRV-014']);
       if (!play) link('CLT-030',ratio['DRV-014']);
     }
@@ -106,9 +125,9 @@ export function createTransmission(parts) {
       const factor = sign*(rotor.test(id) ? 1 : ratio[id] ?? 0);
       perRadian.set(id,factor);
       if (reelRatio.has(id)) reelRatio.set(id,sign*reelRatio.get(id));
-      // The reference export quotes speeds at a 17 mm pack. Loaded
+      // The reference export quotes speeds at a fixed pack radius. Loaded
       // animation uses the change in actual pack radius instead.
-      const nominal = reelRatio.has(id) ? (speed ? play ? linear/17 : feed : 0)*reelRatio.get(id) : factor;
+      const nominal = reelRatio.has(id) ? (speed ? play ? linear/referencePackRadius : feed : 0)*reelRatio.get(id) : factor;
       rate.set(id,shaft*nominal);
     }
     drive[mode] = {shaft,speed,rate,perRadian,reelRatio};

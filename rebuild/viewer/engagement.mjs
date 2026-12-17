@@ -1,4 +1,5 @@
 import config from '../config/model.json' with {type:'json'};
+import {driveNumber} from './drive-numbers.mjs';
 
 // Travel is expressed as weights of the exported PLAY, FF and REW poses.
 // The key time is an estimate shared with STOP. Contact fractions are from
@@ -8,7 +9,10 @@ const modes = ['play','ff','rew'];
 const rest = () => ({play:0,ff:0,rew:0});
 const ease = x => x*x*(3-2*x);
 const inverseEase = y => .5 - Math.sin(Math.asin(1-2*y)/3);
-const threshold = {play:.956, ff:.94, rew:.94};
+const pinchContact = driveNumber('engagement.pinch_contact');
+const idlerContact = driveNumber('engagement.idler_contact');
+const tyreContact = driveNumber('engagement.wind_tyre_contact');
+const windMesh = driveNumber('engagement.wind_gear_mesh');
 
 // The PLAY cap and joint finish their own stroke even when the head and
 // pinch roller withdraw for cue or review. STOP cancels a held pointer
@@ -56,13 +60,13 @@ export function beginStroke(state, wallDt, snap = false) {
     return Math.max(0, duration * inverseEase((goal-initial)/(1-initial)) - start);
   }
   if (mode === 'play') {
-    stroke.delay = wait(from.play,threshold.play);
-    stroke.idlerDelay = wait(from.play,.954);
+    stroke.delay = wait(from.play,pinchContact);
+    stroke.idlerDelay = wait(from.play,idlerContact);
   } else if (mode === 'ff' || mode === 'rew') {
     // When changing winding direction the tyre stays on the flywheel,
     // but the swinging gear must still reach its new mate.
-    stroke.idlerDelay = wait(from.ff + from.rew,threshold[mode]);
-    stroke.delay = Math.max(stroke.idlerDelay,wait(from[mode], .84));
+    stroke.idlerDelay = wait(from.ff + from.rew,tyreContact);
+    stroke.delay = Math.max(stroke.idlerDelay,wait(from[mode],windMesh));
   } else stroke.delay = stroke.idlerDelay = 0;
   stroke.ready = mode !== 'stop' && (snap || stroke.delay <= wallDt*state.speed + 1e-12);
   return stroke;

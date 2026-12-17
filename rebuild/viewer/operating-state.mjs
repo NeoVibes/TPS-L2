@@ -3,6 +3,11 @@ import {engaged} from './engagement.mjs';
 import {planShutoff, camProgress} from './shutoff.mjs';
 import config from '../config/model.json' with {type:'json'};
 import {advanceTape, SIDE_SECONDS, TAPE} from './tape.mjs';
+import {driveNumber} from './drive-numbers.mjs';
+
+const preload = driveNumber('dc_jack.battery_preload');
+const detectorTravel = driveNumber('shutoff.detector_travel') * Math.PI / 180;
+
 // Shared exhibit transport state. Presentation (views, sections and separation)
 // deliberately lives elsewhere. These interlocks describe this demonstration,
 // not a newly verified claim about the TPS-L2's concealed mechanism.
@@ -52,7 +57,7 @@ export function powerSource(state) {
 // Measured on the CNJ901 model. Convert that deflection to plug travel
 // using the animation curve so a change of sample rate preserves timing.
 export function batteryReleasePosition(curve) {
-  const preload = .0875, samples = curve?.samples ?? [];
+  const samples = curve?.samples ?? [];
   const i = samples.findIndex(s => s.weight > preload);
   if (i < 0) return 1;
   if (!i) return 0;
@@ -241,7 +246,7 @@ export function advanceOperating(state, dt, cam = null, frame = null) {
     // Seven degrees of forward clutch travel take up the detector spring.
     // The cam limits the actual angle. A stalled wind reel cannot pull it.
     const pulled = (state.mode === 'play' || state.mode === 'ff') && powerSource(state) && !windEnd(state);
-    state.detectorPull = pulled ? Math.min(1, state.detectorPull + (frame.drag ?? 0)/(7*Math.PI/180)) : 0;
+    state.detectorPull = pulled ? Math.min(1, state.detectorPull + (frame.drag ?? 0)/detectorTravel) : 0;
   }
   if (!canTransportRun(state)) cancelStopCycle(state);
   const cycle = state.stopCycle;

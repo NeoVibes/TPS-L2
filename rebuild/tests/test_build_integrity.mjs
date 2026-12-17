@@ -17,6 +17,8 @@ if (!process.env.PTP_INTEGRITY_FIXTURE) {
   } finally { await rm(fixture, {recursive: true, force: true}); }
 } else {
   const {buildView} = await import('../tools/build.mjs');
+  const {checkKit} = await import('../tools/check.mjs');
+  const {fingerprintView, describeChanges} = await import('../tools/compare.mjs');
   const {validateView, outputManifest} = await import('../tools/view-integrity.mjs');
   const view = path.join(KIT, 'view'), geometry = path.join(view, 'geometry');
   const original = await readFile(path.join(geometry, 'model.js'));
@@ -60,7 +62,26 @@ if (!process.env.PTP_INTEGRITY_FIXTURE) {
   const modelInput = path.join(ROOT, 'tools/export_model.py'), modelBytes = await readFile(modelInput);
   await writeFile(modelInput, Buffer.concat([modelBytes, Buffer.from('\n# model export edit\n')]));
   await rejected(/Full build required/); await writeFile(modelInput, modelBytes);
-  for (const name of ['service-manual-parts.csv', 'targets.json', 'assessments.json']) {
+  // This fixture has a real viewer and a private copy of the register. Only
+  // comparisons reach the model snapshot, but every row must bind the page.
+  const registerPath = path.join(KIT, 'edit/targets.json'), originalRegister = await readFile(registerPath);
+  const register = JSON.parse(originalRegister), before = await fingerprintView(view);
+  const input = {id:'fixture.active', role:'source', value:3, unit:'mm', class:'designed', basis:'Fixture', parts:['BAY-052']};
+  register.targets.push(input, {...input, id:'planned.fixture.active', role:'planned', value:4, basis:'Alternative to fixture.active'});
+  await writeFile(registerPath, JSON.stringify(register));
+  const staged = await buildView(true);
+  assert.equal(staged.lists.boundTo.targets, hash(JSON.stringify(register)));
+  assert.equal(staged.record.viewer_inputs['edit/targets.json'], staged.lists.boundTo.targets);
+  assert.deepEqual(describeChanges(before, await fingerprintView(view)), []);
+  const current = await checkKit();
+  assert.deepEqual(current.errors, []);
+  assert.deepEqual(current.facts.page_out_of_date, []);
+  assert.equal(current.facts.targets, Object.keys(before.targets).length);
+  input.value++;
+  await writeFile(registerPath, JSON.stringify(register));
+  assert.deepEqual((await checkKit()).facts.page_out_of_date, ['edit/targets.json (changed)']);
+  await writeFile(registerPath, originalRegister);
+  for (const name of ['service-manual-parts.csv', 'assessments.json']) {
     const file = path.join(KIT, 'edit', name), bytes = await readFile(file);
     await writeFile(file, Buffer.concat([bytes, Buffer.from('\n')]));
     await buildView(true); await validateView(view);
@@ -103,7 +124,6 @@ if (!process.env.PTP_INTEGRITY_FIXTURE) {
   catch (error) { if (process.platform !== 'win32' || error.code !== 'EPERM') throw error; }
   finally { await rm(linked, {force: true}); }
   // Scan failures must block publishing even when the view and its build record are readable.
-  const {checkKit} = await import('../tools/check.mjs');
   const settings = JSON.parse(await readFile(path.join(ROOT, 'config/model.json'), 'utf8'));
   await writeFile(path.join(ROOT, settings.native), 'not a native file');
   const checked = await checkKit();

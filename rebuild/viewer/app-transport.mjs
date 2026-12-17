@@ -15,6 +15,7 @@ const V = (a) => new T.Vector3().fromArray(a);
 const SOCKET_REACH_MM = 6;   // how near a socket's mouth a click must land to mean that socket
 const CELL_REACH_MM = 2;   // how far outside the cells' own space a click still means the battery case
 const plugAssemblies = new Set(Object.values(config.accessories.plugs).map((plug) => plug.assembly));
+const isCellPart = (part) => part.accessory && !plugAssemblies.has(part.data.assembly);   // the cells are the accessory with no plug
 const PLUG_WORDS = { headphones: ["headphones", "headphone plug"], adapter: ["power adapter", "power plug"] };   // [what is plugged in, what is pulled out]
 
 // spread() gives how far the separated views are open; the modelled controls work only when they are closed.
@@ -34,8 +35,36 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
     audio.sync(state);
     invalidate();
   }
+  function cancelCassette() {
+    if (!stage.cassette.busy) return false;
+    pointers?.cancel();
+    stage.cassette.cancel();
+    return true;
+  }
+  function cancelCells() {
+    if (!stage.batteries.busy) return false;
+    pointers?.cancel();
+    stage.batteries.cancel();
+    return true;
+  }
+  /** Takes the cells out or puts them back on the model. False if this view leaves the cells to the plain switch. */
+  function cellsAction(put, keyboard = false) {
+    if (!stage.batteries.eligible) return false;
+    if (!stage.batteries.busy) {
+      packages.ensureAll();
+      stage.batteries.request(put, keyboard);
+    }
+    return true;
+  }
+  function cassetteAction(insert, keyboard = false) {
+    if (!stage.cassette.eligible || stage.cassette.busy) return;
+    packages.ensure("mechanism").catch(() => {});
+    stage.cassette.request(insert, keyboard);
+  }
   function cancelControlHold() {
     pointers?.cancel();
+    stage.cassette.cancel();
+    stage.batteries.cancel();
     for (const hold of windHolds) hold.cancel();
     hotlineHold?.cancel();
     if (state.hotline) {
@@ -85,6 +114,8 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
     if (state.graphicsUnavailable) return;
     const action = actionForControl(id, state, phase, value);
     if (!action) return;
+    if (action.type === "cassette") return cassetteAction(state.media === "removed");
+    if (action.type === "door") cancelCassette();
     if (action.type === "transport") {
       operate(action.mode);
       return;
@@ -103,16 +134,16 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
     }
     clearTour();
     operation(action);
-    if (action.type === "door" || action.type === "cassette" || action.type === "cue-start") packages.ensure("mechanism").catch(() => {
+    if (action.type === "door" || action.type === "cue-start") packages.ensure("mechanism").catch(() => {
     });
     sync();
   }
-  function modelHit(event) {
+  function modelHit(event, ignoreCassette = false, ignoreCells = false) {
     if (state.graphicsUnavailable) return null;
     const { camera, renderer, raycaster } = stage;
     const rect = $("canvas").getBoundingClientRect();
     raycaster.setFromCamera(new T.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
-    const hit = raycaster.intersectObjects(packages.draws.filter((m) => m.visible && m.parent.visible)).find((hit2) => renderer.clippingPlanes.every((plane) => plane.distanceToPoint(hit2.point) >= 0));
+    const hit = raycaster.intersectObjects(packages.draws.filter((m) => m.visible && m.parent.visible && !(ignoreCassette && m.userData.part.data.is_cassette) && !(ignoreCells && isCellPart(m.userData.part)))).find((hit2) => renderer.clippingPlanes.every((plane) => plane.distanceToPoint(hit2.point) >= 0));
     return hit ? { ...hit, partId: hit.object.userData.part.data.id } : null;
   }
   // Each accessory's sockets and plug, read from the places its parts take when plugged in: the parts that
@@ -143,7 +174,10 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
   function accessoryTarget(hit) {
     const part = parts.find((p) => p.data.id === hit.partId);
     if (!part || state.explode > 0 || state.radial > 0) return null;
-    if (part.accessory && !plugAssemblies.has(part.data.assembly)) return state.batteryOpen ? { id: "do:cells:out", label: "Take the batteries out" } : null;
+    if (isCellPart(part)) {
+      if (stage.batteries.active) return stage.batteries.busy ? null : { id: "do:cells:loose", label: "Put the batteries in" };
+      return state.batteryOpen ? { id: "do:cells:out", label: "Take the batteries out" } : null;
+    }
     if (!state.cells && state.batteryOpen && !part.accessory && cellRoom().containsPoint(hit.point)) return { id: "do:cells:in", label: "Put the batteries in" };
     if (state.view !== "assembled") return null;
     for (const [key, place] of Object.entries(plugs())) {
@@ -157,7 +191,7 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
   function accessoryAction(id) {
     const [, kind, a, b] = id.split(":");
     clearTour();
-    if (kind === "cells") accessories.setCells(a === "in");
+    if (kind === "cells") { if (!cellsAction(a !== "out")) accessories.setCells(a !== "out"); }
     else accessories.setPlug(a, b);
   }
   function controlScreenAxis(id) {
@@ -173,14 +207,19 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
   /** Makes the modelled buttons and grips answer the pointer. Called once, when the model is on screen. */
   function installPointers() {
     const targets = new Map();   // the label of each accessory action last offered, by its id
-    pointers = installControlPointers({ canvas: $("canvas"), panMode: () => state.panMode, hitTest: (event) => {
+    pointers = installControlPointers({ canvas: $("canvas"), cassette: stage.cassette, cells: stage.batteries, panMode: () => state.panMode, hitTest: (event) => {
       const hit = modelHit(event), extra = hit && modelControlsEnabled(state, spread()) && !CONTROL_BINDINGS[hit.partId] ? accessoryTarget(hit) : null;
       if (!extra) return hit;
       targets.set(extra.id, extra.label);
       return { ...hit, partId: extra.id };
     }, describe: (id) => {
+      if (id === "do:cells:loose") return stage.batteries.active && !stage.batteries.busy ? { label: "Insert batteries", cells: true } : null;
       if (targets.has(id)) return { label: targets.get(id) };
       const c = CONTROL_BINDINGS[id], cue = !state.cue && isCueControl(id, state);
+      if (c?.id === "cassette") {
+        if (!stage.cassette.eligible || stage.cassette.busy) return null;
+        return stage.cassette.active ? {label:"Insert cassette", cassette:true} : {label:"Remove cassette"};
+      }
       return c ? { label: c.label, cue, hold: cue || c.kind === "momentary", drag: c.kind === "slider" || c.id === "tone", toggle: c.id === "tone" } : null;
     }, enabled: () => modelControlsEnabled(state, spread()), value: (id) => controlValue(id, state), projectedAxis: controlScreenAxis,
     activate: (id, phase, value) => targets.has(id) ? phase === "click" && accessoryAction(id) : modelAction(id, phase, value),
@@ -191,5 +230,7 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
     }, setOrbitEnabled });
   }
 
-  return { operation, cancelControlHold, poseName, operate, stopEject, modelAction, modelHit, controlScreenAxis, installPointers, bindTransportButton };
+  return { get draggingCassette() { return stage.cassette.phase === "dragging"; },
+    get draggingCells() { return stage.batteries.phase === "dragging"; },
+    operation, cancelControlHold, cancelCassette, cassetteAction, cancelCells, cellsAction, poseName, operate, stopEject, modelAction, modelHit, controlScreenAxis, installPointers, bindTransportButton };
 }

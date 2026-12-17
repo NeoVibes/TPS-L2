@@ -1,9 +1,9 @@
-// Fit the two BLT-002 grooves to the simulated cam period of about 3.08 s.
-// These are inferred pitch radii, not measured pulley dimensions. At the
-// nominal 47.6 rad/s flywheel speed, small/large = (2π/3.08)/47.6/(12/30)/(13/44).
-// The second constraint is the original 124.7683 mm loop, including the
-// chords of its 36 and 150 segment wraps and both external tangents.
-const small = 2.729000575, large = 7.525443425;
+import {driveNumber} from './drive-numbers.mjs';
+
+// The fitted BLT-002 pitch radii preserve the original loop length.
+// Their ratio and the gear train determine the cam period.
+const small = driveNumber('belt.second.flywheel_pitch_radius');
+const large = driveNumber('belt.second.middle_pitch_radius');
 const nativeBelt = '02ce1173e9a814328c9dacce0cd6a9e3f103294f9f0e64380393074ca1ac5966';
 
 // Clockwise from the upper tangent of the small pulley. Keep all native

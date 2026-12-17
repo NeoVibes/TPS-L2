@@ -18,20 +18,55 @@ const SIZE_AXES = {width: 0, depth: 1, height: 2};
 const DEFINITION = ['value', 'tol', 'tol_pct', 'range', 'unit', 'frame', 'modes', 'moving', 'through_axis', 'class', 'parts', 'variant', 'measure'];
 export const targetDefinition = target => createHash('sha256').update(JSON.stringify(DEFINITION.map(k => target[k] ?? null))).digest('hex').slice(0, 16);
 
+// Only omission denotes a comparison. In particular, a misspelled or empty
+// role must never turn an input into a measurement or support an assessment.
+export const comparisonTargets = file => Array.isArray(file?.targets) ?
+  file.targets.filter(t => record(t) && !Object.hasOwn(t, 'role')) : [];
+export function registerSections(file) {
+  return {comparisons: comparisonTargets(file), sources: file.targets.filter(t => t.role === 'source'),
+    planned: file.targets.filter(t => t.role === 'planned')};
+}
+
+const text = v => typeof v === 'string' && v.trim().length > 0;
+const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const fields = (v, valid) => record(v) && Object.keys(v).length > 0 &&
+  Object.entries(v).every(([name, value]) => text(name) && valid(value));
+
 /** What is wrong with the targets file, as a list of sentences. Empty when it is sound. */
 export function targetProblems(file, partIds = null) {
   const problems = [], seen = new Set();
-  for (const t of file.targets || []) {
+  if (!Array.isArray(file?.targets)) return ['edit/targets.json needs a targets array'];
+  for (const t of file.targets) {
+    if (!record(t)) { problems.push('every target must be an object with an id'); continue; }
     const where = 'target ' + (t.id || '(no id)');
-    if (!t.id || seen.has(t.id)) problems.push(where + ': every target needs its own id');
+    if (!text(t.id) || t.id !== t.id.trim() || seen.has(t.id)) problems.push(where + ': every target needs its own id');
     seen.add(t.id);
-    if (!(t.class in (file.classes || {}))) problems.push(where + ': unknown class "' + t.class + '"');
-    if (!('value' in t) && !('range' in t)) problems.push(where + ': needs a value or a range');
-    if (!t.basis) problems.push(where + ': needs a basis line');
+    if (!text(t.class) || !Object.hasOwn(file.classes || {}, t.class)) problems.push(where + ': unknown class "' + t.class + '"');
+    // Legacy comparisons also use boolean flags, coordinate vectors and ranges.
+    // A numeric group has the same shape regardless of its role.
+    if (record(t.value) && !fields(t.value, Number.isFinite))
+      problems.push(where + ': grouped value must be a nonempty flat group of finite numbers');
+    if ('value' in t && 'range' in t) problems.push(where + ': specify either a value or a range');
+    if (Object.hasOwn(t, 'role')) {
+      if (!['source', 'planned'].includes(t.role)) problems.push(where + ': unknown role "' + t.role + '"');
+      if (!Number.isFinite(t.value) && !record(t.value))
+        problems.push(where + ': value must be a finite number or a nonempty flat group of finite numbers');
+      for (const key of ['tol', 'tol_pct']) if (key in t && (!Number.isFinite(t[key]) || t[key] < 0))
+        problems.push(where + ': ' + key + ' must be a nonnegative finite number');
+    } else if (!('value' in t) && !('range' in t)) problems.push(where + ': needs a value or a range');
+    if ('range' in t && (!Array.isArray(t.range) || t.range.length !== 2 || !t.range.every(Number.isFinite) || t.range[0] > t.range[1]))
+      problems.push(where + ': range needs two finite limits in increasing order');
+    if ('error' in t && (!Number.isFinite(t.error) || t.error < 0)) problems.push(where + ': error must be finite and nonnegative');
+    if ('need' in t && (!Number.isFinite(t.need) || t.need <= 0)) problems.push(where + ': need must be finite and positive');
+    if ('spec' in t && !text(t.spec) && !fields(t.spec, text)) problems.push(where + ': spec needs a description or named descriptions');
+    if ('unit' in t && !text(t.unit)) problems.push(where + ': unit must be a nonempty string');
+    for (const key of ['parts', 'modes']) if (key in t && (!Array.isArray(t[key]) || !t[key].every(text)))
+      problems.push(where + ': ' + key + ' must be a list of names');
+    if (!text(t.basis)) problems.push(where + ': needs a basis line');
     if (/\/Users\/|[A-Z]:\\/.test(JSON.stringify(t))) problems.push(where + ': contains a path from one particular computer');
     if ('variant' in t && !['original', 'detailed'].includes(t.variant)) problems.push(where + ': "variant" is only for cassette parts and must be original or detailed');
     if (t.measure) {
-      if (!(t.measure.along in SIZE_AXES) && t.measure.along !== 'longest') problems.push(where + ': measure.along must be width, depth, height or longest');
+      if (!Object.hasOwn(SIZE_AXES, t.measure.along) && t.measure.along !== 'longest') problems.push(where + ': measure.along must be width, depth, height or longest');
       if (!t.measure.size_of) problems.push(where + ': measure.size_of must name a part');
       if (t.unit !== 'mm' || !('tol' in t || 'range' in t)) problems.push(where + ': a measured size needs unit mm and a tolerance or a range');
       if (partIds && t.measure.size_of && !partIds.includes(t.measure.size_of)) problems.push(where + ': ' + t.measure.size_of + ' is not a part of the model');
@@ -42,7 +77,8 @@ export function targetProblems(file, partIds = null) {
 
 /** Runs every check. Returns one record per check, in a fixed order. */
 export function runChecks(file, measured) {
-  const byId = new Map(file.targets.map(t => [t.id, t])), g = measured.targets, checks = [];
+  const comparisons = comparisonTargets(file);
+  const byId = new Map(comparisons.map(t => [t.id, t])), g = measured.targets, checks = [];
   const T = id => { const t = byId.get(id); if (!t) throw Error('target ' + id + ' is not in edit/targets.json'); return t; };
 
   // compute() returns {value, target?, tol?, lo?, hi?, ok?, note?, parts?}. Anything it cannot work out becomes "no data".
@@ -392,7 +428,7 @@ export function runChecks(file, measured) {
   // ---------- sizes: a target may ask for one part's size along a model axis, or its longest length
   // Width, depth and height are the box around the part along the model's axes, so they suit only parts
   // that sit square to the model. "longest" is the greatest distance between two points and suits any angle.
-  for (const t of file.targets) if (t.measure) {
+  for (const t of comparisons) if (t.measure) {
     // A cassette part exists twice. Unless the target says "variant": "detailed", the cassette in the Blender file is measured.
     const variant = t.variant || (t.measure.size_of in (measured.cassette_detailed || {}) ? 'original' : null), from = variant === 'detailed' ? measured.cassette_detailed : measured.parts;
     add('size', 'size.' + t.id, {target: t.id, unit: 'mm', parts: [t.measure.size_of], variant, note: (t.measure.along === 'longest' ? 'Longest length' : t.measure.along[0].toUpperCase() + t.measure.along.slice(1) + ' along the model\'s axes') + ' of ' + t.measure.size_of + '.'}, () => {
