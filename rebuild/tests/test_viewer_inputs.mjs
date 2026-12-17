@@ -6,6 +6,7 @@ import {registerHooks} from 'node:module';
 import {after, beforeEach, test} from 'node:test';
 import * as T from 'three';
 import {createCassetteHandling} from '../viewer/cassette-handling.mjs';
+import {createBatteryHandling} from '../viewer/battery-handling.mjs';
 import {createCamera, ModelOrbitControls} from '../viewer/app-camera.mjs';
 import {createViews} from '../viewer/app-views.mjs';
 import {createOperatingState, advanceOperating, STOP_CYCLE} from '../viewer/operating-state.mjs';
@@ -80,6 +81,9 @@ const transport = createTransport({$, state, parts: [], stage, packages, audio, 
   inspectPart() {}, setOrbitEnabled(enabled) { stage.orbit.enabled = enabled; }});
 stage.cassette = createCassetteHandling({$, state, stage, parts: [], reducedMotion: {matches:false}, invalidate,
   dispatch: action => { transport.operation(action); views.sync(); }, fit: () => cam.fitCassette(), hitTest:transport.modelHit});
+stage.batteries = createBatteryHandling({$, state, stage, parts: [], reducedMotion: {matches:false}, invalidate, isCell: () => false,
+  coverOpen: () => state.batteryOpen, openCover: () => { transport.operation({type: 'battery-door', open: true}); views.sync(); },
+  setCells: on => views.setCells(on), fit: () => cam.fitCells(), hitTest: transport.modelHit});
 views = createViews({$, state, parts: [], stage, packages, cam, transport, audio, invalidate,
   clearTour: tour.clear, tourPosition: () => 0, tourSteps: config.viewer.tourSteps, clearInspectionContext() {}, select() {}, onExterior() {}});
 const harness = {$, state, model: undefined, orbit: stage.orbit, V: values => new T.Vector3().fromArray(values),

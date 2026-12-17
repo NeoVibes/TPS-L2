@@ -75,7 +75,7 @@ In **Assembled**, open the door. Press **■** again to raise the cassette, or t
 <details>
 <summary><b>Power and sound</b></summary>
 
-Open **Actions** and remove the batteries during playback. The key stays engaged as the motor, light and sound switch off. Reinstall the cells or connect the AC-31 adapter to **DC IN** to resume. With the battery cover open, click a cell or the empty compartment to remove or insert the pair.
+Open **Actions** and remove the batteries during playback. The key stays engaged as the motor, light and sound switch off. Reinstall the cells or connect the AC-31 adapter to **DC IN** to resume. In **Assembled**, tap the battery cover to open it, then tap a cell to take the pair out. They rest beside the player. To put them back, tap them, drag them onto the open case or the closed cover, or Tab to **Insert batteries** and press Enter or Space.
 
 Choose **Show accessories** for the MDR-3L2 headphones and AC-31 adapter. Select a socket in **Actions** or tap socket A, B or DC IN on the model. Tap a plug to pull it out. The DC plug opens the battery contact as it goes in. The viewer assumes a seated adapter supplies power. Separated views show the accessories unplugged.
 

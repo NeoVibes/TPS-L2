@@ -22,15 +22,19 @@ $("eject").onclick = transport.stopEject;
 $("door").onclick = () => transport.modelAction(config.roles.door[0], "click");
 $("cassette").onclick = () => transport.cassetteAction(state.media === "removed");
 $("insertCassette").onclick = event => transport.cassetteAction(true, event.detail === 0);
+$("insertCells").onclick = event => transport.cellsAction(true, event.detail === 0);
 let pendingCells = 0;
 function cancelPending() {
   clearTimeout(pendingCells);
   transport.cancelCassette();
+  transport.cancelCells();
 }
-$("cells").onclick = () => {
+$("cells").onclick = event => {
   clearTimeout(pendingCells);
   tour.clear();
   const put = !state.cells;
+  // In the assembled player the cells come out beside it and go back the same way.
+  if (transport.cellsAction(put, event.detail === 0)) return;
   if (state.batteryOpen) views.setCells(put);
   else {
     transport.modelAction(config.roles.batteryDoor[0], "click");
@@ -160,6 +164,7 @@ $("zoomOut").onclick = () => cam.handleKey("-");
 $("fitCamera").onclick = $("homeCamera").onclick = () => {
   if (state.benchActive) return cam.bench.fit();
   transport.cancelCassette();
+  transport.cancelCells();
   if (camera) state.isolate ? inspect.focusPart() : state.contextKey ? inspect.fitInspectionContext(state.contextKey) : cam.preset(state.view);
 };
 for (const b of document.querySelectorAll("[data-angle]")) b.onclick = () => {
@@ -177,11 +182,14 @@ for (const b of document.querySelectorAll("[data-angle]")) b.onclick = () => {
   const positions = { front: [0, 0, d], back: [0, 0, -d], side: [d, 0, 0], top: [0, d, 0.01] };
   if (!positions[b.dataset.angle]) return;   // "Tape edge" belongs to the cassette view only
   transport.cancelCassette();
+  transport.cancelCells();
   if (state.media === "removed" && cam.fitCassette(positions[b.dataset.angle])) return;
+  if (!state.cells && cam.fitCells(positions[b.dataset.angle])) return;
   cam.to(target, V(target).add(V(positions[b.dataset.angle])).toArray());
 };
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && transport.cancelCassette()) { e.preventDefault(); return; }
+  // Escape drops loose cells back beside the player only mid-drag; otherwise it still closes menus.
+  if (e.key === "Escape" && (transport.cancelCassette() || transport.draggingCells && transport.cancelCells())) { e.preventDefault(); return; }
   if (e.defaultPrevented || e.target.tagName === "SELECT") return;
   if (state.benchActive) return cam.bench.key(e);
   if (e.key === "Escape") {   // closes what is open, one thing at a time
@@ -215,7 +223,7 @@ $("tourSeek").oninput = (e) => {
   views.sync();
 };
 $("tourPause").onclick = togglePause;
-$("projection").onchange = (e) => { transport.cancelCassette(); cam.setProjection(e.target.value); };
+$("projection").onchange = (e) => { transport.cancelCassette(); transport.cancelCells(); cam.setProjection(e.target.value); };
 $("clearContext").onclick = () => {
   inspect.clearInspectionContext();
   inspect.select(null);

@@ -1,6 +1,6 @@
 {
  "what": "Results of checking the model against edit/targets.json and edit/assessments.json. Written by \"npm run build\"; do not edit. Issue numbers refer to this project's GitHub issues.",
- "version": "0.3.5",
+ "version": "0.3.5.1",
  "bound_to": {
   "model": "6e15240b636b710b092f02969fd75bca15e8e338cf6fb4a1405a1ce459e40af1",
   "targets": "7d1f498b2816d358675c3080609d1b0dd4729ef9e5fc5c098c3904e2a40cbd97",

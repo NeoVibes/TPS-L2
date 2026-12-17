@@ -1,6 +1,6 @@
-// Holds, sliders and a loose cassette own a pointer. Ordinary taps share the same pointer
+// Holds, sliders, a loose cassette and loose cells own a pointer. Ordinary taps share the same pointer
 // stream as OrbitControls, so even the lid can be a starting point for a turn.
-export function installControlPointers({canvas,hitTest,describe,enabled,value,projectedAxis,activate,inspect,hint,setOrbitEnabled,panMode=()=>false,cassette}) {
+export function installControlPointers({canvas,hitTest,describe,enabled,value,projectedAxis,activate,inspect,hint,setOrbitEnabled,panMode=()=>false,cassette,cells}) {
  let down = null;
  const suppressed = new Set(), orbitPointers = new Set();
  const stop = event => { event.preventDefault(); event.stopImmediatePropagation(); };
@@ -69,7 +69,7 @@ export function installControlPointers({canvas,hitTest,describe,enabled,value,pr
    return;
   }
   const hit = hitTest(event), control = hit && enabled() ? describe(hit.partId) : null;
-  const loose = control?.cassette && cassette;
+  const loose = control?.cassette ? cassette : control?.cells ? cells : null;   // either carries a loose object
   const owned = Boolean(loose || control?.hold || control?.drag);
   down = {id:event.pointerId, x:event.clientX, y:event.clientY, hit, control, owned, moved:false, cassette:loose};
   if (!owned) {
@@ -99,8 +99,8 @@ export function installControlPointers({canvas,hitTest,describe,enabled,value,pr
    if (orbitPointers.size || event.pointerType === 'touch') return;
    if (pan(event) || !enabled()) { cameraCursor(event); return; }
    const hit = hitTest(event), control = hit && describe(hit.partId);
-   canvas.style.cursor = control?.drag ? 'ns-resize' : control && !control.cassette ? 'pointer' : 'grab';
-   hint(control ? control.label + (control.cassette ? ' · drag or click' : control.hold ? ' · press and hold' : control.drag ? ' · drag to adjust' : ' · click') : '');
+   canvas.style.cursor = control?.drag ? 'ns-resize' : control && !control.cassette && !control.cells ? 'pointer' : 'grab';
+   hint(control ? control.label + (control.cassette || control.cells ? ' · drag or click' : control.hold ? ' · press and hold' : control.drag ? ' · drag to adjust' : ' · click') : '');
    return;
   }
   if (down.id !== event.pointerId) return;

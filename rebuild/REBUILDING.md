@@ -1,6 +1,6 @@
 # Rebuilding the viewer
 
-The kit supports Blender 5.2 or newer and Node 24. For reproducible release builds use **Blender 5.2.1**, **Node 24.22.0** and the supplied `package-lock.json`. Open a terminal in this folder (`rebuild/`). On an 8 GB Mac, run `export PTP_BLENDER_SERIAL=1` first to keep the native export to one Blender process at a time.
+The kit supports Blender 5.2 or newer and Node 24 or newer. For reproducible release builds use **Blender 5.2.1**, **Node 26.15.0** and the supplied `package-lock.json`. Open a terminal in this folder (`rebuild/`). On an 8 GB Mac, run `export PTP_BLENDER_SERIAL=1` first to keep the native export to one Blender process at a time.
 
 ```sh
 npm ci            # install the locked build and test dependencies

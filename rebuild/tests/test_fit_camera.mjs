@@ -2,7 +2,12 @@ import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import {Box3,Vector3,PerspectiveCamera,Matrix4,Quaternion,Group} from 'three';
 import {fitBoxDistance} from '../viewer/fit-camera.mjs';
-import {createCamera} from '../viewer/app-camera.mjs';
+import {createCamera, ModelOrbitControls} from '../viewer/app-camera.mjs';
+import {createDoorMotion} from '../viewer/door-motion.mjs';
+import {createOperatingState, dispatchOperating} from '../viewer/operating-state.mjs';
+import {createCassetteHandling} from '../viewer/cassette-handling.mjs';
+import {createBatteryHandling} from '../viewer/battery-handling.mjs';
+import {isCell} from '../viewer/app-views.mjs';
 import config from '../config/model.json' with {type:'json'};
 const model=globalThis.portableTapePlayerData.model.meta;
 let checks=0;
@@ -23,15 +28,16 @@ for(const key of ['beltDrive','motorCutaway']){
 // Use the real owner bounds, including the three lid pieces at full travel.
 const parts=model.parts.map(data=>{
  const poses={};
- for(const key of ['stop','open']){
+ for(const key of ['stop','open','stop_removed_open','battery_open']){
   const [p,q,s]=data.poses[key];
   poses[key]={p:new Vector3(...p),q:new Quaternion(...q),s:new Vector3(...s)};
  }
  const {p,q,s}=poses.stop;
- return {data,poses,stopMatrix:new Matrix4().compose(p,q,s),group:new Group(),
-  accessory:config.accessories.assemblies.includes(data.assembly),hinge:config.roles.door.includes(data.id)};
+ const hinge=createDoorMotion(data);
+ return {data,poses,stopMatrix:new Matrix4().compose(p,q,s),group:new Group(),baseP:p,baseQ:hinge?.openQuaternion||q,
+  accessory:config.accessories.assemblies.includes(data.assembly),hinge,batteryHinge:createDoorMotion(data,{battery:true})};
 });
-const height=600,stage={camera:new PerspectiveCamera(32,1,.1,6000),cassette:{active:true,rest:new Vector3()},
+const height=600,stage={camera:new PerspectiveCamera(32,1,.1,6000),cassette:{active:true,rest:new Vector3(),placeRest(next){this.rest.copy(next);}},
  orbit:{target:new Vector3(),minDistance:6,maxDistance:12000,update(){}}};
 stage.camera.position.set(0,0,340);
 const state={accessories:false};
@@ -110,4 +116,85 @@ for(const projection of ['perspective','orthographic']){
  checkFit();
  state.accessories=false;
 }
-console.log('Camera fit passed',checks,'projected corners');
+
+// Fit the actual displayed offsets, including both fully open covers. A finite
+// projection alone is insufficient: an edge-on player can hide both cells.
+function checkLoose(stage,state,label){
+ const {camera,orbit,cassette,batteries}=stage;
+ for(const v of [camera.position,orbit.target,cassette.rest,cassette.offset,batteries.rest,batteries.offset])
+  assert(v.toArray().every(Number.isFinite),label+' non-finite position');
+ assert(camera.position.distanceTo(orbit.target)<orbit.maxDistance,label+' reached the orbit limit');
+ const clip=new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+ const player=new Box3(),tape=new Box3(),cells=new Box3();
+ for(const p of parts){
+  if(p.accessory&&!isCell(p))continue;
+  const {min,max}=p.data.authoritativeBounds;
+  const box=new Box3(new Vector3(...min),new Vector3(...max));
+  const open=p.hinge&&state.door?p.poses.open:p.batteryHinge&&state.batteryOpen?p.poses.battery_open:null;
+  if(open)box.applyMatrix4(new Matrix4().compose(open.p,open.q,open.s).multiply(p.stopMatrix.clone().invert()));
+  if(isCell(p)&&batteries.active)cells.union(box.translate(batteries.offset).applyMatrix4(clip));
+  else if(p.data.is_cassette&&cassette.active)tape.union(box.translate(cassette.offset).applyMatrix4(clip));
+  else player.union(box.applyMatrix4(clip));
+ }
+ const side=box=>box.min.x>player.max.x?1:box.max.x<player.min.x?-1:0;
+ for(const [name,box] of [['player',player],['cells',cells],['cassette',tape]]){
+  if(box.isEmpty())continue;
+  assert([box.min,box.max].every(v=>v.toArray().every(n=>Math.abs(n)<1)),label+' offscreen '+name);
+  if(box!==player)assert(side(box),label+' overlap between player and '+name);
+ }
+ if(cassette.active&&batteries.active)assert(side(tape)*side(cells)<0,label+' both items on one side');
+}
+
+// Remove by the same controllers as Actions. Use the exported hinge endpoints
+// and a real orbit so the Back preset also exercises near-zero direction terms.
+function checkRemovalOrder(projection,direction,order){
+ const state=createOperatingState({accessories:false,view:'assembled',uiMode:'operate',section:'off',subsystem:'all',tour:-1});
+ const stage={camera:new PerspectiveCamera(32,1.6,.1,6000)};
+ stage.camera.position.set(...direction);
+ stage.orbit=new ModelOrbitControls(stage.camera,null);
+ const ui={},args={parts,stage,state,invalidate(){},reducedMotion:{matches:false},$:id=>ui[id]??={clientHeight:height}};
+ const cam=createCamera({...args,replaceCamera(camera){stage.camera=camera;}});
+ const sync=()=>{stage.cassette.sync();stage.batteries.sync();};
+ const dispatch=action=>{dispatchOperating(state,action);sync();};
+ stage.cassette=createCassetteHandling({...args,dispatch,fit:()=>cam.fitCassette()});
+ stage.batteries=createBatteryHandling({...args,isCell,fit:()=>cam.fitCells(),coverOpen:()=>state.batteryOpen,
+  openCover:()=>dispatch({type:'battery-door',open:true}),setCells:on=>{state.cells=on;sync();}});
+ sync();
+ cam.setProjection(projection);
+ const label=[projection,direction,order.join(' then ')].join(' ');
+ function settle(view){
+  for(let i=0;i<60;i++){
+   stage.cassette.step(1/60);stage.batteries.step(1/60);cam.step(1/60);stage.orbit.update();
+  }
+  cam.updateClipRange();
+  checkLoose(stage,state,label+' '+view);
+ }
+ for(const name of order){
+  stage[name].request(false);
+  settle('after '+name);
+  assert.equal(stage[name].phase,'resting',label);
+ }
+ function resize(aspect){
+  const {camera}=stage;
+  camera.aspect=aspect;
+  if(camera.isOrthographicCamera){camera.right=camera.top*aspect;camera.left=-camera.right;}
+  camera.updateProjectionMatrix();
+  cam.refitCells();
+  settle('resize '+aspect);
+ }
+ resize(.45);
+ cam.fitCells([340,0,0]);
+ settle('Side');
+ resize(1.6);
+ cam.setProjection(projection==='perspective'?'orthographic':'perspective');
+ settle('Side after projection change');
+}
+assert.equal(parts.filter(isCell).length,2);
+for(const projection of ['perspective','orthographic']){
+ for(const z of [340,-340])for(const x of [0,.01]){
+  checkRemovalOrder(projection,[x,0,z],['batteries','cassette']);
+  checkRemovalOrder(projection,[x,0,z],['cassette','batteries']);
+ }
+ checkRemovalOrder(projection,[0,0,-340],['batteries']);
+}
+console.log('Camera fit passed',checks,'projected corners and loose-item checks');

@@ -60,7 +60,11 @@ Validate the candidate before packaging; use disposable copies for rebuild/edit 
   node publish/walkthrough/run.mjs
   ```
 
-  It opens the page and checks that nothing fails or reaches outside its folder; both rows on one line from desktop to phone width; the four views; the drawers; the transport and service bench; every item of the Actions menu, and the same actions with the mouse on the model; the sound; isolating a part; full screen; the three exterior versions; the tour; text contrast in light and dark; and the page without 3D or with a geometry file missing. Each check says in plain words what is wrong. It needs Chrome (set `CHROME_BIN` if it is somewhere unusual) and the packages from `npm ci` in `rebuild/`. `--file` or `--hosted` runs one way of opening it, `--only=sound,parts` named checks. Results and a few pictures go to `rebuild/build/walkthrough/`.
+  The walkthrough checks loading, layout, navigation, controls, sound, parts, the service bench, the three exterior versions, both themes and graphics fallback. It exercises the cassette and batteries on the model and through Actions. The hosted checks also simulate missing and delayed files.
+
+  Install the packages with `npm ci` in `rebuild/` and set `CHROME_BIN` if Chrome is in an unusual location. The command above runs both modes. To reproduce one CI job, add `--file` for disk or `--hosted` for the local server. Use `--only=sound,parts` to focus on specific checks.
+
+  Each run replaces `rebuild/build/walkthrough/summary.json`. During a run, `running` names the current check and `results` lists finished checks. For a release, require both `complete` and `passed` to be true on each unfiltered run. Save each summary before starting the next mode in the same folder.
 - in `rebuild/`: `npm ci`, `npm run build`, `npm test`
 - `node rebuild/tools/compare.mjs "../Previous kit" . --report ../comparison.json` compares the two viewers and writes a private report. Full-resolution and native motion comparisons require working files in both copies. Check for a truncated difference list.
 - try real edits on throwaway copies:
@@ -78,7 +82,11 @@ Validate the candidate before packaging; use disposable copies for rebuild/edit 
 
 ## A live copy on the web
 
-`view/` is a complete static site and works from any web host or subfolder. Serve `LICENSE` and `LICENSES.md` alongside it. Copy `publish/github/validate.yml` and `publish/github/pages.yml` to `.github/workflows/` in your repository. The validation workflow checks integrity, freshness and fast tests on macOS, Linux and Windows, and runs Chrome against local files and a hosted subfolder on Linux. The manually triggered Pages workflow validates the committed files and includes both license notices without rebuilding. Native release checks run where the supported Blender executable and the checked-in `.blend` source are available; generated working files are recreated there and are not shipped.
+`view/` is a complete static site and works from any web host or subfolder. Serve `LICENSE` and `LICENSES.md` alongside it. Copy `publish/github/validate.yml` and `publish/github/pages.yml` to `.github/workflows/` in your repository.
+
+The validation workflow checks integrity, freshness and fast tests on macOS, Linux and Windows. Two independent Chromium jobs run on Linux, each with a 90-minute limit. Check both `chromium (disk)` and `chromium (hosted)`. Their reports are in `chromium-disk-results` and `chromium-hosted-results`. If a job stops before it uploads a report, look for the last `start` line in its log.
+
+The manually triggered Pages workflow validates the committed files and includes both license notices without rebuilding. Native release checks run where the supported Blender executable and the checked-in `.blend` source are available. The build recreates working files locally and excludes them from the release.
 
 Release checks include D1–D7 regression coverage, integrity and freshness, software and native suites without skips, the browser and appearance checks above, byte comparison and ZIP verification. The dark-mode requirements are recorded in `FOLLOW_UPS.md`. Further publication automation and new collision calibration remain separate tracks.
 

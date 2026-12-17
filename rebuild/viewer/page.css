@@ -584,11 +584,23 @@ canvas:focus-visible {
   font: 12px ui-monospace, monospace;
   color: var(--muted);
 }
-#cassetteTools {
+/* An open drawer can narrow the stage even on a large screen. Stack the
+   visible controls, status and hover hint from the bottom at their actual
+   heights, including wrapped instructions. Keep the full canvas underneath. */
+.stage:has(> :is(#cassetteTools, #batteryTools):not([hidden])) {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 8px;
+}
+.stage:has(> :is(#cassetteTools, #batteryTools):not([hidden])) > canvas {
   position: absolute;
+  inset: 0;
+}
+#cassetteTools, #batteryTools {
+  position: relative;
+  flex: none;
   bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -598,33 +610,40 @@ canvas:focus-visible {
   font-size: 12px;
   pointer-events: none;
 }
-#insertCassette {
+#insertCassette, #insertCells {
   flex-shrink: 0;
   pointer-events: auto;
   min-height: 36px;
 }
-#cassetteStatus {
+#cassetteStatus, #batteryStatus {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
 }
-#cassetteDrop {
+#cassetteDrop, #batteryDrop {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-#cassetteOutline {
+#cassetteOutline, #batteryOutline {
   fill: #48e2ac36;
   stroke: #49f0b5;
   stroke-width: 3;
   stroke-linejoin: round;
   filter: drop-shadow(0 1px 2px #123d32);
 }
-#cassetteTools:not([hidden]) ~ .control-hint { bottom: 54px; }
-@media (max-width: 999px) {
-  #cassetteTools:not([hidden]) ~ .stage-status { bottom: 56px; }
+:is(#cassetteTools, #batteryTools):not([hidden]) ~ .stage-status {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+}
+:is(#cassetteTools, #batteryTools):not([hidden]) ~ .control-hint {
+  position: relative;
+  flex: none;
+  left: auto;
+  transform: none;
 }
 .control-hint {
   position: absolute;

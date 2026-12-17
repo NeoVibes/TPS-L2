@@ -2,7 +2,7 @@ import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import {createOperatingState,dispatchOperating,advanceOperating,resetOperating} from '../viewer/operating-state.mjs';
 import {ejectTravel} from '../viewer/eject-motion.mjs';
-import {Matrix4, Quaternion, Vector3} from 'three';
+import {Box3, Matrix4, Quaternion, Vector3} from 'three';
 import {createDoorMotion} from '../viewer/door-motion.mjs';
 import {createCassetteHandling} from '../viewer/cassette-handling.mjs';
 
@@ -29,7 +29,7 @@ function fixture(matches, media) {
   const show = open => hinges.forEach(p=>p.baseQ.copy(open?p.hinge.openQuaternion:p.hinge.closedQuaternion));
   const ui = {}, commands = [];
   const c = createCassetteHandling({$:id=>ui[id]??={}, state, parts, reducedMotion:{matches}, invalidate(){},
-    fit:()=>c.rest.set(120,0,25), dispatch(action) { commands.push(action); dispatchOperating(state,action); c.sync(); }});
+    fit:()=>c.placeRest(new Vector3(120,0,25)), dispatch(action) { commands.push(action); dispatchOperating(state,action); c.sync(); }});
   return {state, hinges, show, commands, c};
 }
 for (const matches of [false,true]) for (const media of ['loaded','ejected']) {
@@ -79,6 +79,54 @@ for (const matches of [false,true]) for (const media of ['loaded','ejected']) {
   assert(state.door && state.paused && state.tapePosition===.42);
   assert.deepEqual(commands.filter(a=>a.type==='cassette').map(a=>a.inserted),[false,true]);
   cases++;
+}
+// A change of view can move the destination during removal or a cancelled
+// insertion. Follow the displayed cassette, including the entire open lid.
+const bounds = data => new Box3(new Vector3(...data.authoritativeBounds.min), new Vector3(...data.authoritativeBounds.max));
+const tape = model.parts.filter(p=>p.is_cassette).reduce((box,p)=>box.union(bounds(p)), new Box3());
+for (const phase of ['resting','moving','returning']) for (const matches of [false,true]) {
+  const {state, show, hinges, c} = fixture(matches, 'loaded');
+  const lid = hinges.reduce((box, h) => {
+    const {p,q,s} = h.poses.open;
+    return box.union(bounds(h.data).applyMatrix4(new Matrix4().compose(p,q,s).multiply(h.stopMatrix.clone().invert())));
+  }, new Box3());
+  c.request(false); show(true); c.step(.01); c.step(1);
+  if (phase !== 'moving') c.step(1);
+  if (phase === 'returning') {
+    c.request(true); c.step(.01);
+    if (!matches) c.step(.15);
+    c.cancel();
+  }
+  if (!matches && phase !== 'resting') c.step(phase === 'moving' ? .33 : .19);
+  assert.equal(c.phase, phase);
+  for (const cross of phase === 'resting' ? [false,true] : [true]) {
+    const label = [phase, matches ? 'reduced' : 'normal', cross ? 'change sides' : 'same side'].join(' ');
+    const from = c.offset.clone(), destination = c.rest.clone();
+    destination.x *= cross ? -1 : 1.3;
+    c.cancel();  // the angle buttons cancel the current action before refitting
+    c.placeRest(destination);
+    assert(c.rest.equals(destination), label);
+    if (!matches) assert(c.offset.equals(from) && c.moving, label + ': starts at the displayed position');
+    if (phase === 'resting') assert(!c.busy, label + ': the loose cassette remains usable');
+    let frames = 0, crossed = false;
+    while (c.moving && frames < 60) {
+      const last = c.offset.clone();
+      c.step(1/60);
+      frames++;
+      if (!matches) assert(c.offset.distanceTo(last) < from.distanceTo(destination)/5, label + ': no jump');
+      const at = tape.clone().translate(c.offset);
+      if (at.min.x < lid.max.x && at.max.x > lid.min.x) {
+        crossed = true;
+        assert(at.min.z > lid.max.z, label + ': clear of the open lid');
+      }
+    }
+    assert(!c.moving && c.phase === 'resting' && c.offset.equals(destination), label + ': arrives exactly');
+    if (!matches) assert.equal(crossed, cross, label + ': crosses the lid only when changing sides');
+    else if (phase === 'resting') assert(frames <= 1, label + ': reduced motion moves at once');
+    assert.equal(state.media, 'removed');
+    assert.equal(state.tapePosition, .42);
+    cases++;
+  }
 }
 // Manual seating can finish before a slow or paused key stroke. Only an
 // outstanding eject is superseded. A STOP must still release PLAY.

@@ -3,6 +3,7 @@
 import {Box3, Plane, Vector3} from "three";
 import {DOOR_PART_IDS} from "./door-motion.mjs";
 import {cancelStopCycle} from "./operating-state.mjs";
+import {createRestGlide} from "./loose-item-glide.mjs";
 
 export const OPEN_TOLERANCE = 0.0001;   // radians
 const zero = new Vector3();
@@ -10,7 +11,8 @@ const ease = x => x*x*(3-2*x);
 const bounds = p => new Box3(new Vector3(...p.data.authoritativeBounds.min), new Vector3(...p.data.authoritativeBounds.max));
 
 export function createCassetteHandling({$, state, stage, parts, reducedMotion, invalidate, dispatch, fit, hitTest}) {
-  const rest = new Vector3(), offset = new Vector3(), start = new Vector3();
+  const glide = createRestGlide({layout, reducedMotion, invalidate});
+  const {rest, offset, destination} = glide, start = new Vector3();
   let phase = "idle", elapsed = 0, keyboard = false, inserting = false;
   let plane, grabPoint, target = false, geometry;
 
@@ -30,7 +32,10 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
       }
       const stroke = shell.poses.stop_removed_open.p.z - shell.poses.stop.p.z;
       const clear = new Vector3(0, 0, Math.max(stroke, open.max.z - seat.min.z + 2));
-      geometry = {shell, doors, seat, lid, clear};
+      const body = open.clone();
+      for (const p of parts) if (!p.accessory && !p.data.is_cassette && p.data.authoritativeBounds) body.union(bounds(p));
+      const crossZ = Math.max(clear.z, body.max.z - seat.min.z + 2);
+      geometry = {shell, doors, seat, lid, clear, body, crossZ};
     }
     return geometry;
   }
@@ -42,6 +47,7 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
   const active = () => eligible() && state.media === "removed";
   const doorOpen = () => state.door && layout().doors.every(p => p.baseQ.equals(p.hinge.openQuaternion));
   const busy = () => phase !== "idle" && phase !== "resting";
+  const placeRest = next => glide.place(next, phase === "resting");
 
   function controls() {
     $("cassetteTools").hidden = !active();
@@ -56,6 +62,7 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
     phase = next;
     elapsed = 0;
     start.copy(offset);
+    glide.enter(next === "resting");
     announce(message);
     controls();
     invalidate();
@@ -110,7 +117,7 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
   function step(dt) {
     if (phase === "idle") return;
     if (!eligible()) return sync();
-    if (phase === "resting") { offset.copy(rest); return; }
+    if (phase === "resting") return glide.step(dt);
     if (phase === "dragging") return;
     if (!state.door && (phase === "opening" || phase === "aligning" || phase === "seating")) return cancel();
     const {shell, clear} = layout();
@@ -147,13 +154,13 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
         // Follow the same curve backwards on insertion, starting wherever
         // the visitor released the cassette.
         const out = phase === "moving";
-        const side = out ? rest : start;
+        const side = out ? destination : start;
         const t = reducedMotion.matches ? 1 : Math.min(1, elapsed / .42);
         const u = out ? t : 1-t;
         offset.lerpVectors(clear, side, ease(Math.min(1, u / .7)));
         offset.z = clear.z + (side.z - clear.z) * ease(Math.max(0, (u - .7) / .3));
         if (t === 1) {
-          offset.copy(out ? rest : clear);
+          offset.copy(out ? destination : clear);
           if (out) enter("resting", "Cassette beside the player. Drag it to the player or tap it to insert.");
           else enter("seating", "Seating the cassette.");
         }
@@ -172,7 +179,7 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
         }
         break;
       case "returning":
-        if (slide(rest, .24)) enter("resting", "Cassette beside the player. Insertion cancelled.");
+        if (slide(destination, .24)) enter("resting", "Cassette beside the player. Insertion cancelled.");
         break;
     }
   }
@@ -217,7 +224,8 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
     phase = "resting";
     request(true);
   }
-  return {rest, offset, step, sync, request, grab, move, release, cancel,
+  return {rest, offset, placeRest, step, sync, request, grab, move, release, cancel,
+    get moving() { return busy() || glide.moving; },
     get active() { return active(); }, get eligible() { return eligible(); }, get busy() { return busy(); },
     get phase() { return phase; }, get target() { return target; }, get doorOpen() { return doorOpen(); }};
 }

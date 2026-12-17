@@ -33,6 +33,14 @@ assert(page.includes('id="copyFallback" readonly'), 'the page has a read-only bo
 // The workflows that would run on GitHub: the page is published only by hand, and each action is named by a commit.
 const pages = readFileSync('../publish/github/pages.yml', 'utf8'), validate = readFileSync('../publish/github/validate.yml', 'utf8');
 assert(pages.includes('workflow_dispatch:') && !/\n\s+push:/.test(pages), 'the Pages workflow starts only when a person starts it');
+const chromium = validate.split(/\n  chromium:\r?\n/)[1]?.split(/\n  \S/)[0] ?? '';
+assert.match(chromium, /fail-fast: false/, 'both Chromium jobs must run even if one fails');
+assert.deepEqual([...chromium.matchAll(/- source: (\w+)\s+flag: (--\w+)/g)].map(m => m.slice(1)),
+  [['disk', '--file'], ['hosted', '--hosted']], 'each mode must run exactly once');
+assert(chromium.includes('name: chromium (${{ matrix.source }})'), 'the two checks have distinct names');
+assert(chromium.includes('name: chromium-${{ matrix.source }}-results'), 'the two reports have distinct names');
+assert(chromium.split('\n').some(line => line.trim() === 'run: node publish/walkthrough/run.mjs ${{ matrix.flag }}'),
+  'each Chromium job runs its entire mode without a check filter');
 for (const [name, text] of [['pages.yml', pages], ['validate.yml', validate]]) {
   const uses = [...text.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)].map(m => m[1]);
   assert(uses.length > 0, name + ' uses actions');

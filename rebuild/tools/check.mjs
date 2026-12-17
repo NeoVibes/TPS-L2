@@ -69,7 +69,7 @@ export async function checkKit() {
     const current = 'v' + (await json('config/release.json')).version, places = ['..', '../edit', '../publish', '../publish/github', '../publish/walkthrough', 'tools', 'viewer', 'config', 'tests', 'tests/reference'];
     for (const folder of places) for (const p of await readdir(path.join(ROOT, folder)).catch(() => [])) {
       if (!/\.(md|mjs|js|py|json|csv|html|css|yml|txt)$/.test(p) || p === 'package-lock.json') continue;
-      const other = [...new Set((await readFile(path.join(ROOT, folder, p), 'utf8')).match(/\bv0\.\d+(?:\.\d+)?\b/g) || [])].filter(v => v !== current);
+      const other = [...new Set((await readFile(path.join(ROOT, folder, p), 'utf8')).match(/\bv0\.\d+(?:\.\d+){0,2}\b/g) || [])].filter(v => v !== current);
       if (other.length) throw Error(kitPath(path.posix.join(folder, p)) + ' names ' + other.join(', ') + '; the kit holds the current version (' + current + ') only');
     }
   });

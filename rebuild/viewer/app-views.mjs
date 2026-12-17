@@ -10,7 +10,7 @@ import {TOUR_SECONDS} from "./tour-timeline.mjs";
 import config from "../config/model.json" with {type: "json"};
 
 // One availability flag and selector keep controls and their handlers consistent after a graphics failure.
-export const GRAPHICS_CONTROLS = '[data-step], #accessories, #cells, #showAll, #seeTransport, #takeApart, #transportBoards, #tapeSide, #driveClose, #wrapFinish, [data-plug], [data-mode], [data-view], #viewMenu, [data-angle], [data-category], [data-context], #tour, #tourNext, #tourPause, #pause, #reset, #spread, #speed, #motionCues, #toggleLabels, #projection, #section, #sectionOffset, #subsystem, #homeCamera, .camera-tools button, #controlCamera, #inspectCassette, #batteryDoor, #eject, #door, #cassette, #insertCassette, #focus, #isolate, #clearContext, #audioSource, #hotline, #volumeLeft, #volumeRight, #tone, #tapePosition, #tourSeek, #retryAssets';
+export const GRAPHICS_CONTROLS = '[data-step], #accessories, #cells, #showAll, #seeTransport, #takeApart, #transportBoards, #tapeSide, #driveClose, #wrapFinish, [data-plug], [data-mode], [data-view], #viewMenu, [data-angle], [data-category], [data-context], #tour, #tourNext, #tourPause, #pause, #reset, #spread, #speed, #motionCues, #toggleLabels, #projection, #section, #sectionOffset, #subsystem, #homeCamera, .camera-tools button, #controlCamera, #inspectCassette, #batteryDoor, #eject, #door, #cassette, #insertCassette, #insertCells, #focus, #isolate, #clearContext, #audioSource, #hotline, #volumeLeft, #volumeRight, #tone, #tapePosition, #tourSeek, #retryAssets';
 export function syncUnavailable($, state, model) {
   if (!state.graphicsUnavailable) return false;
   $("shell").setAttribute("aria-busy", "false");
@@ -22,6 +22,7 @@ export function syncUnavailable($, state, model) {
   $("loading").querySelector(".spinner").hidden = true;
   $("loadingRetry").hidden = false;
   $("cassetteTools").hidden = $("cassetteDrop").hidden = true;
+  $("batteryTools").hidden = $("batteryDrop").hidden = true;
   $("retryAssets").hidden = true;
   $("packageStatus").hidden = true;
   $("partCount").textContent = model ? model.parts.length + " components · catalog only" : "Embedded parts list available";
@@ -266,6 +267,9 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     const { materials, highlightMaterials } = stage;
     if (!stage.cassette.eligible) transport.cancelCassette();
     stage.cassette.sync();
+    if (!stage.batteries.eligible) transport.cancelCells();
+    stage.batteries.sync();
+    const looseCells = stage.batteries.shown;
     const driveSide = state.contextKey === "transport" && !state.tapeSide && !state.boardsFitted && !state.isolate;
     for (const p of parts) {
       const covered = !state.contextIds && state.view === "assembled" && !state.door && !state.batteryOpen && state.uiMode === "operate" && !state.selected && state.subsystem === "all";
@@ -273,8 +277,10 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
       // Cutaways, tours and part selection keep their original visibility.
       const takenOut = !stage.cassette.active && state.view === "assembled" && (!state.contextKey || state.contextKey === "transport") &&
         state.media === "removed" && p.data.is_cassette && !state.selected?.data.is_cassette && state.tour < 0;
-      const accessoryVisible = !p.accessory || p === state.selected || (isCell(p) ? state.cells : state.accessories);
-      p.group.visible = !takenOut && (!covered || p.data.package === "exterior" || p.family === "tape") && (!state.isolate || p === state.selected) && (state.subsystem === "all" || p.data.group === state.subsystem) && (!state.contextIds || state.contextIds.includes(p.data.id)) && accessoryVisible;
+      // Cells out of the case stay in sight beside the player, cover open or shut.
+      const looseCell = looseCells && isCell(p);
+      const accessoryVisible = !p.accessory || p === state.selected || (isCell(p) ? state.cells || looseCell : state.accessories);
+      p.group.visible = !takenOut && (!covered || p.data.package === "exterior" || p.family === "tape" || looseCell) && (!state.isolate || p === state.selected) && (state.subsystem === "all" || p.data.group === state.subsystem) && (!state.contextIds || state.contextIds.includes(p.data.id)) && accessoryVisible;
       const highlighted = p === state.selected || state.category !== "all" && p.family === state.category;
       for (const m of p.group.children) {
         m.material = m.userData.cueMaterials?.[highlighted ? 1 : 0] || (highlighted ? highlightMaterials : materials)[m.userData.materialIndex];

@@ -1,12 +1,11 @@
 // node publish/walkthrough/run.mjs [--file | --hosted | --offline=PATH] [--only=name,name]
 //
 // Uses the built viewer in a headless Chrome the way a visitor does, and says plainly what is wrong. Opened from
-// disk it runs every check below; served from a web-host style subfolder on this computer (hosted) it runs the
-// same checks plus a missing-file test. It needs Chrome (set CHROME_BIN if it is somewhere unusual) and the
+// disk it runs the shared checks. Served from a web-host style subfolder on this computer (hosted), it also
+// checks delayed and missing files. It needs Chrome (set CHROME_BIN if it is somewhere unusual) and the
 // packages from `npm ci` in rebuild/ (axe-core). Results and a few pictures go to rebuild/build/walkthrough/.
-// Every wait follows what the page reports, not the clock: on a machine that draws 3D in software (GitHub's
-// runners) one frame can take seconds, and the same checks then take about 20 minutes instead of one.
-import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, createReadStream, statSync, realpathSync} from 'node:fs';
+// Wait for the reported page state. With software WebGL, one frame can take seconds.
+import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, createReadStream, statSync, realpathSync, renameSync} from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -22,6 +21,8 @@ const offline = args.find(a => a.startsWith('--offline='))?.slice(10);
 if (args.includes('--offline') || offline === '') throw Error('Supply the standalone HTML file with --offline=PATH.');
 const protocols = offline ? ['offline'] : args.includes('--file') ? ['file'] : args.includes('--hosted') ? ['hosted'] : ['file', 'hosted'];
 mkdirSync(out, {recursive: true});
+const summaryPath = path.join(out, 'summary.json');
+rmSync(summaryPath, {force: true}); // A failed browser launch must not leave a previous pass behind.
 
 // A small read-only server on this computer only, so the page can be tried the way a web host serves it.
 const root = realpathSync(view), prefix = '/demo/player/';
@@ -231,10 +232,33 @@ const plugPoints = (page, key, socket) => page.call((assembly, socket) => {
   const grip = moving.map(p => p[1][0]).filter(p => d(p, seated) < 25).reduce((a, b) => d(b, seated) > d(a, seated) ? b : a);
   return {seated, mouth: tip[0][0], grip};
 }, config.accessories.plugs[key].assembly, socket);
+const cellAssembly = config.accessories.assemblies.find(a => !Object.values(config.accessories.plugs).some(p => p.assembly === a));
 const cellPoint = page => page.call(assembly => {
   const b = window.portableTapePlayerData.model.meta.parts.find(p => p.assembly === assembly).authoritativeBounds;
   return b.min.map((v, i) => (v + b.max[i]) / 2);
-}, config.accessories.assemblies.find(a => !Object.values(config.accessories.plugs).some(p => p.assembly === a)));
+}, cellAssembly);
+const cellsResting = s => !s.state.cells && s.render?.cellsPhase === 'resting' && !s.render.cellsTarget;
+const cellsSeated = (page, what) => until(page, s => s.state.cells && s.state.powerSource === 'AA' && s.render?.cellsPhase === 'idle' &&
+  !s.render.cellsTarget && s.render.cellsOffset.every(v => v === 0), what);
+/** The loose cells: both drawn beside the player at one offset, on screen, pickable, with the button ready. Returns where to grab them. */
+async function checkCells(page, label) {
+  await frames(page);
+  const s = await until(page, cellsResting, label + ': the batteries did not come to rest beside the player');
+  expect(await shown(page, '#insertCells') && !await page.disabled('#insertCells'), label + ': Insert batteries unavailable');
+  expect(await page.call((offset, assembly) => {
+    const meta = portableTapePlayerData.model.meta.parts, cells = portableTapePlayer.snapshot().parts.filter(p => meta.find(m => m.id === p.id).assembly === assembly);
+    return cells.length === 2 && cells.every(p => {
+      const stop = meta.find(m => m.id === p.id).poses.stop[0];
+      return p.visible && p.position.every((v, i) => Math.abs(v - stop[i] - offset[i]) < .001);
+    });
+  }, s.render.cellsOffset, cellAssembly), label + ': missing or separated cells');
+  const centre = await cellPoint(page), at = await toScreen(page, centre.map((v, i) => v + s.render.cellsOffset[i]));
+  const size = await page.call(() => { const r = document.getElementById('canvas').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+  expect(at.x > size[0] && at.x < size[2] && at.y > size[1] && at.y < size[3], label + ': the resting batteries are off screen');
+  await offers(page, at, /Insert batteries/, label + ': cannot pick the resting batteries');
+  await mouse(page, 'mouseMoved', {x:5, y:110});
+  return at;
+}
 /** Runs axe's colour-contrast rule on the page as it is now. */
 async function contrast(page, label) {
   if (!await page.evaluate('Boolean(window.axe)')) await page.evaluate(axeSource + ';true');   // through the debugging connection: no network, no CSP change
@@ -781,6 +805,50 @@ const CHECKS = {
       'unpowered seating changed playback or key selection');
     await page.done();
   },
+  async looseItems(url) {
+    const page = await open(url, {width:1024, height:768});
+    const explore = async () => {
+      if (!await shown(page, '[data-angle=side]')) await page.press('button[data-drawer=explore]');
+    };
+    const layout = async label => {
+      const conflict = await page.call(() => {
+        const box = id => document.getElementById(id).getBoundingClientRect();
+        const stage = box('stage'), canvas = box('canvas');
+        if (['left','right','top','bottom'].some(k => Math.abs(stage[k] - canvas[k]) > 1)) return 'canvas changed size';
+        const visible = [];
+        for (const id of ['status','insertCells','batteryHint','insertCassette','cassetteHint','controlHint']) {
+          const r = box(id);
+          if (!r.width || !r.height) continue;
+          for (const [other,b] of visible) {
+            if (r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom) return id + ' overlaps ' + other;
+          }
+          visible.push([id,r]);
+        }
+      });
+      expect(!conflict, label + ': ' + conflict);
+    };
+    await explore(); await page.press('[data-angle=back]'); await settle(page);
+    await page.press('#actionsButton'); await page.press('#cells');
+    await until(page, cellsResting, 'the batteries did not come to rest in Back');
+    await page.key('Escape');
+    await explore(); await settle(page);
+    const at = await checkCells(page, 'Back with Explore open');
+    await hintAt(page, at); await layout('Back with Explore open');
+    await page.press('[data-angle=side]'); await page.press('#closeDrawer'); await settle(page);
+    await checkCells(page, 'Side');
+    await explore(); await page.press('[data-angle=front]'); await page.press('#closeDrawer'); await settle(page);
+    await page.press('#actionsButton'); await page.press('#cassette');
+    const s = await until(page, s => resting(s) && cellsResting(s), 'both items should rest beside the player');
+    await page.key('Escape');
+    expect([...s.render.cassetteOffset,...s.render.cellsOffset].every(v => Number.isFinite(v) && Math.abs(v) < 500),
+      'Front sent a loose item beyond the player');
+    for (const [width,height] of [[1280,800],[390,844]]) {
+      const label = 'Both removed at ' + width;
+      await page.viewport(width,height); await frames(page); await settle(page);
+      await checkCassette(page, label); await checkCells(page, label); await layout(label);
+    }
+    await page.done();
+  },
   async actions(url) {
     const page = await open(url);
     await page.press('#actionsButton'); expect(await shown(page, '#actionsMenu'), 'the Actions menu does not open');
@@ -792,8 +860,8 @@ const CHECKS = {
     await step('#cassette', s => s.state.media === 'loaded', 'Put cassette in does not put it back');
     await step('#door', s => !s.state.door, 'the door does not close again');
     expect((await look(page)).state.powerSource === 'AA', 'the player must start with its AA cells installed');
-    await step('#cells', s => s.state.batteryOpen && !s.state.cells && !s.state.powerSource, 'Remove batteries must open the cover and cut power');
-    await step('#cells', s => s.state.cells && s.state.powerSource === 'AA', 'Put batteries in must restore AA power');
+    await step('#cells', s => s.state.batteryOpen && !s.state.powerSource && cellsResting(s), 'Remove batteries must open the cover, cut power and set the cells beside the player');
+    await step('#cells', s => s.state.cells && s.state.powerSource === 'AA' && s.render.cellsPhase === 'idle', 'Put batteries in must restore AA power');
     await step('#batteryDoor', s => !s.state.batteryOpen, 'Close battery cover does not close it');
     const before = (await look(page)).visible;
     await step('#accessories', s => s.state.accessories && s.visible > before, 'Show accessories shows nothing');
@@ -834,12 +902,54 @@ const CHECKS = {
     }
     await page.press('#actionsButton'); await page.press('#batteryDoor'); await page.key('Escape');
     await page.press('button[data-drawer=explore]'); await page.press('[data-angle=back]'); await settle(page);
-    const cell = await toScreen(page, await cellPoint(page));
+    // The case is found again after each change: the view refits to take in the loose cells.
     s = await look(page);
     for (const cells of [!s.state.cells, s.state.cells]) {
+      await settle(page);
+      const cell = await toScreen(page, await cellPoint(page));
       await offers(page, cell, /batteries/, 'the battery case does not offer to ' + (cells ? 'take' : 'give') + ' the batteries');
-      await clickAt(page, cell); await until(page, s => s.state.cells === cells, 'clicking in the battery case does not move the batteries');
+      await clickAt(page, cell); await until(page, s => s.state.cells === cells && (cells ? s.render.cellsPhase === 'idle' : cellsResting(s)), 'clicking in the battery case does not move the batteries');
     }
+    // Out and back the ways the cassette goes: a touch on the cells, then a tap, a drag to the open case, a drag to the
+    // closed cover, a miss, Escape and the button.
+    await page.send('Emulation.setTouchEmulationEnabled', {enabled:true, maxTouchPoints:2});
+    const seat = async () => { await settle(page); return toScreen(page, await cellPoint(page)); };
+    const touchOut = async () => { const at = await seat(); await touch(page, 'touchStart', at); await touch(page, 'touchEnd'); return checkCells(page, 'after a touch'); };
+    let loose = await touchOut();
+    await touch(page, 'touchStart', loose); await touch(page, 'touchEnd'); await cellsSeated(page, 'a touch on the loose batteries does not put them back');
+    for (const [how, closed] of [['mouse', false], ['touch', false], ['mouse', true]]) {
+      loose = await touchOut();
+      if (closed) {
+        await clickAt(page, (await look(page)).controls['EXT-040']);
+        await until(page, s => !s.state.batteryOpen && s.render.batteryProgress === 0 && cellsResting(s), 'closing the empty cover lost the batteries');
+        await settle(page);
+      }
+      const to = closed ? (await look(page)).controls['EXT-040'] : await seat();
+      if (how === 'touch') { await touch(page, 'touchStart', loose); await touch(page, 'touchMove', to); }
+      else { await mouse(page, 'mousePressed', loose, true); await mouse(page, 'mouseMoved', to, true); }
+      await frames(page);
+      const now = await look(page);
+      expect(now.render.cellsPhase === 'dragging' && now.render.cellsTarget && await shown(page, '#batteryOutline'),
+        how + ' drag did not highlight the ' + (closed ? 'closed cover' : 'open case'));
+      if (how === 'touch') await touch(page, 'touchEnd'); else await mouse(page, 'mouseReleased', to);
+      await cellsSeated(page, how + ' drop on the ' + (closed ? 'closed cover' : 'open case') + ' does not put the batteries in');
+      expect((await look(page)).state.batteryOpen, 'the cover must stay open after the batteries go in');
+    }
+    loose = await touchOut();
+    const before = await cameraPose(page);
+    await drag(page, loose, await toScreen(page, [0, 54, -14]));   // the fixed upper back panel
+    loose = await checkCells(page, 'after a miss');
+    expect(await cameraPose(page) === before, 'a missed drop moved the camera');
+    const over = await seat();   // found before the grab: a drag never settles
+    await mouse(page, 'mousePressed', loose, true); await mouse(page, 'mouseMoved', over, true); await frames(page);
+    expect((await look(page)).render.cellsTarget, 'the drag before Escape did not reach the case');
+    await page.key('Escape'); await mouse(page, 'mouseReleased', loose);
+    loose = await checkCells(page, 'after Escape');
+    await page.focus('#insertCells'); await page.key('Enter');
+    await cellsSeated(page, 'Insert batteries does not put them back');
+    expect(await page.evaluate('document.activeElement.id === "canvas"'), 'Insert batteries did not return focus to the model');
+    expect(!await shown(page, '#insertCells'), 'Insert batteries stays after insertion');
+    await page.send('Emulation.setTouchEmulationEnabled', {enabled:false});
     // Sony's own controls: from the close-up, the play key and a volume grip.
     await page.select('#controlCamera', 'transport'); await settle(page);
     s = await look(page);
@@ -1023,6 +1133,7 @@ const CHECKS = {
     const page = await open(url, {init: ['HTMLCanvasElement.prototype.getContext = () => null;']});
     expect(await text(page, 'loadingTitle') === '3D unavailable; parts catalog available.', 'without 3D the page does not say so');
     expect(!await shown(page, '#insertCassette') && await page.disabled('#insertCassette'), 'insertion active in graphics fallback');
+    expect(!await shown(page, '#insertCells') && await page.disabled('#insertCells'), 'battery insertion active in graphics fallback');
     expect((await page.evaluate('document.body.dataset.drawer')) === 'parts' && await shown(page, '#loadingRetry'), 'without 3D the parts list is not offered');
     await page.fill('#search', 'motor');
     await waitFor(page, `document.querySelectorAll('#results .part-result').length>0`, 'without 3D the search finds nothing');
@@ -1050,9 +1161,20 @@ const WHERE = {'missing-file': ['hosted'], 'missing-model': ['hosted'], cassette
 // ---- run
 
 const results = [], started = Date.now();
+// Keep a valid report if a runner stops during a slow check or while closing Chrome.
+function saveSummary({complete = false, running = null} = {}) {
+  const passed = complete && results.length > 0 && results.every(r => r.passed);
+  const seconds = +((Date.now() - started) / 1000).toFixed(1);
+  const summary = {passed, complete, running, seconds, browser: browser.version, platform: process.platform + ' ' + process.arch, results};
+  writeFileSync(summaryPath + '.tmp', JSON.stringify(summary, null, 1) + '\n');
+  renameSync(summaryPath + '.tmp', summaryPath);
+  return summary;
+}
 try {
   for (const protocol of protocols) for (const [name, check] of Object.entries(CHECKS)) {
     if (!(WHERE[name] || ['file', 'hosted', 'offline']).includes(protocol) || (only && !only.includes(name))) continue;
+    saveSummary({running: {check: name, protocol}});
+    console.log(`start ${name} ${protocol}`);
     const start = Date.now(), result = {check: name, protocol, passed: true};
     try { await check(urls[protocol], protocol); } catch (error) { result.passed = false; result.error = String(error.message || error).split('\n')[0]; }
     for (const context of contexts) await context.close();
@@ -1061,8 +1183,8 @@ try {
     results.push(result);
     console.log(`${result.passed ? 'ok   ' : 'WRONG'} ${name.padEnd(13)} ${protocol.padEnd(6)} ${String(result.seconds).padStart(5)} s${result.error ? '  ' + result.error : ''}`);
   }
+  saveSummary();
 } finally { await browser.close(); server.close(); }
-const passed = results.length > 0 && results.every(r => r.passed), seconds = +((Date.now() - started) / 1000).toFixed(1);
-writeFileSync(path.join(out, 'summary.json'), JSON.stringify({passed, seconds, browser: browser.version, platform: process.platform + ' ' + process.arch, results}, null, 1) + '\n');
+const {passed, seconds} = saveSummary({complete: true});
 console.log(`\n${passed ? 'The viewer passes' : 'The viewer FAILS'} ${results.length} checks in ${seconds} s (${browser.version}). Pictures and results: rebuild/build/walkthrough/.`);
 process.exitCode = passed ? 0 : 1;

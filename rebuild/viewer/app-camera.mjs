@@ -67,7 +67,7 @@ export function renderPixelRatio(width, height, dpr) {
 // layout() gives the exploded-view layout once it exists; replaceCamera(camera) hands a new camera to the scene.
 export function createCamera({ $, state, parts, stage, layout, invalidate, reducedMotion, replaceCamera }) {
   let tween = null;   // the glide in progress, if any
-  let cassetteFit = null;
+  let cassetteFit = null, cellsFit = null;
 
   // Give wheel/pinch and keyboard the same scale range as the perspective
   // camera's distance limits. Presets change this frustum, so refresh its bounds.
@@ -81,7 +81,7 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
   }
 
   function to(target, pos, duration = 0.38) {
-    cassetteFit = null;
+    cassetteFit = cellsFit = null;
     const { camera, orbit } = stage;
     const end = V(pos), point = V(target), up = camera.up.clone();
     const radius = end.distanceTo(point);
@@ -112,7 +112,7 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
   function setProjection(value) {
     let { camera, orbit } = stage;
     if (!camera) return;
-    const refit = stillFitted();
+    const refit = stillFitted(), refitCellsToo = !refit && stillFittedCells();
     state.projection = value;
     const old = camera;
     tween = null;
@@ -133,6 +133,7 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     orbit.update();
     $("projection").value = value;
     if (refit) fitCassette(cassetteFit.direction, true);
+    else if (refitCellsToo) fitCells(cellsFit.direction, true);
     invalidate();
   }
 
@@ -181,6 +182,7 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     if (view === "exploded" && layout()) return fitExploded();
     if (spec && view === "assembled" && parts.length) {
       if (stage.cassette?.active) return fitCassette(V(spec.position).sub(V(spec.target)));
+      if (stage.batteries?.active) return fitCells(V(spec.position).sub(V(spec.target)));
       // As large as the stage allows: the player, with the accessories when they are out, from the preset's side.
       const box = new T.Box3();
       for (const p of parts) if (p.data.authoritativeBounds && (!p.accessory || state.accessories)) box.expandByPoint(V(p.data.authoritativeBounds.min)).expandByPoint(V(p.data.authoritativeBounds.max));
@@ -231,7 +233,10 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
       const open = p.hinge ? p.poses.open : p.batteryHinge && state.batteryOpen ? p.poses.battery_open : null;
       if (open) include(box.applyMatrix4(new T.Matrix4().compose(open.p, open.q, open.s).multiply(p.stopMatrix.clone().invert())));
     }
-    const {rest} = cassette;
+    // First arrange both items around the same player bounds. Add their
+    // final positions to the camera fit only after choosing the sides.
+    const cells = stage.batteries?.active ? stage.batteries : null;
+    const rest = cassette.rest.clone();
     if (!resize) {
       // Compare the free space on each side of the current image. Home and
       // angle presets start at the player origin, independent of a manual pan.
@@ -243,7 +248,10 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
         left = Math.min(left, x);
         rightEdge = Math.max(rightEdge, x);
       }
-      const side = left + rightEdge <= 0 ? 1 : -1;
+      // The open lid is nearer than the cells and grows in perspective.
+      // Reserve its projected clearance even when switching from orthographic.
+      const clearance = (body.max.z - body.min.z) * halfFovTangent;
+      const side = cells ? -cells.placeRest(right, player, clearance) : left + rightEdge <= 0 ? 1 : -1;
       const gap = Math.max(14, (body.max.x - body.min.x) * .12);
       // Clear the player in world X as well as on screen, including when the
       // camera is edge-on and a lateral move alone would leave them overlapping.
@@ -260,9 +268,13 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
       // Finish the screen-space gap without giving up world-X clearance at
       // oblique angles. Project the remaining travel onto the permitted axes.
       const lateral = right.clone().multiplyScalar(side);
+      // Only an edge-on move can oppose world X. The remaining squared
+      // length in that case is at least 1 - .45², even at an exact preset.
       if (lateral.x * rest.x < 0) lateral.x = 0;
       rest.addScaledVector(lateral, Math.max(0, travel + gap - side * rest.dot(right)) / lateral.lengthSq());
+      cassette.placeRest(rest);
     }
+    if (cells) include(cells.restBounds());
     include(media.translate(rest));
     const center = body.getCenter(new T.Vector3());
     const width = halfFovTangent * camera.aspect * .90;
@@ -277,7 +289,7 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     const position = center.clone().addScaledVector(front, distance), up = camera.up.clone();
     to(center.toArray(), position.toArray(), resize ? 0 : .38);
     cassetteFit = {direction: front, up, center, position};
-    return rest;
+    return cassette.rest;
   }
 
   // Leave a manually adjusted camera alone. A tap also starts OrbitControls,
@@ -290,6 +302,45 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
   }
   function refitCassette() {
     if (stillFitted()) fitCassette(cassetteFit.direction, true);
+  }
+
+  // The player and the cells resting beside it, from the requested direction
+  // or the current one. With the cassette out too, its fit takes in both.
+  function fitCells(direction, resize = false) {
+    const {camera, orbit, batteries, cassette} = stage;
+    if (!batteries?.active) return;
+    if (cassette?.active) return fitCassette(direction, resize) && batteries.rest;
+    if (resize && cellsFit) camera.up.copy(cellsFit.up);
+    const front = direction ? (Array.isArray(direction) ? V(direction) : direction.clone()) : camera.position.clone().sub(orbit.target);
+    front.normalize();
+    const box = new T.Box3();
+    for (const p of parts) {
+      if (!p.data.authoritativeBounds || p.accessory && !state.accessories) continue;
+      const b = p.data.authoritativeBounds, part = new T.Box3(V(b.min), V(b.max));
+      box.union(part);
+      const open = p.hinge && state.door ? p.poses.open : p.batteryHinge && state.batteryOpen ? p.poses.battery_open : null;
+      if (open) box.union(part.applyMatrix4(new T.Matrix4().compose(open.p, open.q, open.s).multiply(p.stopMatrix.clone().invert())));
+    }
+    if (!resize) {
+      const frame = new T.Matrix4().lookAt(front, new T.Vector3(), camera.up);
+      batteries.placeRest(new T.Vector3().setFromMatrixColumn(frame, 0), box);
+    }
+    box.union(batteries.restBounds());
+    const center = box.getCenter(new T.Vector3());
+    const position = center.clone().addScaledVector(front, fitBoxDistance(box, front, camera.up, camera.aspect, camera.fov ?? 32)), up = camera.up.clone();
+    to(center.toArray(), position.toArray(), resize ? 0 : .38);
+    cellsFit = {direction: front, up, center, position};
+    return batteries.rest;
+  }
+  function stillFittedCells() {
+    const {camera, orbit, batteries} = stage;
+    return batteries?.active && cellsFit && (tween || (
+      camera.position.distanceToSquared(cellsFit.position) < 1e-8 &&
+      orbit.target.distanceToSquared(cellsFit.center) < 1e-8 && camera.zoom === 1));
+  }
+  function refitCells() {
+    if (stage.cassette?.active) return refitCassette();
+    if (stillFittedCells()) fitCells(cellsFit.direction, true);
   }
 
   function fitExploded(direction = [1.8, 0.8, 1.35]) {
@@ -345,6 +396,6 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     camera.updateMatrixWorld();
   }
 
-  return { to, setProjection, setPanMode, preset, fitCassette, refitCassette, fitExploded, controlView, handleKey, step, stop: () => { tween = null; }, get moving() { return Boolean(tween); },
+  return { to, setProjection, setPanMode, preset, fitCassette, refitCassette, fitCells, refitCells, fitExploded, controlView, handleKey, step, stop: () => { tween = null; }, get moving() { return Boolean(tween); },
     updateClipRange: () => updateClipRange(stage.camera, stage.orbit.target) };
 }
