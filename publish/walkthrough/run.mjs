@@ -71,7 +71,17 @@ const look = page => page.evaluate(`(()=>{const s=window.portableTapePlayer.snap
 /** Waits until the viewer's state passes test (a function of look()), or fails with what. */
 async function until(page, test, what, seconds = 90) {
   const start = Date.now();
-  for (;;) { const now = await look(page); if (test(now)) return now; if (Date.now() - start > seconds * 1000) throw Error(what + ' (state: ' + JSON.stringify(now.state).slice(0, 300) + ')'); await sleep(100); }
+  for (;;) {
+    const now = await look(page);
+    if (test(now)) return now;
+    if (Date.now() - start > seconds * 1000) {
+      const {state, audio} = now;
+      const playback = {powerSource: state.powerSource, tapeSeconds: state.tapePosition * state.tapeDuration,
+        audio: audio.state, musicPlaying: audio.music.playing, musicSeconds: audio.music.duration};
+      throw Error(what + ' (playback: ' + JSON.stringify(playback) + ', state: ' + JSON.stringify(state).slice(0, 300) + ')');
+    }
+    await sleep(100);
+  }
 }
 /** Waits until a script expression on the page is true, or fails with what. */
 const waitFor = (page, expression, what, seconds = 90) => page.waitFor(expression, seconds).catch(() => { throw Error(what); });
@@ -454,7 +464,8 @@ const CHECKS = {
     expect(near(cue.tapePosition * cue.tapeDuration, 30, .01), 'the tape did not cue to 30 seconds');
     await page.press('#closeDrawer');
     await page.press('button[data-mode=play]');
-    const running = await until(page, s => s.state.powerSource === 'AA' && s.audio.state === 'playing', 'playback did not start on battery power');
+    const musicPlaying = s => s.audio.state === 'playing' && s.audio.music.playing;
+    const running = await until(page, s => s.state.powerSource === 'AA' && musicPlaying(s), 'playback did not start on battery power');
     await page.press('#seeTransport');
     await until(page, s => s.state.contextKey === 'transport' && s.state.tapePosition > running.state.tapePosition && s.audio.state === 'playing', 'exposing the drive interrupted the tape');
     const cutaway = await until(page, s => s.controls['CTL-01']?.inFrustum && s.loaded.includes('mechanism') && s.loaded.includes('electronics'), 'no FF cap in the cutaway');
@@ -472,14 +483,18 @@ const CHECKS = {
     await checkWindHold(page, 'ff', press);
     await page.press('#showAll');
     await until(page, s => !s.state.contextKey && s.state.mode === 'play', 'closing the drive stopped playback');
+    // A long CUE hold on a slow renderer can wind beyond the recording.
+    // Start the power handoff on recorded tape and leave its position alone through DC IN.
+    await setInput(page, 'tapePosition', 0);
+    await until(page, s => s.state.powerSource === 'AA' && musicPlaying(s), 'music did not resume on AA after cueing to the start');
     await page.press('#actionsButton');
     await page.press('#cells');
-    const stop = await until(page, s => !s.state.powerSource && s.audio.state !== 'playing', 'battery removal did not stop playback');
+    const stop = await until(page, s => !s.state.powerSource && s.audio.state !== 'playing' && !s.audio.music.playing, 'battery removal did not stop playback');
     await frames(page);
     const idle = await look(page);
     expect(idle.state.mode === 'play' && idle.state.tapePosition === stop.state.tapePosition && idle.phase === stop.phase, 'the key, tape or motor changed without power');
     await page.select('[data-plug=adapter]', 'DC IN');
-    await until(page, s => s.state.powerSource === 'DC IN' && s.state.tapePosition > idle.state.tapePosition && s.audio.state === 'playing', 'DC power did not resume playback');
+    await until(page, s => s.state.powerSource === 'DC IN' && s.state.tapePosition > idle.state.tapePosition && musicPlaying(s), 'DC power did not resume playback');
     await page.done();
   },
   async transport(url) {
@@ -1186,5 +1201,6 @@ try {
   saveSummary();
 } finally { await browser.close(); server.close(); }
 const {passed, seconds} = saveSummary({complete: true});
-console.log(`\n${passed ? 'The viewer passes' : 'The viewer FAILS'} ${results.length} checks in ${seconds} s (${browser.version}). Pictures and results: rebuild/build/walkthrough/.`);
+const verdict = passed ? 'passes' : 'FAILS ' + results.filter(r => !r.passed).length + ' of';
+console.log(`\nThe viewer ${verdict} ${results.length} checks in ${seconds} s (${browser.version}). Pictures and results: rebuild/build/walkthrough/.`);
 process.exitCode = passed ? 0 : 1;
