@@ -346,6 +346,8 @@ export function runChecks(file, measured) {
   direct('axes', 'cassette.capstan_pitch', 'cassette.capstan_pitch', () => 2 * Math.abs(cap()[1] - (tu()[1] + su()[1]) / 2), {parts: ['BAY-052'], note: 'Twice the capstan\'s distance from the cassette\'s centre line between the reels; the player has one capstan.'});
   direct('axes', 'flywheel.front_face_behind_pin_flange', 'flywheel.front_face_behind_pin_flange', () => ds().flywheel_front - mean(ds().pin_flanges), {parts: ['MEC-011', 'BAY-050', 'BAY-051'], note: 'The chassis base lies between them in the model; bringing the flywheel nearer needs the chassis plate worked out first.'});
   // Battery bay (g.battery): two R6 cells side by side.
+  direct('motion', 'battery_cover.open_angle', 'battery_cover.open_angle', () => g.battery_open_deg,
+    {note: 'Outward rotation of the battery cover from the closed pose to the exported open pose.'});
   const bat = () => g.battery;
   add('parts', 'cell.aa_diameter_max', {target: 'cell.aa_diameter_max', unit: 'mm', parts: ['BAT-001', 'EXT-040', 'MEC-001'], note: 'Room across each cell\'s channel along the cell\'s body: twice the least distance from a cell\'s axis to anything rigid round it, sections every 1 mm. It must take the largest cell. The wires are left out; the pull ribbon, lying under the cells, is counted.'},
     () => ({value: 2 * Math.min(...bat().free_radius), lo: T('cell.aa_diameter_max').value}));

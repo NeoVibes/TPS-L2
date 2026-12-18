@@ -54,6 +54,7 @@ for (const matches of [false, true]) {
   assert.equal(c.phase, 'moving');
   assert(seat.max.z + c.offset.z < box(parts.filter(p => BATTERY_DOOR_PART_IDS.includes(p.data.id))).min.z, 'clear of the closed cover before moving across');
   assert.equal(c.offset.x, 0, 'no sideways move until clear of the case');
+  assert.equal(c.offset.y, 0, 'the cells line up with the case once clear of the pads');
   c.step(1);
   assert.equal(c.phase, 'resting');
   assert(c.offset.equals(c.rest));
@@ -184,6 +185,21 @@ for (const phase of ['moving', 'returning']) {
   }
   assert(crossed && !c.moving && c.offset.equals(c.rest) && c.phase === 'resting', phase + ': reached the new side');
   assert.equal(powerSource(state), null);
+  cases++;
+}
+// An interrupted insertion must retrace the stagger without a jump.
+{
+  const {c,cover} = fixture(false);
+  c.request(false); cover(true); c.step(0); c.step(.24); c.step(.42);
+  c.request(true); c.step(0); c.step(.42); c.step(.16);
+  assert.equal(c.phase,'seating');
+  const at = cells.map(p=>c.offsetFor(p).clone());
+  assert(at[0].z !== at[1].z, 'one cell leads between the folded pads');
+  c.cancel(); c.step(0);
+  assert.equal(c.phase,'lifting');
+  cells.forEach((p,i)=>assert(c.offsetFor(p).equals(at[i])));
+  c.step(.24);
+  assert(cells.every(p=>c.offsetFor(p).equals(c.offset)));
   cases++;
 }
 console.log('BATTERY HANDLING PASS', cases);

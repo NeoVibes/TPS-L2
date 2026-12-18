@@ -9,7 +9,7 @@ import * as T from 'three';
 import { TOUR_SECONDS, TOUR_DURATIONS, tourLocation, tourMotion as integrateTour } from '../viewer/tour-timeline.mjs';
 import { createLoader } from '../viewer/loading.mjs';
 import { SIDE_SECONDS } from '../viewer/tape.mjs';
-import { createTransmission } from '../viewer/transmission.mjs';
+import { createDrive } from '../viewer/transmission.mjs';
 import { createOperatingState, motorCircuit } from '../viewer/operating-state.mjs';
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
@@ -27,12 +27,15 @@ const tourFixture = [
   {duration:10,mode:'ff',view:'service'}, {duration:10,mode:'stop',view:'service'},
   {duration:12,mode:'stop',view:'exploded'}, {duration:6,mode:'stop',view:'assembled'},
 ];
-const tourParts = portableTapePlayerData.model.meta.parts.map(data=>({data, spin:data.spin}));
-const tourDrive = createTransmission(tourParts);
-const rotating = tourParts.filter(p=>Object.keys(p.spin).length);
-function tourMotion(t,steps,installed=tourDrive,cells=true) {
-  const source = createOperatingState({cells,speed:1,motorCircuit:motorCircuit(tourParts)});
-  const {tapePosition} = integrateTour(t,steps,source,rotating,installed);
+function tourFixtureDrive(missing) {
+  const parts = portableTapePlayerData.model.meta.parts.filter(p=>p.id!==missing).map(data=>({data, spin:data.spin}));
+  const {transmission} = createDrive(parts);
+  return {transmission, rotating:parts.filter(p=>Object.keys(p.spin).length), circuit:motorCircuit(parts)};
+}
+const tourDrive = tourFixtureDrive();
+function tourMotion(t,steps,{transmission,rotating,circuit}=tourDrive,cells=true) {
+  const source = createOperatingState({cells,speed:1,motorCircuit:circuit});
+  const {tapePosition} = integrateTour(t,steps,source,rotating,transmission);
   const phases = Object.fromEntries(rotating.map(p=>[p.data.id,p.phase]));
   return {tapePosition, phases};
 }
@@ -41,7 +44,7 @@ assert.equal(finalMotion.tapePosition,0,'Service cassette is physically separate
 for (const id of ['DRV-010','DRV-011','BAY-031','MEDIA-003','MEDIA-005']) assert.equal(finalMotion.phases[id],0,id);
 for (const id of ['MTR-004','DRV-020','CAM-010','DRV-014','DRV-021']) assert.ok(finalMotion.phases[id]>0,id);
 assert.ok(Object.values(tourMotion(80,tourFixture,tourDrive,false).phases).every(angle=>angle===0));
-const broken = createTransmission(tourParts.filter(p=>p.data.id!=='BLT-001'));
+const broken = tourFixtureDrive('BLT-001');
 for (const [id,angle] of Object.entries(tourMotion(80,tourFixture,broken).phases))
   assert.equal(angle!==0,id.startsWith('MTR-'),id);
 assert.equal(tourMotion(18.08,tourFixture).phases['MTR-004'],0,'Key has not yet closed the switch');

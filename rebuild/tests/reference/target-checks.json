@@ -461,6 +461,10 @@
       "value": 4.43,
       "status": "fail"
     },
+    "battery_cover.open_angle": {
+      "value": 130,
+      "status": "pass"
+    },
     "cell.aa_diameter_max": {
       "value": 14.54,
       "status": "pass"

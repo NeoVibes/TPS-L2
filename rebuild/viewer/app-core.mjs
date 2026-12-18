@@ -23,8 +23,7 @@ import {createWindMesh} from "./gear-mesh.mjs";
 import {beltTravel} from "./drive-motion.mjs";
 import {createServiceBench} from "./service-bench.mjs";
 import {createRearLinkage} from "./rear-linkage.mjs";
-import {fitSecondaryBelt} from "./belt-fit.mjs";
-import {createTransmission} from "./transmission.mjs";
+import {createDrive} from "./transmission.mjs";
 import {switchTravel} from "./flywheel.mjs";
 import {stepTapePath} from "./tape-path.mjs";
 import {beginStroke, playLatchMotion} from "./engagement.mjs";
@@ -134,6 +133,7 @@ export const packages = createPackages({ $, state, parts, stage, metrics, motion
     invalidate();
   } });
 export const transport = createTransport({ $, state, parts, stage, packages, audio, invalidate, clearTour: () => tour.clear(), sync: () => views.sync(),
+  fitOpenCover: () => cam.fitCells(),
   spread: () => ({ radial: displayRadial, explosion: displayExplosion }),
   inspectPart: (id) => {
     tour.clear();
@@ -367,7 +367,7 @@ function updateParts(dt, drive = null, snapPose = false, advanceCassette = false
         p.group.position.addScaledVector(V(offset), displayRadial);
       }
       if (state.view !== "exploded" && state.view !== "catalog") p.group.position.add(V(controlVisualOffset(d.id, state)));
-      if (looseCells && isCell(p)) p.group.position.add(batteries.offset);   // out of the case, both cells together
+      if (looseCells && isCell(p)) p.group.position.add(batteries.offsetFor(p));
     }
     for (const mesh of p.group.children) {
       const g = mesh.geometry, deformation = g?.userData.nativeDeformation;
@@ -625,12 +625,8 @@ export async function init() {
       parts.push(p);
     }
     state.motorCircuit = motorCircuit(parts);
-    stage.fitBelt = fitSecondaryBelt(parts);
+    ({transmission, fitBelt: stage.fitBelt} = createDrive(parts));
     updateRearLinkage = createRearLinkage(parts);
-    transmission = createTransmission(parts);
-    // Shut-off planning samples the driven cam, including its belt ratio.
-    const camGear = parts.find(p => p.data.id === shutOff.cam);
-    if (camGear?.spin.play) camGear.spin.play.rate = transmission.play.rate.get(shutOff.cam) ?? 0;
     solveWind = createWindMesh(parts);
     updateLeverSpring = createLeverSpring(parts);
     orbit = new ModelOrbitControls(camera, $("canvas"));
@@ -663,7 +659,7 @@ export async function init() {
       if (cassette.phase === "dragging") transport.cancelCassette();
       if (cassette.active) cam.refitCassette();
       if (batteries.phase === "dragging") transport.cancelCells();
-      if (batteries.active) cam.refitCells();
+      if (!cassette.active && (batteries.active || state.batteryOpen)) cam.refitCells();
       invalidate();
     };
     new ResizeObserver(resize).observe($("stage"));

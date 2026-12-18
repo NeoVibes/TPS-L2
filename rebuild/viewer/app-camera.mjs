@@ -182,7 +182,7 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     if (view === "exploded" && layout()) return fitExploded();
     if (spec && view === "assembled" && parts.length) {
       if (stage.cassette?.active) return fitCassette(V(spec.position).sub(V(spec.target)));
-      if (stage.batteries?.active) return fitCells(V(spec.position).sub(V(spec.target)));
+      if (stage.batteries?.active || state.batteryOpen && state.cells) return fitCells(V(spec.position).sub(V(spec.target)));
       // As large as the stage allows: the player, with the accessories when they are out, from the preset's side.
       const box = new T.Box3();
       for (const p of parts) if (p.data.authoritativeBounds && (!p.accessory || state.accessories)) box.expandByPoint(V(p.data.authoritativeBounds.min)).expandByPoint(V(p.data.authoritativeBounds.max));
@@ -304,12 +304,15 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     if (stillFitted()) fitCassette(cassetteFit.direction, true);
   }
 
-  // The player and the cells resting beside it, from the requested direction
-  // or the current one. With the cassette out too, its fit takes in both.
+  // The open cover extends below the body even with the cells installed.
+  // With the cassette out too, its fit takes in both.
+  function needsBatteryFit() {
+    return stage.batteries?.active || state.view === "assembled" && state.batteryOpen && state.cells;
+  }
   function fitCells(direction, resize = false) {
     const {camera, orbit, batteries, cassette} = stage;
-    if (!batteries?.active) return;
-    if (cassette?.active) return fitCassette(direction, resize) && batteries.rest;
+    if (!needsBatteryFit()) return;
+    if (cassette?.active) return fitCassette(direction, resize) && (batteries?.active ? batteries.rest : true);
     if (resize && cellsFit) camera.up.copy(cellsFit.up);
     const front = direction ? (Array.isArray(direction) ? V(direction) : direction.clone()) : camera.position.clone().sub(orbit.target);
     front.normalize();
@@ -321,20 +324,20 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
       const open = p.hinge && state.door ? p.poses.open : p.batteryHinge && state.batteryOpen ? p.poses.battery_open : null;
       if (open) box.union(part.applyMatrix4(new T.Matrix4().compose(open.p, open.q, open.s).multiply(p.stopMatrix.clone().invert())));
     }
-    if (!resize) {
+    if (!resize && batteries?.active) {
       const frame = new T.Matrix4().lookAt(front, new T.Vector3(), camera.up);
       batteries.placeRest(new T.Vector3().setFromMatrixColumn(frame, 0), box);
     }
-    box.union(batteries.restBounds());
+    if (batteries?.active) box.union(batteries.restBounds());
     const center = box.getCenter(new T.Vector3());
     const position = center.clone().addScaledVector(front, fitBoxDistance(box, front, camera.up, camera.aspect, camera.fov ?? 32)), up = camera.up.clone();
     to(center.toArray(), position.toArray(), resize ? 0 : .38);
     cellsFit = {direction: front, up, center, position};
-    return batteries.rest;
+    return batteries?.active ? batteries.rest : true;
   }
   function stillFittedCells() {
-    const {camera, orbit, batteries} = stage;
-    return batteries?.active && cellsFit && (tween || (
+    const {camera, orbit} = stage;
+    return needsBatteryFit() && cellsFit && (tween || (
       camera.position.distanceToSquared(cellsFit.position) < 1e-8 &&
       orbit.target.distanceToSquared(cellsFit.center) < 1e-8 && camera.zoom === 1));
   }

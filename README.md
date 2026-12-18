@@ -75,7 +75,7 @@ In **Assembled**, open the door. Press **■** again to raise the cassette, or t
 <details>
 <summary><b>Power and sound</b></summary>
 
-Open **Actions** and remove the batteries during playback. The key stays engaged as the motor, light and sound switch off. Reinstall the cells or connect the AC-31 adapter to **DC IN** to resume. In **Assembled**, tap the battery cover to open it, then tap a cell to take the pair out. They rest beside the player. To put them back, tap them, drag them onto the open case or the closed cover, or Tab to **Insert batteries** and press Enter or Space.
+Open **Actions** and remove the batteries during playback. The key stays engaged as the motor, light and sound switch off. Reinstall the cells or connect the AC-31 adapter to **DC IN** to resume. In **Assembled**, tap the battery cover to open it to 130°, then tap a cell to take the pair out. The lower cell comes out slightly ahead of the upper one so both clear the pads at the opening. They rest beside the player. To put them back, tap them, drag them onto the open case or the closed cover, or Tab to **Insert batteries** and press Enter or Space.
 
 Choose **Show accessories** for the MDR-3L2 headphones and AC-31 adapter. Select a socket in **Actions** or tap socket A, B or DC IN on the model. Tap a plug to pull it out. The DC plug opens the battery contact as it goes in. The viewer assumes a seated adapter supplies power. Separated views show the accessories unplugged.
 
@@ -154,8 +154,9 @@ A part's level is the lowest level among the features that define it. Dimensions
 | 5 | Measured from a physical part with supporting evidence |
 | 6 | Level 5 corroborated by at least two people using two different physical units |
 
-The [target report](view/TARGETS.md) lists the definitions, tolerances and results. Of 132 targets, 105 pass, five fall outside tolerance and 22 have no check. The model is unsuitable for fabrication.
+The [target report](view/TARGETS.md) lists the definitions, tolerances and results. Of 133 targets, 106 pass, five fall outside tolerance and 22 have no check. The model is unsuitable for fabrication.
 
+- The 130° opening is an estimate from video of one player. Other covers were seen at smaller angles. The sequence used to lift the cells illustrates a path through the model.
 - The front measures 87.802 mm against an 85 mm target. The depth-to-width ratio, left window margin and lid proportions also miss their targets. Reducing width on the left leaves only 1.398 mm for the cassette wall and clearance against a 2 mm working minimum. The 1.65 mm top rail gap and 1 mm battery-end gap are design choices.
 - The flywheel face sits 4.43 mm behind the pin flange against a target of 3.34 ± 0.50 mm. Moving it alone would foul the washer and belt stack. The belts follow fitted paths with small running gaps. The viewer fits the second belt and its grooves to the estimated cam speed. It also narrows one side of the THR-002 post by about 0.08 mm to clear that path. These adjustments apply only in the viewer.
 - The lock plate and its spring stay at rest. Key travel, spring seats, lever clearances, motor run-up, flywheel coast, winding slip and release timing are estimates. The animation does not calculate torque, friction, tape tension or component wear.

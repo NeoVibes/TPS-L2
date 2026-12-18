@@ -2179,7 +2179,7 @@
   },
   "EXT-040": {
    "shape": "1b5ae8fa4af98c19",
-   "poses": "cb55e90df87e1ae7",
+   "poses": "8fbc873ee949ea7d",
    "spin": "438b8d81e87102ce",
    "other": "8b04e1557990e3ae",
    "vertices": 3016,
@@ -2192,7 +2192,7 @@
   },
   "EXT-041": {
    "shape": "6c342fbf1325a29e",
-   "poses": "5cf4503b3f9d3648",
+   "poses": "aadc7b0663d6e2cc",
    "spin": "fa17432f63e87349",
    "other": "f4a508bc51c2fc4b",
    "vertices": 6026,
@@ -2205,7 +2205,7 @@
   },
   "EXT-042": {
    "shape": "93f120b12582d3cd",
-   "poses": "ea2d1f94f8f0d598",
+   "poses": "22b690c83eebb756",
    "spin": "29b80b65126f5043",
    "other": "b392eb3073db3266",
    "vertices": 3144,
@@ -7573,6 +7573,10 @@
   },
   "cell.aa_length_max": {
    "definition": "4e6f7cecef306ce1",
+   "outcome": "pass"
+  },
+  "battery_cover.open_angle": {
+   "definition": "a6ce0cbaca7284e2",
    "outcome": "pass"
   },
   "tape.speed": {

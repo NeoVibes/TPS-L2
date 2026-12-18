@@ -118,6 +118,7 @@ check('Nearest visible surface controls picking; casing blocks behind it and cli
 check('Battery cover and catch remain separate presentation actions', () => {
   assert.deepEqual(actionForControl('EXT-040'), { type: 'battery-door' });
   assert.deepEqual(actionForControl('EXT-041'), { type: 'battery-door' });
+  assert.deepEqual(actionForControl('EXT-042'), { type: 'battery-door' }, 'the inside label closes the open cover');
   assert.deepEqual(actionForControl('BCL-010'), { type: 'battery-latch' });
   assert.deepEqual(controlVisualOffset('BCL-020'), [0, 0, 0]);
 });

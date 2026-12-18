@@ -3,6 +3,8 @@
 // their exact angles at the current pack radii. All lengths are mm.
 import {TAPE, REEL_SIDE} from './tape.mjs';
 import {driveNumber} from './drive-numbers.mjs';
+import {fitSecondaryBelt} from './belt-fit.mjs';
+import config from '../config/model.json' with {type:'json'};
 
 const primaryPinion = driveNumber('gear.primary_pinion.teeth');
 const secondaryTeeth = driveNumber('gear.secondary.teeth');
@@ -23,6 +25,19 @@ const stepMate = driveNumber('gear.step_mate.teeth');
 
 const modes = ['play','ff','rew'];
 const rotor = /^MTR-(004|005|02[0-9])$/;
+
+// Start from fresh part wrappers. Fit the belt before tracing the ratios,
+// then use the driven cam speed for shut-off. Keep the native data intact.
+export function createDrive(parts) {
+  const fitBelt = fitSecondaryBelt(parts);
+  const transmission = createTransmission(parts);
+  const cam = parts.find(p => p.data.id === config.roles.autoStop.cam);
+  if (cam?.spin.play) {
+    const rate = transmission.play.rate.get(cam.data.id) ?? 0;
+    cam.spin = {...cam.spin, play: {...cam.spin.play, rate}};
+  }
+  return {transmission, fitBelt, cam};
+}
 
 export function createTransmission(parts) {
   const byId = new Map(parts.map(p => [p.data.id,p]));
