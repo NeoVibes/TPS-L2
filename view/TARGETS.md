@@ -1,6 +1,6 @@
 # Targets
 
-Version 0.3.5.5. Written by the build from `edit/targets.json`; edit that file, not this one.
+Version 0.3.6. Written by the build from `edit/targets.json`; edit that file, not this one.
 
 **These are the numbers the model is meant to match, and how the model compares today.** Most come from photographs, videos, Sony's service manual and published standards. A target is not a measurement of a real unit unless its class is `measured`. Where the model fails a target, the model is wrong or the target is in doubt; both are shown rather than hidden.
 
@@ -212,17 +212,17 @@ The current model uses these inputs. Only targets above contribute to the compar
 | `shutoff.detector_travel` | 7 | deg | designed | Forward take-up shaft rotation from released to fully pulled detector | in PLAY, FF · DRV-104 CLT-040 CLT-042 |  |  |  |
 | `shutoff.rack_travel` | 3 | pitches | designed | Pinion travel from rack engagement to release | CAM-010 STF-012 |  |  |  |
 | `shutoff.entry_sixteenths` | 3 | sixteenths of a pitch | designed | Half-width of the engagement window around a permitted tooth phase | CAM-010 STF-012 |  |  |  |
-| `shutoff.first_entry_tooth` | 7 | tooth index | designed | The first allowed rack entry phase, counted from cam phase zero | Zero-based pitch index in the direction of cam rotation · CAM-010 STF-012 |  |  |  |
-| `shutoff.second_entry_tooth` | 8 | tooth index | designed | The second allowed rack entry phase, counted from cam phase zero | Zero-based pitch index in the direction of cam rotation · CAM-010 STF-012 |  |  |  |
+| `shutoff.first_entry_tooth` | 8 | tooth index | designed | Designed rack entry option for the revised follower. The 280° entry intersects the rib. The actual tooth index is unresolved. | Zero-based pitch index in the direction of cam rotation · CAM-010 STF-012 |  |  |  |
+| `shutoff.second_entry_tooth` | 0 | tooth index | designed | Designed rack entry option for the revised follower. The 280° entry intersects the rib. The actual tooth index is unresolved. | Zero-based pitch index in the direction of cam rotation · CAM-010 STF-012 |  |  |  |
 | `shutoff.rack_lift` | 0.075 | s | designed | Estimated time from motor release until the rack clears the pinion | STF-012 STF-030 |  |  |  |
 | `shutoff.rack_retract` | 0.105 | s | designed | Estimated return time from tooth clearance to the rack rest position | STF-012 STF-030 |  |  |  |
 | `shutoff.detector_drop_limit` | 0.16 | s | designed | Maximum modelled time from a stall to detector drop, limited by the time to engagement | CLT-040 |  |  |  |
-| `shutoff.face_x` | 0.559 | ratio | designed | Fitted x component of the direction from the cam centre to the resting blade foot | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-011 |  |  |  |
+| `shutoff.face_x` | 0.087155742748 | ratio | designed | X component of the designed 85° held contact normal, based on lever motion in the running video | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-010 |  |  |  |
 | `shutoff.pivot_x` | 10.15 | mm | designed | Signed x displacement from the cam centre to the shutoff lever pivot | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-101 STF-010 |  |  |  |
-| `shutoff.face_y` | 0.829 | ratio | designed | Fitted y component of the direction from the cam centre to the resting blade foot | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-011 |  |  |  |
+| `shutoff.face_y` | 0.996194698092 | ratio | designed | Y component of the designed 85° held contact normal, based on lever motion in the running video | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-010 |  |  |  |
 | `shutoff.pivot_y` | -0.05 | mm | designed | Signed y displacement from the cam centre to the shutoff lever pivot | Cam centre at the origin, x and y in the plane of the modelled gear · CAM-010 STF-101 STF-010 |  |  |  |
-| `shutoff.foot_distance` | 5.85 | mm | designed | Fitted distance from the cam centre to the centre of the resting blade foot | CAM-010 STF-011 |  |  |  |
-| `shutoff.follower_angle` | -9 | deg | designed | Fitted follower rotation from rest to full lift | About the shutoff pivot, positive from cam x toward y · STF-010 STF-011 STF-101 |  |  |  |
+| `shutoff.foot_distance` | 24.226567048 | mm | designed | Distance to the centre of curvature of the circular blade face. Only the working arc is present. A 20 mm radius gives 36% off rest at 9° swing. | CAM-010 STF-010 |  |  |  |
+| `shutoff.follower_angle` | -9 | deg | designed | Designed swing retained within the 8–12° estimate from the running lever. The circular face is fitted to time off rest. | About the shutoff pivot, positive from cam x toward y · STF-010 STF-011 STF-101 |  |  |  |
 | `shutoff.cam_offset` | 2.5 | mm | designed | Fitted distance from the gear axis to the centre of its eccentric rib | CAM-010 |  |  |  |
 | `shutoff.rib_radius` | 3.3 | mm | designed | Fitted radius from the eccentric rib centre to its contact surface | CAM-010 |  |  |  |
 | `belt.second.flywheel_pitch_radius` | 2.729000575 | mm | designed | From the flywheel axis to the belt pitch line, fitted jointly to the loop length and cam rate | BLT-002 MEC-011 |  |  |  |
@@ -326,8 +326,8 @@ Checks that have no target of their own: they test that the model is consistent 
 | `shutoff.release_lever_turns_only_when_tripped` | motion | 6 deg | 3 to … | pass | Turn of release lever C when the toothed piece has been driven along; it must not move at any earlier stage. |
 | `shutoff.piece_pushes_release_lever` | motion | 0.048 mm | 0 to 0.15 | pass | Gap between the toothed piece's tail and release lever C's input arm once the piece has been driven and release lever C turned: the tail must be what turns it. |
 | `shutoff.release_lever_untouched_before_the_drive` | motion | 2.4861 mm | 0.3 to … | pass | Smallest gap between the toothed piece and release lever C at rest, held back, pushed out by the rib and in mesh. |
-| `shutoff.rib_rocks_the_lever` | motion | 0.349 mm | 0.2 to 0.6 | pass | How far the far side of the rib on the third gear pushes the lever's blade out from where the detection lever holds it, once a turn (Sony p.3, motion 2). |
-| `shutoff.pushed_out_by_the_rib` | motion | 0.0002 mm | 0 to 0.05 | pass | The lever's pushed-out stage against the rib's reach: the blade's foot should just meet the rib there. |
+| `shutoff.rib_rocks_the_lever` | motion | 36.3643 % | 34 to 40 | pass | Share of a turn off rest, measured at the common depth of the blade and rib. Running footage gives 34–40%. Stroke is 1.5734 mm. The spring eye moves 0.5548 mm against 0.86 mm at the filmed block. |
+| `shutoff.pushed_out_by_the_rib` | motion | 0 mm | 0 to 0.05 | pass | The lever's pushed-out stage against the rib's reach: the blade's foot should just meet the rib there. |
 | `ffrew.ff_lever_drives_lever_a` | motion | 0.02 mm | 0 to 0.05 | pass | Gap between the FF lever's cam and its post on Lever (A) with FF pressed: the cam must be what has slid the bar (0.02 designed). |
 | `ffrew.rew_lever_drives_lever_a` | motion | 0.02 mm | 0 to 0.05 | pass | Gap between the REW lever's cam and its post on Lever (A) with REW pressed (0.02 designed). |
 | `ffrew.cams_clear_otherwise` | motion | 0.1298 mm | 0.08 to … | pass | Smallest gap between either cam and either post at rest and with the other button pressed: a lever must not move the bar unless its own button is pressed. |

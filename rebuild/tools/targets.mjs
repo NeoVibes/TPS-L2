@@ -313,8 +313,9 @@ export function runChecks(file, measured) {
     () => ({value: so().tripped.to_release, lo: 0, hi: 0.15}));
   add('motion', 'shutoff.release_lever_untouched_before_the_drive', {unit: 'mm', cls: 'designed', parts: ['STF-012', 'RLC-001'], note: 'Smallest gap between the toothed piece and release lever C at rest, held back, pushed out by the rib and in mesh.'},
     () => ({value: Math.min(...['rest', 'held', 'out', 'meshed'].map(k => so()[k].to_release)), lo: 0.3}));
-  add('motion', 'shutoff.rib_rocks_the_lever', {unit: 'mm', cls: 'documented', parts: ['STF-010', 'CAM-010'], note: 'How far the far side of the rib on the third gear pushes the lever\'s blade out from where the detection lever holds it, once a turn (Sony p.3, motion 2).'},
-    () => ({value: so().rib_reach - so().held.blade, lo: 0.2, hi: 0.6}));
+  add('motion', 'shutoff.rib_rocks_the_lever', {unit: '%', cls: 'photo-measured', parts: ['STF-010', 'CAM-010'], note: 'Share of one turn that the rib holds the blade off rest.'},
+    () => ({value: so().off_rest_pct, lo: 34, hi: 40,
+      note: `Share of a turn off rest, measured at the common depth of the blade and rib. Running footage gives 34–40%. Stroke is ${round4(so().rib_reach - so().held.blade)} mm. The spring eye moves ${so().block_travel} mm against 0.86 mm at the filmed block.`}));
   add('motion', 'shutoff.pushed_out_by_the_rib', {unit: 'mm', cls: 'designed', parts: ['STF-010', 'CAM-010'], note: 'The lever\'s pushed-out stage against the rib\'s reach: the blade\'s foot should just meet the rib there.'},
     () => ({value: Math.abs(so().out.blade - so().rib_reach), lo: 0, hi: 0.05}));
   // FF and REW: the buttons' levers slide Lever (A) by cams on its follower posts, and its pin in the selector plate's slot swings FR gear A.

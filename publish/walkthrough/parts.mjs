@@ -2,10 +2,10 @@
 // about 20 minutes with software WebGL. When a part grows past about 25 minutes, move a check to a shorter part.
 // A check no part names runs in the last part, so a new check is never left out.
 export const PARTS = [
-  ['model', 'cassetteEject', 'themeButton', 'opens', 'tour'],
-  ['cassetteCancel', 'rows', 'parts', 'transport', 'keys', 'versions'],
-  ['cassette', 'cassetteLoad', 'actions', 'power', 'views', 'links', 'fullscreen', 'missing-model', 'no-3d'],
-  ['cassettePlay', 'looseItems', 'contrast', 'bench', 'appearance', 'drawers', 'sound', 'missing-file'],
+  ['model', 'cassetteEject', 'themeButton', 'opens', 'tour', 'demonstrations', 'studio', 'quickVisit'],
+  ['cassetteCancel', 'parts', 'transport', 'keys', 'versions', 'localAudio', 'evidenceFilters'],
+  ['cassette', 'cassetteLoad', 'actions', 'power', 'views', 'links', 'fullscreen', 'missing-model', 'no-3d', 'viewLinks', 'delayedViews', 'displayCycle'],
+  ['cassettePlay', 'looseItems', 'contrast', 'bench', 'appearance', 'drawers', 'sound', 'missing-file', 'rows', 'rearScrew', 'readout', 'headAndSockets'],
 ];
 
 /** The names among `names` that run in `part` (1 to PARTS.length). Fails on a name that is in two parts or is not a check. */

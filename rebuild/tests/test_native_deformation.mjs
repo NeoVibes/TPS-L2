@@ -11,11 +11,17 @@ const model=read('build/exports/model.json'),native=read('build/exports/native-c
 assert.equal(native.native_sha256,model.source_sha256);assert.equal(native.model_sha256,createHash('sha256').update(readFileSync('build/exports/model.json')).digest('hex'));assert(native.native_unchanged);
 const raw=gunzipSync(readFileSync('build/exports/model.bin.gz')),compressed=gunzipSync(readFileSync('build/exports/model-packed.bin.gz'));
 const parts=model.parts.filter(p=>p.meshes.some(m=>m.deformation));
-assert.deepEqual(parts.map(p=>p.id).sort(),['AC31-008','BAT-010','BAT-011','BCL-030','FCR-030','FRL-020','JCK-21','JCK-22','JCK-23','JCK-24','JCK-36','JNT-010','JNT-020','MDR-021','MEDIA-004','MEDIA-006','STF-030','STP-020','SWT-002','SWT-004','SWT-007','TNE-040','WIR-PB-01']);
+assert.deepEqual(parts.map(p=>p.id).sort(),['AC31-008','BAT-010','BAT-011','BCL-030','FCR-030','FRL-020','FRL-021','JCK-21','JCK-22','JCK-23','JCK-24','JCK-36','JNT-010','JNT-020','MDR-021','MEDIA-004','MEDIA-006','STF-030','STP-020','SWT-002','SWT-004','SWT-007','TNE-040','WIR-PB-01']);
 let scalarComparisons=0,weightComparisons=0,maximumPackingAndMorphErrorMm=0,maximumWeightError=0;
 for(const sample of native.deformations)for(const part of parts){
  const data=part.meshes.find(m=>m.deformation).deformation;
- const state={pose:sample.mode,playTravel:sample.mode==='play'?1:0,tone:sample.tone===0?'low':'high',toneTouched:sample.tone!==.5,stopTravel:sample.stop||0,batteryRelease:sample.batteryRelease||0,view:'assembled'};
+ const state={stretch:0,pose:sample.mode,playTravel:sample.mode==='play'?1:0,tone:sample.tone===0?'low':'high',toneTouched:sample.tone!==.5,stopTravel:sample.stop||0,batteryRelease:sample.batteryRelease||0,view:'assembled'};
+ // With replay off the key rests at zero. The operating solver drives
+ // the stretch channel from the actual moving seat during playback.
+ if(part.id==='FRL-021'){
+  assert.deepEqual(sample.weights[part.id],[0]);
+  for(const stretch of [-1,-.3,.25,1])assert.deepEqual(deformationWeights(data,{...state,stretch}),[stretch]);
+ }
  const weights=deformationWeights(data,state),expected=sample.weights[part.id];
  // Tape packs follow the tape position, not the poses: in the native file their key rests at 0 in every pose.
  const tape=data.targets.some(t=>t.tape);

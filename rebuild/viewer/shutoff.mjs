@@ -24,8 +24,7 @@ export function planShutoff(cam, used = 0) {
   if (!(rate > 0 && Number.isFinite(rate) && Number.isFinite(cam.phase))) return {elapsed: 0};
   const phase = cam.phase + used * rate;
   // Keep the high part of the cam clear throughout the three-pitch stroke.
-  // The roller must clear the high lobe even with the rack fully in.
-  // The two entry teeth keep the entire stroke between 280° and 80°.
+  // The two entry teeth at 320° and 0° finish at 80° and 120°.
   const lead = entry + Math.min(...entryTeeth.map(i => wrap(i * pitch - phase - entry)));
   const motor = (lead + travel) / rate;
   return {elapsed: 0, lead, rate, motor, duration: motor + lift + retract};
@@ -45,13 +44,16 @@ export function camProgress(cycle) {
 // Contact of the third gear's eccentric rib with the rounded blade foot.
 // Local origin is the gear centre. Dimensions in mm from the exported rig.
 // The return spring holds the blade at its stop while the rib clears it.
+// The rib points opposite this fixed datum at phase zero. Moving the
+// contact along the blade must never rotate the gear on its shaft.
+const camDatum = Math.atan2(.829, .559);
 const face = Math.atan2(driveNumber('shutoff.face_y'), driveNumber('shutoff.face_x'));
 const pivotX = driveNumber('shutoff.pivot_x'), pivotY = driveNumber('shutoff.pivot_y');
 const foot = driveNumber('shutoff.foot_distance');
 const footX = foot*Math.cos(face)-pivotX, footY = foot*Math.sin(face)-pivotY;
 const eccentricity = driveNumber('shutoff.cam_offset');
 const ribRadius = driveNumber('shutoff.rib_radius');
-// Fit the rolling shoe to the blade stroke.
+// The blade carries just the working arc of the circle centred at foot.
 // The measured eccentric and the three gear centres stay fixed.
 export const outAngle = driveNumber('shutoff.follower_angle') * Math.PI / 180;
 export const shoeRadius = Math.hypot(
@@ -59,8 +61,8 @@ export const shoeRadius = Math.hypot(
   pivotY + footX*Math.sin(outAngle)+footY*Math.cos(outAngle)
 ) - eccentricity - ribRadius;
 export function camLift(phase) {
-  const x = pivotX + eccentricity*Math.cos(face+phase);
-  const y = pivotY + eccentricity*Math.sin(face+phase);
+  const x = pivotX + eccentricity*Math.cos(camDatum+phase);
+  const y = pivotY + eccentricity*Math.sin(camDatum+phase);
   function clears(lift) {
     const c = Math.cos(lift*outAngle), s = Math.sin(lift*outAngle);
     const dx = x + c*footX - s*footY, dy = y + s*footX + c*footY;

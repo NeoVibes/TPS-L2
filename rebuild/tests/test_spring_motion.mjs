@@ -23,6 +23,7 @@ function load(id) {
     geometry.morphTargetsRelative = true;
     geometry.morphAttributes.position = chunk.deformation.targets.map(t => new T.BufferAttribute(array(Float32Array,t.positions),3));
   }
+  geometry.userData.nativeArticulation = chunk.articulation;
   const mesh = new T.Mesh(geometry);
   group.add(mesh);
   return {data, group, stopMatrix, baseP: V(x), baseQ: Q(r), loaded:false, mesh, chunk};
@@ -40,12 +41,23 @@ const cap = base => {
   return sum.divideScalar(8).applyMatrix4(spring.mesh.matrix).applyMatrix4(spring.stopMatrix);
 };
 const n = spring.mesh.geometry.attributes.position.count;
-for (const mode of ['ff','rew']) for (let i=0; i<=32; ++i) {
+for (const mode of ['ff','rew']) for (let tick=0; tick<=64; ++tick) {
+  const i = 32-Math.abs(tick-32);
   const rotation = new T.Quaternion().setFromAxisAngle(V(link.axis).normalize(),link.poses[mode][0]*i/32);
   const turn = v => v.clone().sub(pivot).applyQuaternion(rotation).add(pivot);
   arm.baseP.copy(turn(V(arm.data.poses.stop[0])));
   arm.baseQ.copy(rotation).multiply(Q(arm.data.poses.stop[1]));
-  move(); spring.mesh.updateMatrix();
+  move();
+  const mesh = spring.mesh, native = spring.chunk.deformation;
+  assert.equal(native.targets[0].name, 'Stretch');
+  mesh.morphTargetInfluences = deformationWeights(native,{stretch:mesh.userData.stretch});
+  mesh.updateMatrix();
+  // Translating a ring may change pitch but must preserve its diameter.
+  for (const k of [n-16,n-8]) {
+    const start = j=>new T.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,j);
+    const live = j=>mesh.getVertexPosition(j,new T.Vector3());
+    assert(Math.abs(start(k).distanceTo(start(k+4))-live(k).distanceTo(live(k+4)))<.000002);
+  }
   assert(cap(n-16).distanceTo(turn(origin)) < .002, 'Hook follows the support lever');
   assert(cap(n-8).distanceTo(fixed) < .002, 'Post stays fixed');
   if (i===32) assert(Math.abs(cap(n-16).distanceTo(cap(n-8))-6) < .002);

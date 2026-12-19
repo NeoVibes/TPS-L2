@@ -101,7 +101,7 @@ export async function geometryFiles() {
 }
 
 /** view/index.html: the viewer source bundled into one script inside the template. */
-export async function pageFile({masterParts = '', levels = []} = {}) {
+export async function pageFile({masterParts = '', levels = [], evidence = null} = {}) {
   const release = await json('config/release.json');
   if (repositoryProblem(release.repository)) throw Error(repositoryProblem(release.repository));
   const bundle = await build({absWorkingDir: ROOT, entryPoints: ['viewer/app.js'], bundle: true, write: false, metafile: true, format: 'iife', minify: true, loader: {'.csv': 'text'}, target: ['safari17', 'chrome120', 'firefox120'], legalComments: 'inline'});
@@ -125,7 +125,7 @@ export async function pageFile({masterParts = '', levels = []} = {}) {
   const licences = (await readFile(path.join(ROOT, '../LICENSES.md'), 'utf8'))
     .replace(/^# Licences\n\n/, '').replace(/^## /gm, '').replace(/^\x60{3}\n/gm, '')
     .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)');
-  const unsigned = template.replace('__LICENCES__', () => escapeHTML(licences)).replace('__PLAYER_PREVIEW__', () => preview.toString('base64')).replace('__REPOSITORY_TOP__', () => repositoryTop).replace('__REPOSITORY_ABOUT__', () => repositoryAbout).replace('__SHARING_METADATA__', () => sharing).replace('__STYLES__', () => styles).replace('__STATEMENT__', () => escapeHTML(release.statement)).replace('__SERIAL_NOTICE__', () => escapeHTML(release.serialNotice)).replaceAll('__RELEASE_VERSION__', () => escapeHTML(release.version)).replace('__MASTER_PARTS__', () => JSON.stringify({csv: masterParts, levels, repository: release.repository || '', exteriors: release.exteriors || [], exteriorNote: release.exteriorNote || ''}).replaceAll('<', '\\u003c'))
+  const unsigned = template.replace('__LICENCES__', () => escapeHTML(licences)).replace('__PLAYER_PREVIEW__', () => preview.toString('base64')).replace('__REPOSITORY_TOP__', () => repositoryTop).replace('__REPOSITORY_ABOUT__', () => repositoryAbout).replace('__SHARING_METADATA__', () => sharing).replace('__STYLES__', () => styles).replace('__STATEMENT__', () => escapeHTML(release.statement)).replace('__SERIAL_NOTICE__', () => escapeHTML(release.serialNotice)).replaceAll('__RELEASE_VERSION__', () => escapeHTML(release.version)).replace('__MASTER_PARTS__', () => JSON.stringify({csv: masterParts, levels, evidence, repository: release.repository || '', exteriors: release.exteriors || [], exteriorNote: release.exteriorNote || ''}).replaceAll('<', '\\u003c'))
     .replace('__APP_JS__', () => app.replaceAll('</script', '<\\/script'));
   // Scripts may come from the page's own folder (the data files) and from the page itself; nothing may be fetched.
   // Each script written into the page is named by its SHA-256, so no other inline script can run. A browser hashes

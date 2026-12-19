@@ -94,7 +94,7 @@ const model = JSON.parse((await readFile(new URL('../../view/geometry/model.js',
 const parts = Object.fromEntries(model.meta.parts.map((p) => [p.id, p])), moved = (id, a, b) => parts[id].poses[a].flat().some((v, i) => Math.abs(v - parts[id].poses[b].flat()[i]) > 1e-6);
 for (const id of config.roles.autoStop.lever) { assert.ok(moved(id, 'play', 'shutoff_out'), id + ' rocks with the cam'); assert.ok(moved(id, 'play', 'shutoff_meshed'), id + ' comes into mesh'); assert.ok(!moved(id, 'stop', 'play'), id + ' rests where it is held'); }
 assert.deepEqual(config.roles.autoStop.lever.filter((id) => moved(id, 'shutoff_meshed', 'shutoff_tripped')), ['STF-012'], 'only the toothed piece is driven along the lever by the third gear\'s pinion');
-for (const id of config.roles.autoStop.detector) { assert.ok(moved(id, 'play', 'shutoff_meshed'), id + ' falls back'); assert.ok(!moved(id, 'play', 'shutoff_out')); assert.ok(!moved(id, 'shutoff_meshed', 'stop'), id + ' ends where it rests'); }
+for (const id of config.roles.autoStop.detector) { assert.ok(moved(id, 'play', 'shutoff_meshed'), id + ' falls back'); assert.ok(moved(id, 'play', 'shutoff_out'), id + ' reverses at the rib'); assert.ok(!moved(id, 'shutoff_meshed', 'stop'), id + ' ends where it rests'); }
 for (const id of config.roles.autoStop.release) { assert.ok(!moved(id, 'play', 'shutoff_meshed'), id + ' waits'); assert.ok(moved(id, 'shutoff_meshed', 'shutoff_tripped'), id + ' is turned by the lever'); }
 for (const id of [...config.roles.reelDriven, config.roles.autoStop.cam]) assert.ok(parts[id], id + ' is a part');
 for (const id of config.roles.reelDriven) assert.ok(parts[id].spin.play, id + ' turns in PLAY');

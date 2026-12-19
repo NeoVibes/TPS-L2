@@ -12,38 +12,38 @@
 //
 // A controller module imports nothing from here. Where two controllers call each other, the later
 // one is reached through a small function such as "() => tour.clear()".
+import {samplePart} from "./motion-sample.mjs";
 import {sessionDiagnostics} from "./session-diagnostics.mjs";
 import config from "../config/model.json" with { type: "json" };
-import {ejectTravel, cassetteLift, applyArticulation} from "./eject-motion.mjs";
+import {createMotionSolver, createMotionPart} from "./part-motion.mjs";
+import {ejectTravel} from "./eject-motion.mjs";
 import * as T from "three";
 import {RoomEnvironment} from "three/examples/jsm/environments/RoomEnvironment.js";
-import {createLeverSpring,springTravel} from "./spring-motion.mjs";
-import {shutoffWeights} from "./shutoff.mjs";
-import {createWindMesh} from "./gear-mesh.mjs";
 import {beltTravel} from "./drive-motion.mjs";
 import {createServiceBench} from "./service-bench.mjs";
-import {createRearLinkage} from "./rear-linkage.mjs";
 import {createDrive} from "./transmission.mjs";
-import {switchTravel} from "./flywheel.mjs";
 import {stepTapePath} from "./tape-path.mjs";
-import {beginStroke, playLatchMotion} from "./engagement.mjs";
-import {driveFrame, spinIncrement, shutOffStaged} from "./motion-rules.mjs";
+import {beginStroke} from "./engagement.mjs";
+import {driveFrame} from "./motion-rules.mjs";
 import {updateOperationIndicator} from "./operation-indicator.mjs";
 import {batterySequence} from "./operating-pose.mjs";
-import {createCassetteHandling, OPEN_TOLERANCE} from "./cassette-handling.mjs";
+import {createCassetteHandling} from "./cassette-handling.mjs";
 import {createBatteryHandling} from "./battery-handling.mjs";
-import {createDoorMotion, applyHingePose} from "./door-motion.mjs";
 import {createExplodedLayout} from "./exploded-layout.mjs";
-import {deformationWeights} from "./native-deformation.mjs";
 import {plugTarget, stepPlug, plugMoving} from "./plug-motion.mjs";
 import {CONTROL_BINDINGS, controlVisualOffset} from "./model-controls.mjs";
 import {modelData, listData} from "./data.mjs";
 import {createLoader, uncheckedFiles} from "./loading.mjs";
 import {frameSeconds, frameState, settling} from "./frame-timing.mjs";
-import {motorCircuit, createOperatingState, advanceOperating, windEnd, resetOperating, powerSource, updateJack, batteryReleasePosition, autoStopProgress} from "./operating-state.mjs";
+import {motorCircuit, createOperatingState, advanceOperating, windEnd, resetOperating, powerSource, updateJack, batteryReleasePosition} from "./operating-state.mjs";
 import {createAudioEngine} from "./audio.mjs";
 import {createTour} from "./app-tour.mjs";
 import {createTransport} from "./app-transport.mjs";
+import {createEvidence} from "./app-evidence.mjs";
+import {createLocalTape} from "./app-local-tape.mjs";
+import {createReadout} from "./readout.mjs";
+import {createLinks} from "./app-links.mjs";
+import {createPresentation} from "./app-presentation.mjs";
 import {createViews, syncUnavailable, GRAPHICS_CONTROLS, isCell} from "./app-views.mjs";
 import {createInspect, expandVisiblePartBounds} from "./app-inspect.mjs";
 import {createPackages} from "./app-packages.mjs";
@@ -62,12 +62,10 @@ const clamp = T.MathUtils.clamp;
 export const state = { ...createOperatingState({ audioEnabled: true }), uiMode: "operate", cassetteVariant: "refined", labels: preferences.labels, subsystem: "all", projection: "perspective", section: "off", sectionOffset: 0, view: "assembled", explode: 0, radial: 0, speed: config.viewer.defaultSpeed, paused: false, category: "all", selected: null, isolate: false, tour: -1, accessories: false, ...Object.fromEntries(Object.keys(config.accessories.plugs).map((key) => [key, "out"])) };
 // Each accessory's plug as shown (plug-motion.mjs), and which accessory each accessory assembly belongs to.
 const plugMotion = Object.fromEntries(Object.keys(config.accessories.plugs).map((key) => [key, { shown: "out", insertion: 1 }]));
-const plugOf = Object.fromEntries(Object.entries(config.accessories.plugs).map(([key, plug]) => [plug.assembly, key]));
-const family = (p) => p.category;
 export let model;
 let parts = [];
 let batteryRelease = 1;
-let transmission, updateRearLinkage, updateLeverSpring, solveWind, resetMesh = true;
+let transmission, motion, resetMesh = true;
 let scene;
 export let camera;
 let renderer;
@@ -83,9 +81,6 @@ let displayRadial = 0;
 let displayBattery = 0;
 let explodedLayout;
 export const V = (a) => new T.Vector3().fromArray(a);
-const Q = (a) => new T.Quaternion().fromArray(a);
-const tempQ = new T.Quaternion();
-const tempV = new T.Vector3();
 let frameNumber = 0;
 let dirty = true;
 let settleUntil = 0;
@@ -114,7 +109,7 @@ const stage = {
 // Background changes were instant before theming; keep them on the existing render loop.
 export function syncBackdrop() {
   if (!scene) return;
-  scene.background.set(getComputedStyle($("stage")).getPropertyValue("--stage-backdrop").trim());
+  scene.background = stage.presentation.backdrop(getComputedStyle($("stage")).getPropertyValue("--stage-backdrop").trim());
   invalidate();
 }
 export const theme = createTheme({onChange: syncBackdrop});
@@ -123,8 +118,8 @@ const labels = createLabels({ $, state, parts, stage });
 export const packages = createPackages({ $, state, parts, stage, metrics, motionCueEnabled,
   onFailure: (error) => markGraphicsUnavailable(error.message),
   onLoaded: (name) => {
-    views.updateVisibility();
     if (name !== "cassette") updateParts(stage.cassette.moving || stage.batteries.moving ? 0 : 10);
+    views.updateVisibility();
     invalidate();
   },
   onVariant: () => {
@@ -160,10 +155,12 @@ const batteries = stage.batteries = createBatteryHandling({$, state, stage, part
 export const views = createViews({ $, state, parts, stage, packages, cam, transport, audio, invalidate, clearTour: () => tour.clear(), tourPosition: () => tour.position, tourSteps: config.viewer.tourSteps,
   clearInspectionContext: () => inspect.clearInspectionContext(), select: (part) => inspect.select(part),
   onExterior: () => { inspect.refreshPartInformation(); } });
+stage.readout = createReadout({$, state, parts});
+stage.presentation = createPresentation({$, state, packages, views, syncBackdrop});
 const catalogData = listData();
 export const inspect = createInspect({ $, state, parts, stage, packages, cam, views, clearTour: () => tour.clear(), reset, updateParts, detailsData: () => ({measured: modelData().measured, rows: masterList.rows, levels: catalogData.levels}), onPartShown: (id, details) => masterList.showPart(id, details.confirmation) });
 // Picking a modelled row of the parts list shows that part; a cassette row also shows its cassette.
-const masterList = createMasterList({ $, data: catalogData, exterior: () => state.exterior, pickPart: (row, source) => {
+const masterList = createMasterList({ $, data: catalogData, showRow:row=>stage.evidence?.includeRow(row) ?? true, marker:id=>stage.evidence?.label(id) || "", exterior: () => state.exterior, pickPart: (row, source) => {
   const part = parts.find((p) => p.data.id === row.part_id);
   const data = part?.data || model?.parts.find(p => p.id === row.part_id);
   if (data?.is_cassette && row.variant) {
@@ -181,11 +178,18 @@ const masterList = createMasterList({ $, data: catalogData, exterior: () => stat
   inspect.focusPart();
   views.sync();
 } });
+stage.evidence = createEvidence({$, state, data:catalogData.evidence, views, packages,
+  refresh:()=>{ inspect.search(); masterList.refresh(); }});
 export const tour = createTour({ $, state, parts, getTransmission: () => transmission, steps: config.viewer.tourSteps, views, cam, invalidate });
 export function saveViewerPreferences() {
   savePreferences({labels:state.labels,motionCues:Boolean(motionCueEnabled.value)});
 }
 export function invalidate() {
+  if (!dirty && frameNumber) {
+    const data = $("stage").dataset;
+    const last = JSON.parse(data.test || "null");
+    if (last?.settled) data.test = JSON.stringify({...last, settled:false});
+  }
   dirty = true;
   // The bench moves just the tool and selected part, with no pose smoothing.
   settleUntil = state.benchActive ? 0 : performance.now() + 3e3;
@@ -199,12 +203,14 @@ function wakeRenderer() {
   framePending = true;
   requestAnimationFrame(animate);
 }
-export function reset() {
+export function reset(temporary = false) {
   if (state.graphicsUnavailable || !renderer) return;
   transport.cancelControlHold();
   $("controlCamera").value = "";
   tour.clear();
-  const sound = { audioEnabled: state.audioEnabled, audioSource: state.audioSource };   // Reset keeps the sound choice, as it keeps the appearance
+  stage.evidence.clear();
+  if (!temporary) { stage.links?.exit(); state.readout = false; stage.presentation.reset(); }
+  const sound = { audioEnabled: state.audioEnabled, audioSource: state.audioSource, muted:state.muted };   // Reset keeps the sound choice, as it keeps the appearance
   resetOperating(state);
   cam.setPanMode(false);
   Object.assign(state, sound);
@@ -233,41 +239,9 @@ export function reset() {
   cam.preset("assembled");
   views.sync();
 }
-// Automatic shut-off: which parts take part, and where each stands. The cam on the third gear pushes the shut-off
-// lever out once a turn, in every mode (motion-rules.mjs). In PLAY, when the reel stalls, the detection lever falls
-// back and the lever's teeth mesh with the gear; the gear then carries the lever along and it turns release lever C.
-const shutOff = config.roles.autoStop, shutOffRole = Object.fromEntries(["lever", "detector", "release"].flatMap((role) => shutOff[role].map((id) => [id, role])));
-function shutOffWeights(role) {
-  const phase = parts.find((p) => p.data.id === shutOff.cam)?.phase ?? 0;
-  return shutoffWeights(role, phase, {...autoStopProgress(state), pull:state.detectorPull});
-}
-const mixPoses = (p, weights, s) => weights.reduce((sum, [name, w]) => { const total = sum.w + w; if (w > 0) { sum.p.lerp(p.poses[name].p, w / total); sum.q.slerp(p.poses[name].q, w / total); sum.w = total; } return sum; }, { p: p.poses[weights[0][0]].p.clone(), q: p.poses[weights[0][0]].q.clone(), s, w: 0 });
-// A part that rides the rig is built from what its rig members do: each member's turn and shift are blended, then applied outermost
-// first to the part as it stands at STOP. That keeps a gear on its arm's arc, and turning with it, all the way from one position to the next.
-const linkM = new T.Matrix4(), linkR = new T.Matrix4(), linkS = new T.Vector3(), linkShift = new T.Vector3();
-function followLinks(p, weights, smoothing) {
-  linkM.identity();
-  for (const link of p.links) {
-    let a = 0; linkShift.set(0, 0, 0);
-    for (const [name, w] of weights) { a += w * link.poses[name].a; linkShift.addScaledVector(link.poses[name].t, w); }
-    // The rack has a separate slide. Keep its travel independent of arm lift.
-    if (p.data.id === "STF-012" && link === p.links[1] && link.poses.shutoff_tripped)
-      linkShift.lerpVectors(link.poses.play.t, link.poses.shutoff_tripped.t, autoStopProgress(state).trip);
-    link.a += (a - link.a) * smoothing; link.t.lerp(linkShift, smoothing);
-    linkM.multiply(linkR.makeTranslation(link.t.x + link.pivot.x, link.t.y + link.pivot.y, link.t.z + link.pivot.z)).multiply(linkR.makeRotationAxis(link.axis, link.a)).multiply(linkR.makeTranslation(-link.pivot.x, -link.pivot.y, -link.pivot.z));
-  }
-  linkM.multiply(p.stopMatrix).decompose(p.baseP, p.baseQ, linkS);
-}
-// During cue/review the PLAY button, forward lever and its joint remain
-// latched. The pinch roller and idler still withdraw for winding.
-const playLatch = new Set(["CTL-03","FCL-001","FCL-010","FCL-011","JNT-001","JNT-010","JNT-020","LVB-001","LVB-002","LVB-010"]);
 let previousTapePosition = 0;
 function updateParts(dt, drive = null, snapPose = false, advanceCassette = false) {
-  const smoothing = snapPose ? 1 : 1 - Math.exp(-dt * config.viewer.poseSmoothingRate), pose = transport.poseName();
-  // The key and its contacts use the same eased travel, also at low speed.
-  // A STOP that committed this frame begins its return on the next stroke.
-  const travel = !state.stroke || state.tour >= 0 ? smoothing :
-    state.stroke.mode === state.mode ? state.stroke.alpha : 0;
+  const smoothing = snapPose ? 1 : 1 - Math.exp(-dt * config.viewer.poseSmoothingRate);
   // A running deck can only pull a fully seated cassette. Keep the case
   // presentation smooth but put the media on/off the shafts as a unit.
   displayService = T.MathUtils.lerp(displayService, state.view === "service" ? 1 : 0, smoothing);
@@ -279,57 +253,12 @@ function updateParts(dt, drive = null, snapPose = false, advanceCassette = false
   const coverTarget = ["exploded", "catalog"].includes(state.view) ? 0 : Number(state.batteryOpen);
   displayBattery = T.MathUtils.lerp(displayBattery, coverTarget, smoothing);
   if (Math.abs(displayBattery - coverTarget) < 1e-4) displayBattery = coverTarget;   // loose cells wait for the cover's exact end
-  const battery = batterySequence(displayBattery), eject = ejectTravel(state), contact = model.parts.find((p) => p.ejectContact)?.ejectContact;
+  const battery = batterySequence(displayBattery);
   const playerParts = parts.reduce((n, q) => n + (q.accessory ? 0 : 1), 0);   // the separation stagger counts the player's parts only
   for (const key in plugMotion) { const target = plugTarget(state, key); stepPlug(plugMotion[key], target, snapPose || target !== state[key] ? Infinity : dt, config.accessories.plugSeconds); }   // hidden or separated: unplugged at once
   if (updateJack(state, plugMotion.adapter, batteryRelease)) views.sync();
   updateOperationIndicator(indicatorMaterials, state);
-  // Advance the cam before sampling its follower, independent of part order.
-  if (drive?.motor || drive?.coast) {
-    const running = {...state, displayExplosion, displayRadial};
-    for (const p of parts) p.phase += spinIncrement(p, drive, running);
-  }
-  const latch = playLatchMotion(state);
-  for (const p of parts) {
-    const latchedPart = playLatch.has(p.data.id);
-    const held = latchedPart && latch.held;
-    const partTravel = latchedPart && state.stroke && state.tour < 0 ? latch.alpha : travel;
-    const targetPose = state.view === "service" && p.data.rest_when_separated ? "stop" : held ? "play" : pose;
-    p.deformPlay = T.MathUtils.lerp(p.deformPlay || 0, held || state.mode === "play" ? 1 : 0, partTravel);
-    let base = p.poses[targetPose];
-    if (p.data.is_cassette && cassette.active) base = p.poses.stop;
-    else if (p.data.is_cassette && state.media !== "removed" && contact) {
-      base = { ...base, p: p.poses[state.door ? "open" : "stop"].p.clone() };
-      base.p.z += cassetteLift(contact, eject);
-    }
-    if (config.roles.stopTranslation.includes(p.data.id)) base = { ...base, p: p.poses.stop.p.clone().lerp(p.poses.eject.p, state.stopTravel || 0) };
-    const plug = p.accessory && plugMotion[plugOf[p.data.assembly]], plugged = plug && plug.shown !== "out" && p.plugPoses?.[plug.shown];
-    if (plugged) base = { p: plugged[0].p.clone().lerp(plugged[1].p, plug.insertion), q: plugged[1].q, s: plugged[1].s };   // the plug slides straight in
-    const staged = shutOffRole[p.data.id] && shutOffStaged(shutOffRole[p.data.id], state.mode) && p.poses.shutoff_tripped ? shutOffWeights(shutOffRole[p.data.id]) : null;
-    if (staged && !p.links) base = mixPoses(p, staged, base.s);
-    if (p.batteryHinge) {
-      const q = p.poses.stop.q.clone().slerp(p.poses.battery_open.q, battery.open);
-      base = { ...base, q, p: applyHingePose(p.batteryHinge, q) };
-    }
-    if (p.data.id === config.roles.batteryLatch) base = { ...base, p: p.poses.stop.p.clone().lerp(p.poses.battery_release.p, battery.release) };
-    const follow = staged && (shutOffRole[p.data.id] !== "release" || state.autoStop) ? 1 : p.keyDriven ? partTravel : smoothing;
-    if (p.links) followLinks(p, staged || [[targetPose, 1]], follow);
-    else if (p.batteryHinge || p.accessory) p.baseQ.copy(base.q);   // accessories cut to their places
-    else p.baseQ.slerp(base.q, follow);
-    if (p.hinge) {
-      p.baseQ.normalize();
-      if (state.door && cassette.eligible && p.baseQ.angleTo(p.hinge.openQuaternion) <= OPEN_TOLERANCE)
-        p.baseQ.copy(p.hinge.openQuaternion);
-    }
-    if (p.batteryHinge) applyHingePose(p.batteryHinge, p.baseQ, p.baseP);
-    else if (p.hinge) applyHingePose(p.hinge, p.baseQ, p.baseP);
-    else if (config.roles.instantTranslation.includes(p.data.id) || p.accessory || p.data.is_cassette && (cassette.active || state.media !== "removed" && contact)) p.baseP.copy(base.p);
-    else if (!p.links) p.baseP.lerp(base.p, follow);
-    p.group.scale.copy(base.s);
-  }
-  updateLeverSpring?.();
-  updateRearLinkage?.(packages.draws);
-  const indexed = solveWind?.(resetMesh || state.tour >= 0 && (state.paused || dt === 0));
+  motion.solve({dt, smoothing, drive, battery, displayExplosion, displayRadial, resetMesh});
   resetMesh = false;
   const head = parts.find(p => p.data.id === "BAY-060");
   const headRetreat = head ? head.baseP.x - head.poses.play.p.x : Infinity;
@@ -341,17 +270,7 @@ function updateParts(dt, drive = null, snapPose = false, advanceCassette = false
   const loose = cassette.active;
   const seated = state.media === "loaded" && state.view === "assembled" && !displayExplosion && !displayRadial;
   for (const p of parts) {
-    const a = p.reference;
-    p.displayAngle = indexed?.get(p.data.id) ?? p.phase;
-    if (a) {
-      tempQ.setFromAxisAngle(a.axis, p.displayAngle);
-      tempV.copy(a.center).applyQuaternion(tempQ).negate().add(a.center).multiply(p.group.scale).applyQuaternion(p.baseQ);
-      p.group.position.copy(p.baseP).add(tempV);
-      p.group.quaternion.copy(p.baseQ).multiply(tempQ);
-    } else {
-      p.group.position.copy(p.baseP);
-      p.group.quaternion.copy(p.baseQ);
-    }
+    motion.place(p);
     const d = p.data;
     if (loose && d.is_cassette) {
       // Replace any initial EJECT lift or residual separation with the
@@ -370,19 +289,9 @@ function updateParts(dt, drive = null, snapPose = false, advanceCassette = false
       if (looseCells && isCell(p)) p.group.position.add(batteries.offsetFor(p));
     }
     for (const mesh of p.group.children) {
-      const g = mesh.geometry, deformation = g?.userData.nativeDeformation;
-      if (g?.userData.nativeArticulation) applyArticulation(mesh, g.userData.nativeArticulation, eject);
+      motion.deform(p, mesh);
       mesh.userData.followHead?.(headRetreat, seated);
       if (mesh.userData.tapePath) stepTapePath(mesh, state.tapePosition, previousTapePosition, motionCueEnabled.value);
-      if (!deformation) continue;
-      const target = deformationWeights(deformation, { ...state, pose, playTravel: springTravel(deformation.owner,p.deformPlay), batteryRelease: battery.release, stopTravel: state.stopTravel, shutoff: config.deformation.channels.shutoff.includes(deformation.owner) ? shutOffWeights("lever") : null, plugs: plugMotion }), previous = mesh.userData.deformationWeights;
-      const powerLeaf = state.stroke && (state.view === "assembled" || state.view === "service") && /^SWT-00[247]$/.test(deformation.owner);
-      const weights = powerLeaf ? [switchTravel(state)] :
-        target.map((v, i) => config.deformation.channels.transport.includes(deformation.owner) && previous ? T.MathUtils.lerp(previous[i], v, travel) : v);
-      if (!previous || weights.some((v, i) => Math.abs(v - previous[i]) > 1e-7)) {
-        weights.forEach((w, i) => { mesh.morphTargetInfluences[i] = w; });   // blended on the GPU (app-packages.mjs)
-        mesh.userData.deformationWeights = weights;
-      }
     }
   }
   previousTapePosition = state.tapePosition;
@@ -441,7 +350,8 @@ function animate(now) {
 }
 
 function advancePlayer(now, wallDt, moving) {
-  const thirdGear = parts.find(p => p.data.id === shutOff.cam);
+  stage.readout.before(now,moving);
+  const thirdGear = parts.find(p => p.data.id === config.roles.autoStop.cam);
   if (state.tour < 0) beginStroke(state, wallDt, reducedMotion.matches || state.explode > 0 || state.radial > 0);
   const transportStep = state.tour >= 0 ? null : driveFrame(state, wallDt, thirdGear, transmission);
   if (state.explode === 0 && state.radial === 0 && state.tour < 0) {
@@ -455,6 +365,7 @@ function advancePlayer(now, wallDt, moving) {
   const { final, snapPose } = settling({ now, settleUntil, moving, reducedMotion: reducedMotion.matches });
   if (final) settleUntil = 0;
   updateParts(wallDt, transportStep, snapPose, true);
+  stage.readout.update(now,wallDt);
 }
 
 function drawFrame(wallDt, start, moving, active) {
@@ -464,14 +375,16 @@ function drawFrame(wallDt, start, moving, active) {
   if (rearLight.castShadow !== rear) {
     frontLight.castShadow = !rear;
     rearLight.castShadow = rear;
-    scene.environmentIntensity = rear ? .49 : .8;
     fillLight.intensity = rear ? .68 : 1.3;
     rearLight.intensity = rear ? 2.65 : 1.9;
   }
+  scene.environmentIntensity = stage.presentation.environment(rear ? .49 : .8);
   renderer.render(scene, camera);
   labels.update(displayRadial);
   if(state.benchActive)stage.bench.project();
-  dirty = false;
+  // The frame which ends a motion can start out moving. Give it one more
+  // pass to publish the final pose, even when no settling deadline remains.
+  dirty = Boolean(moving);
   frameNumber++;
   const renderMs = performance.now() - start, sampleKey = state.view + "/" + state.mode;
   if (metrics.sampleKey !== sampleKey) {
@@ -489,9 +402,10 @@ function drawFrame(wallDt, start, moving, active) {
   audio.sync(state);
   // Publish every completed render: a slow renderer can become idle before
   // the throttled UI update reaches its fifteenth frame.
-  $("stage").dataset.test = JSON.stringify({ settled: !settleUntil && !moving && !cam.moving && !cassette.moving && !batteries.moving,
+  $("stage").dataset.test = JSON.stringify({ settled: !settleUntil && !moving && !cam.moving && !cassette.moving && !batteries.moving &&
+      !stage.bench?.moving && !packages.loadingGeometry && !plugMoving(state, plugMotion) && !stage.links?.pending,
     cassettePhase: cassette.phase, cassetteTarget: cassette.target, cassetteOffset: cassette.offset.toArray(), doorOpen: cassette.doorOpen, cells: state.cells, cellsPhase: batteries.phase, cellsTarget: batteries.target, cellsOffset: batteries.offset.toArray(), mode: state.mode, view: state.view, door: state.door, media: state.media, batteryOpen: state.batteryOpen, batteryProgress: displayBattery, stopTravel: state.stopTravel, ejectTravel: ejectTravel(state), stopCycle: state.stopCycle?.kind || null, explode: displayExplosion, radial: displayRadial, cassetteVariant: state.cassetteVariant, cassetteReady: packages.loaded.has("cassette"), batteryCaseReady: packages.loaded.has("exterior"), paused: state.paused, tour: state.tour, visible: parts.filter((p) => p.group.visible).length, volumeLeft: state.volumeLeft, volumeRight: state.volumeRight, tone: state.tone, hotline: state.hotline, assemblyLabels: labels.visibleAssemblies(), frames: frameNumber, phase: parts.find((p) => p.data.id === "MEC-011")?.phase, draws: renderer.info.render.calls, triangles: renderer.info.render.triangles, near: camera.near, far: camera.far, pixelRatio: renderer.getPixelRatio() });
-  if (frameNumber % 15 === 0 || !active) {
+  if (frameNumber % 15 === 0 || !active || (!moving && !settleUntil)) {
     $("tapePosition").value = state.tapePosition;
     $("tapeValue").textContent = Math.round(state.tapePosition * 100) + "%";
     const mean = metrics.frames.reduce((a, v) => a + v.interval, 0) / Math.max(1, metrics.frames.length);
@@ -507,7 +421,7 @@ function appearanceSnapshot() {
     if (!object.material) return;
     const assigned = Array.isArray(object.material) ? object.material : [object.material];
     [...assigned, ...(object.userData.cueMaterials || [])].forEach(material => materialSet.add(material));
-    assignments.push({object: object.uuid, materials: assigned.map(material => material.uuid)});
+    assignments.push({object: object.uuid, id: p.data.id, visible:object.visible, renderOrder:object.renderOrder, castShadow:object.castShadow, materials: assigned.map(material => material.uuid)});
   });
   const lights = [];
   scene.traverse(object => { if (object.isLight) lights.push(object.toJSON()); });
@@ -515,7 +429,7 @@ function appearanceSnapshot() {
   return {
     pending: {stopCycle: state.stopCycle, autoStop: state.autoStop},
     camera: {type: camera.type, position: camera.position.toArray(), quaternion: camera.quaternion.toArray(),
-      zoom: camera.zoom, projectionMatrix: camera.projectionMatrix.toArray(), target: orbit.target.toArray()},
+      up:camera.up.toArray(), zoom: camera.zoom, projectionMatrix: camera.projectionMatrix.toArray(), target: orbit.target.toArray()},
     materials: [...materialSet].map(material => material.toJSON(materialMeta)), assignments, lights,
     renderer: {toneMapping: renderer.toneMapping, toneMappingExposure: renderer.toneMappingExposure, outputColorSpace: renderer.outputColorSpace},
     environment: {id: scene.environment?.uuid, intensity: scene.environmentIntensity, rotation: scene.environmentRotation.toArray()},
@@ -599,36 +513,27 @@ export async function init() {
           m.needsUpdate = true;
         }
       });
+      if (state.evidence) views.updateVisibility();
       invalidate();
     };
     selector.onchange = applyWraps;
     applyWraps();
     for (const data of model.parts) {
-      const group = new T.Group();
-      group.name = data.id;
-      scene.add(group);
-      const poses = Object.fromEntries(Object.entries(data.poses).map(([k, [p2, q, s]]) => [k, { p: V(p2), q: Q(q), s: V(s) }]));
-      const refdata = Object.values(data.spin)[0], reference = refdata ? { axis: V(refdata.axis).normalize(), center: V(refdata.center) } : null;
-      const spin = Object.fromEntries(Object.entries(data.spin).map(([k, s]) => [k, { rate: s.rate * (config.viewer.rotationScale ?? 1) * (reference ? V(s.axis).normalize().dot(reference.axis) : 1) }]));
-      const links = data.links ? data.links.map((l) => ({ pivot: V(l.pivot), axis: V(l.axis).normalize(), poses: Object.fromEntries(Object.entries(l.poses).map(([k, [a, ...t]]) => [k, { a, t: V(t) }])), a: 0, t: new T.Vector3() })) : null;
-      const p = { data, group, poses, baseP: poses.stop.p.clone(), baseQ: poses.stop.q.clone(), phase: 0, reference, spin, hinge: createDoorMotion(data), batteryHinge: createDoorMotion(data, { battery: true }), family: family(data), accessory: config.accessories.assemblies.includes(data.assembly), plugPoses: data.plugPoses ? Object.fromEntries(Object.entries(data.plugPoses).map(([k, ends]) => [k, ends.map(([p2, q, s]) => ({ p: V(p2), q: Q(q), s: V(s) }))])) : null, links, stopMatrix: new T.Matrix4().compose(poses.stop.p, poses.stop.q, poses.stop.s) };
-      p.keyDriven = !data.is_cassette && !p.accessory && ["play","ff","rew"].some(mode =>
-        poses[mode] && (poses[mode].p.distanceToSquared(poses.stop.p) > 1e-10 || poses[mode].q.angleTo(poses.stop.q) > 1e-5));
+      const p = createMotionPart(data);
+      scene.add(p.group);
       labels.addPart(p, () => {
         tour.clear();
         inspect.select(p);
         views.sync();
       });
       const bounds = data.authoritativeBounds, center = new T.Vector3().addVectors(V(bounds.min), V(bounds.max)).multiplyScalar(0.5);
-      const inverse = new T.Matrix4().compose(poses.stop.p, poses.stop.q, poses.stop.s).invert();
+      const inverse = p.stopMatrix.clone().invert();
       p.labelPoint = center.applyMatrix4(inverse);
       parts.push(p);
     }
     state.motorCircuit = motorCircuit(parts);
     ({transmission, fitBelt: stage.fitBelt} = createDrive(parts));
-    updateRearLinkage = createRearLinkage(parts);
-    solveWind = createWindMesh(parts);
-    updateLeverSpring = createLeverSpring(parts);
+    motion = createMotionSolver({state, parts, cassette, plugMotion, draws: packages.draws});
     orbit = new ModelOrbitControls(camera, $("canvas"));
     cam.setPanMode(false);
     orbit.addEventListener("start", () => {
@@ -694,8 +599,6 @@ export async function init() {
         $("boardContexts").append(b);
       }
     }
-    views.setExterior(new URLSearchParams(location.hash.slice(1)).get("exterior"));
-    inspect.applyPartLink();
     $("loading").hidden = true;
     $("shell").setAttribute("aria-busy", "false");
     audio.preload();   // the music is the chosen sound; read it now so the first press can start it
@@ -708,8 +611,12 @@ export async function init() {
     stage.bench=createServiceBench({$,state,stage,views,parts,packages,cam,reset,invalidate,
       prepareBench:()=>updateParts(0,null,true)});
     cam.bench=stage.bench;
+    inspect.registerServiceContexts();
+    stage.links = createLinks({$, state, stage, parts, views, packages, inspect, transport, cam, reset, updateParts});
+    stage.links.route(new URLSearchParams(location.hash.slice(1)));
+    createLocalTape({$, state, audio, transport, views});
     transport.installPointers();
-    Object.defineProperty(window, "portableTapePlayer", { value: Object.freeze({ snapshot({appearance = false} = {}) {
+    Object.defineProperty(window, "portableTapePlayer", { value: Object.freeze({ snapshot({appearance = false, motion = false} = {}) {
       const values = Object.fromEntries(Object.entries(state).filter(([key2, value]) => key2 !== "selected" && (value === null || ["number", "string", "boolean"].includes(typeof value))));
       const rect = $("canvas").getBoundingClientRect();
       const controls = Object.fromEntries(Object.keys(CONTROL_BINDINGS).map((id) => {
@@ -722,7 +629,7 @@ export async function init() {
         return [id, { x, y, inFrustum: point.z >= -1 && point.z <= 1 && point.x >= -1 && point.x <= 1 && point.y >= -1 && point.y <= 1, axis: transport.controlScreenAxis(id) }];
       }));
       const lettering = packages.draws.filter((m) => m.userData.versions).map((m) => m.userData.part.data.id + " " + m.userData.versions.join("+") + (m.visible ? " shown" : " hidden")).sort();
-      return JSON.parse(JSON.stringify({ ready: !state.graphicsUnavailable, bench:stage.bench?.snapshot(), state: { ...values, powerSource: powerSource(state), selectedId: state.selected?.data.id || null }, lettering, loaded: [...packages.loaded], renderedFrames: frameNumber, packageErrors: metrics.packageErrors, diagnostics: { ...sessionDiagnostics(), integrityNotChecked: uncheckedFiles() }, audio: { ...audio.status, source: state.audioSource, music: audio.music, level: audio.level() }, plugs: plugMotion, ...(appearance ? {appearanceInvariant: appearanceSnapshot()} : {}), controls, parts: parts.map((p) => ({ id: p.data.id, visible: p.group.visible, position: p.group.position.toArray(), quaternion: p.group.quaternion.toArray(), scale: p.group.scale.toArray(), phase: p.displayAngle ?? p.phase, faceAngle:p.faceAngle, deformation: p.group.children.filter((m) => m.userData.deformationWeights).map((m) => m.userData.deformationWeights) })) }));
+      return JSON.parse(JSON.stringify({ ready: !state.graphicsUnavailable, bench:stage.bench?.snapshot(), state: { ...values, powerSource: powerSource(state), selectedId: state.selected?.data.id || null }, lettering, loaded: [...packages.loaded], renderedFrames: frameNumber, packageErrors: metrics.packageErrors, diagnostics: { ...sessionDiagnostics(), integrityNotChecked: uncheckedFiles() }, audio: { ...audio.status, source: state.audioSource, music: audio.music, level: audio.level() }, plugs: plugMotion, ...(motion ? {motion:Object.fromEntries(parts.map(p=>[p.data.id,samplePart(p)]))} : {}), ...(appearance ? {appearanceInvariant: appearanceSnapshot()} : {}), controls, parts: parts.map((p) => ({ id: p.data.id, visible: p.group.visible, position: p.group.position.toArray(), quaternion: p.group.quaternion.toArray(), scale: p.group.scale.toArray(), phase: p.displayAngle ?? p.phase, faceAngle:p.faceAngle, deformation: p.group.children.filter((m) => m.userData.deformationWeights).map((m) => m.userData.deformationWeights) })) }));
     } }), writable: false, configurable: false });
   } catch (err) {
     console.error(err);

@@ -4,6 +4,10 @@ The first Walkman, rebuilt in 3D. Press play and the tape runs. Open it up and t
 
 ### [▶ Play it in your browser](https://neovibes.github.io/TPS-L2/)
 
+[Tape path](https://neovibes.github.io/TPS-L2/#demo=tape-path) · [Automatic shut-off](https://neovibes.github.io/TPS-L2/#demo=autostop) · [Take apart](https://neovibes.github.io/TPS-L2/#demo=bench) · [Exploded](https://neovibes.github.io/TPS-L2/#demo=exploded)
+
+Each demonstration opens at rest. Choose **Replay demonstration** to start over. For the tape path and automatic shut-off, Replay also presses PLAY. Use **Explore → Display → Shell opacity** to see through the assembled case. Under **Camera** or in a part’s details, **Copy current view link** shares the framing, lettering, cassette, opacity, inspection and selection. Shared views open paused with sound off. On disk, on localhost and in the single file, paste the copied fragment after another copy’s address.
+
 [![The Sony TPS-L2 in its three versions, Early, Intermediate and Later](publish/github/three-versions.png)](https://neovibes.github.io/TPS-L2/)
 
 Sony launched the TPS-L2 in 1979. It has two headphone sockets, so two people could listen together, and an orange **Hot Line** button so they could talk over the music. This model covers the three versions of the lettering, from the first **STEREO** players to the later **WALKMAN** lid.
@@ -66,6 +70,8 @@ Use Chrome or Safari. Firefox is untested.
 
 In PLAY the forward idler drives the take-up clutch. The capstan pulls the tape at 4.76 cm/s at 1×. Each reel changes speed as its tape pack grows or shrinks. **Explore → Tape position → End** during PLAY shows automatic shut-off. The reels stall, the cam drives the release rack and the key returns to STOP.
 
+The curved follower shoe and the two possible rack entries at 320° and 0° are fitted estimates. Both clear the cam in the model. Available footage hides the first tooth that catches the rack, so the timing on a real player remains uncertain. You can [replay the motion in Blender](edit/EDITING.md#play-the-transport-in-blender) to inspect the contact and the release.
+
 During PLAY, hold **FF** to cue or **REW** to review. Release to resume playback. From STOP, either wind key latches. The winding tyre takes power from the flywheel rim and the gears select a reel. At the tape limit the reels stop while the motor and belts continue running. Press **■** to stop.
 
 In **Assembled**, open the door. Press **■** again to raise the cassette, or tap it to take it out directly. To put it back, tap it, drag it onto the bay or closed door, or Tab to **Insert cassette** and press Enter or Space. The door stays fully open.
@@ -126,6 +132,10 @@ Open **Parts** and select an object or search by name, ID, Sony reference or par
 **Full parts list** covers **575 physical pieces** and **360 Sony catalogue entries**. Filter by **Modelled**, **To make**, **Not in this unit** or **Not part of the player**. Select a row to see the mounting notes and available drawing references. **Download the list (CSV)** saves the [full list](view/master-parts.csv). Variants and catalogue rows can give several lines for one piece.
 
 Of the 575 pieces, 565 are modelled and ten screws remain to make. The bench illustrates possible positions for four of those screws, P-0565, P-0566, P-0569 and P-0571. They remain unmodelled in the physical inventory. The [ledger](edit/parts-ledger.csv) records the uncertainties.
+
+In **Parts → Evidence view**, the colour describes individual dimensions. Filter for failing targets, unverified dimensions or mixed evidence. Select a part to see each basis and outcome separately from overall confirmation. **Clear filter** restores the current scope. Closing Parts removes the colours.
+
+Use **Explore → Load tape** or drop an audio file on the stage. The browser plays it locally from the current tape time. It stays off the network, out of links and out of storage. Reloading forgets the file. A short recording leaves silence on the rest of the side. A longer one stops at the end of the side.
 
 **Copy part details** includes the selected variant and the basis for its dimensions. **Copy part link** on a public site shares a link like [this one for the motor label](https://neovibes.github.io/TPS-L2/#part=MTR-051). Local copies offer **Copy part ID** to keep file paths private. Use **Collapse details** for more room on small screens. If 3D fails, the catalogue remains available with a **Reload viewer** control. Even if the model metadata is missing, the embedded full list and CSV still work.
 

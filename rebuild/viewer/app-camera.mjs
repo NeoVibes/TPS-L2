@@ -399,6 +399,24 @@ export function createCamera({ $, state, parts, stage, layout, invalidate, reduc
     camera.updateMatrixWorld();
   }
 
-  return { to, setProjection, setPanMode, preset, fitCassette, refitCassette, fitCells, refitCells, fitExploded, controlView, handleKey, step, stop: () => { tween = null; }, get moving() { return Boolean(tween); },
+  function restore(view) {
+    setProjection(view.projection);
+    tween = cassetteFit = cellsFit = null;
+    const {camera, orbit} = stage;
+    camera.position.fromArray(view.position);
+    orbit.target.fromArray(view.target);
+    camera.up.fromArray(view.up).normalize();
+    camera.zoom = view.zoom;
+    if (camera.isOrthographicCamera) {
+      const top = view.extent, right = top * camera.aspect;
+      Object.assign(camera,{top, bottom:-top, right, left:-right});
+      updateZoomLimits();
+    }
+    camera.lookAt(orbit.target);
+    camera.updateProjectionMatrix();
+    orbit.update();
+    invalidate();
+  }
+  return { restore, to, setProjection, setPanMode, preset, fitCassette, refitCassette, fitCells, refitCells, fitExploded, controlView, handleKey, step, stop: () => { tween = null; }, get moving() { return Boolean(tween); },
     updateClipRange: () => updateClipRange(stage.camera, stage.orbit.target) };
 }

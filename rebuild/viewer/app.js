@@ -318,9 +318,7 @@ window.addEventListener("hashchange", (event) => {
   // Leaving the bench resets the player and clears the current inspection URL.
   const params = new URLSearchParams(new URL(event.newURL || location.href).hash.slice(1));
   cancelPending();
-  cam.bench?.leave();
-  views.setExterior(params.get("exterior") || model?.exterior?.default);
-  inspect.applyPartLink(params);
+  inspect.routeLink(params);
 });
 window.addEventListener("blur", transport.cancelControlHold);
 $("canvas").addEventListener("webglcontextlost", (e) => {

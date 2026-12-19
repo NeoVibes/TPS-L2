@@ -13,6 +13,6 @@ export function frameState({now, settleUntil, dirty, moving, cameraMoving, plugs
 
 /** final: this is the last frame of settling. snapPose: put the parts exactly at rest, which a running transport never does. */
 export function settling({now, settleUntil, moving, reducedMotion}) {
-  const final = settleUntil > 0 && now >= settleUntil;
+  const final = settleUntil > 0 && (now >= settleUntil || (reducedMotion && !moving));
   return {final, snapPose: reducedMotion || (final && !moving)};
 }

@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "scenarios": [
+    "play",
+    "ff",
+    "rew",
+    "cue",
+    "review",
+    "ff_to_rew",
+    "side_end",
+    "wind_end",
+    "power_lost",
+    "stop",
+    "original",
+    "detailed"
+  ],
+  "before": {
+    "../edit/Portable Tape Player.blend": "7c40c8928a564ec3300dec236628c5c9205b5b668564b8f1fea4cc77dbb1387b",
+    "../view/geometry/model.js": "df5c8f5c6e7bc57d1e77e0cf244762f20eb6699ea4774c8454bceadd59ed2a3f",
+    "samples": "31d7335c2a5b91dd1f7c2b72eee4520c808c3ce4d8a6a2b87e0273f1b4a4e53f"
+  },
+  "after": {
+    "../edit/Portable Tape Player.blend": "ca514c93051ad0106b1e9b56453f0b8dbdd15beb174d3048509e15a6634666ac",
+    "../view/geometry/model.js": "482e8218c657d4c578c8c5eca51bb2cd154c3e4edee2d3410d240ad3e9b863b7",
+    "samples": "e5beefa05636a6d918bf3eef2b7906ff92e9048923939a0ab9821ea8feee74cb"
+  }
+}

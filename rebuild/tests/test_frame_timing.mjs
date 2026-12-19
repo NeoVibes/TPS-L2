@@ -38,5 +38,16 @@ test('A running transport is never snapped to rest', () => {
 
 test('With reduced motion asked for, every frame puts the parts where they belong', () => {
   assert.equal(settling({now: 1000, settleUntil: 3000, moving: false, reducedMotion: true}).snapPose, true, 'reduced motion must not glide');
-  assert.equal(settling({now: 1000, settleUntil: 3000, moving: true, reducedMotion: true}).final, false, 'reduced motion does not end settling early');
+  assert.equal(settling({now: 1000, settleUntil: 3000, moving: true, reducedMotion: true}).final, false, 'a moving scene does not end settling early');
+});
+
+test('An idle reduced-motion snap still draws its final frame, including after a missed deadline', () => {
+  for (const now of [1000,4000]) {
+    const frame = {...idle, now, settleUntil:3000, reducedMotion:true};
+    assert.equal(frameState(frame).draw,true);
+    assert.deepEqual(settling(frame),{final:true,snapPose:true});
+    assert.equal(frameState({...frame,settleUntil:0}).draw,false);
+  }
+  assert.equal(settling({...idle,now:1000,settleUntil:3000,reducedMotion:false}).final,false);
+  assert.equal(settling({...idle,now:1000,settleUntil:3000,reducedMotion:true,moving:true}).final,false);
 });

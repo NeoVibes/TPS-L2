@@ -146,3 +146,53 @@ for (const [name, after] of [['STOP', s => act(s, 'transport', {mode: 'stop'})],
   assert.equal(audio.status.state, 'error'); assert.match(audio.status.message, /retry.*test tone/);
   act(s, 'audio-source', {value: 'tone'}); audio.sync(s); assert.equal(audio.status.state, 'playing'); await audio.dispose(); }
 console.log('music: tape time and speed, drift, seek, floor, end, switching, STOP, hiding, disabling, late loads, storms, blocked starts and a missing file behave as the plan says');
+
+// Two independent recordings, one audible source. Hold Canon until after
+// choosing a local file and simulate out-of-order media readiness.
+{
+  const {audio,release}=setup({hold:true}), s=playing(1,.02);
+  audio.preload();
+  await audio.enable(s);
+  await tick();
+  const file = () => new Blob(['audio']);
+  const first = audio.loadLocal(file()), abandoned = element();
+  const second = audio.loadLocal(file()), chosen = element();
+  assert.equal(await first,false);
+  assert(!abandoned.src && !abandoned.oncanplay);
+  chosen.duration = 50;
+  chosen.oncanplay();
+  assert(await second);
+  act(s,'audio-source',{value:'local'});
+  audio.sync(s); await tick();
+  assert(!chosen.paused && chosen.currentTime === s.tapePosition*s.tapeDuration);
+  release(); await tick(); await tick();
+  assert(!chosen.paused && element().paused);
+  const bad=audio.loadLocal(file());
+  element().onerror();
+  await assert.rejects(bad);
+  assert(!chosen.paused && !element().src);
+  const t=s.tapePosition;
+  for(const key of ['muted','paused','hotline']){
+    s[key]=true;
+    audio.sync(s);
+    assert.equal(chosen.paused,key!=='hotline');
+    s[key]=false;
+    audio.sync(s);
+    await tick();
+  }
+  Object.assign(s,{cells:false,volumeLeft:.2,volumeRight:.8,tone:'low'});
+  audio.sync(s); assert(chosen.paused);
+  s.cells=true; audio.sync(s); assert(!chosen.paused);
+  assert.equal(s.tapePosition,t);
+  s.audioEnabled=false;
+  audio.sync(s);
+  const muted=audio.loadLocal(file()), replacement=element();
+  replacement.duration=1200; replacement.oncanplay(); await muted; audio.sync(s);
+  assert(!chosen.src && chosen.paused && replacement.paused);
+  s.audioEnabled=true; audio.sync(s); assert(!replacement.paused);
+  s.tapePosition=1; s.autoStop={elapsed:.001}; audio.sync(s); assert(replacement.paused);
+  const last=audio.loadLocal(file()), pending=element();
+  await audio.dispose();
+  assert(!await last && !pending.src && !replacement.src);
+  console.log('Local recordings survive delayed preload, bad replacements, mute, pause, power cuts and Hot Line. Disposal releases both files.');
+}
