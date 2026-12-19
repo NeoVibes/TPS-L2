@@ -79,6 +79,7 @@
   {"id": "cassette.reference_hole_row_to_reel_row", "value": 29.7, "tol": 0.2, "unit": "mm", "class": "standard", "basis": "ECMA-34 Fig. 4: holes 3.6 wide with one edge on the reference line, 27.9 from the hub row"},
   {"id": "cell.aa_diameter_max", "value": 14.5, "unit": "mm", "class": "standard", "basis": "IEC 60086, R6 cell"},
   {"id": "cell.aa_length_max", "value": 50.5, "unit": "mm", "class": "standard", "basis": "IEC 60086, R6 cell"},
+  {"id": "battery_cover.open_angle", "value": 130, "tol": 12, "unit": "deg", "class": "photo-measured", "parts": ["EXT-040", "EXT-041", "EXT-042"], "basis": "Wide opening from closed during cell removal, estimated from two views of one player. The hand may support it. Other players rest at smaller angles."},
   {"id": "tape.speed", "value": 47.6, "tol_pct": 2, "unit": "mm/s", "class": "documented", "basis": "Sony service manual p.7: a 3 kHz test tape must read 2,940 to 3,060 Hz"},
   {"id": "wind.c60_time", "value": 150, "tol": 15, "unit": "s", "class": "documented", "basis": "Sony service manual p.1: approx. 2 min 30 s"},
   {"id": "motor.speed_while_winding", "value": 1.0, "tol": 0.02, "unit": "of its PLAY speed", "class": "documented", "parts": ["MTR-004", "MEC-011"], "basis": "Sony service manual pp.11-12, schematic: the motor is held at speed by the CX183 servo from a frequency generator built into the motor, and nothing in the circuit changes with the mode; with no cassette the set draws 100 mA in FWD, 105 in FF and 110 in REW. So the motor runs as fast while winding as in PLAY"},

@@ -7,6 +7,7 @@ import {parseServiceCatalog} from '../viewer/service-catalog.mjs';
 import {partSearchText, copyTarget, assemblySearchEntries, serviceSearchEntries, serviceEntriesForPart, serviceFields, validateServiceCatalog,
   resolvePartDetails, formatDimensions, formatPartDetails, detailPrecision, partExplanations} from '../viewer/part-information.mjs';
 import {parseMasterList} from '../viewer/app-master-list.mjs';
+import {PARTS, checksInPart} from '../../publish/walkthrough/parts.mjs';
 import {pageHtml} from './kit_files.mjs';
 
 const release = JSON.parse(readFileSync('config/release.json')), config = JSON.parse(readFileSync('config/model.json', 'utf8'));
@@ -34,13 +35,22 @@ assert(page.includes('id="copyFallback" readonly'), 'the page has a read-only bo
 const pages = readFileSync('../publish/github/pages.yml', 'utf8'), validate = readFileSync('../publish/github/validate.yml', 'utf8');
 assert(pages.includes('workflow_dispatch:') && !/\n\s+push:/.test(pages), 'the Pages workflow starts only when a person starts it');
 const chromium = validate.split(/\n  chromium:\r?\n/)[1]?.split(/\n  \S/)[0] ?? '';
-assert.match(chromium, /fail-fast: false/, 'both Chromium jobs must run even if one fails');
+assert.match(chromium, /fail-fast: false/, 'every Chromium job must run even if another fails');
+assert.match(chromium, /^\s+source: \[disk, hosted\]$/m, 'both modes run');
+assert.match(chromium, new RegExp('^\\s+part: \\[' + PARTS.map((_, i) => i + 1).join(', ') + '\\]$', 'm'), 'each mode runs every part once');
 assert.deepEqual([...chromium.matchAll(/- source: (\w+)\s+flag: (--\w+)/g)].map(m => m.slice(1)),
-  [['disk', '--file'], ['hosted', '--hosted']], 'each mode must run exactly once');
-assert(chromium.includes('name: chromium (${{ matrix.source }})'), 'the two checks have distinct names');
-assert(chromium.includes('name: chromium-${{ matrix.source }}-results'), 'the two reports have distinct names');
-assert(chromium.split('\n').some(line => line.trim() === 'run: node publish/walkthrough/run.mjs ${{ matrix.flag }}'),
-  'each Chromium job runs its entire mode without a check filter');
+  [['disk', '--file'], ['hosted', '--hosted']], 'each mode has its own flag');
+assert(chromium.includes('name: chromium (${{ matrix.source }} ${{ matrix.part }})'), 'the jobs have distinct names');
+assert(chromium.includes('name: chromium-${{ matrix.source }}-${{ matrix.part }}-results'), 'the reports have distinct names');
+assert(chromium.split('\n').some(line => line.trim() === 'run: node publish/walkthrough/run.mjs ${{ matrix.flag }} --part=${{ matrix.part }}'),
+  'each Chromium job runs one whole part with no other filter');
+// Together the parts run every walkthrough check once. A check no part names runs in the last part.
+const walkthroughChecks = [...readFileSync('../publish/walkthrough/run.mjs', 'utf8').matchAll(/^  async '?([\w-]+)'?\(url/gm)].map(m => m[1]);
+assert(walkthroughChecks.length > 20, 'the walkthrough checks were found');
+for (const names of [walkthroughChecks, [...walkthroughChecks, 'later']])
+  assert.deepEqual(PARTS.flatMap((_, i) => checksInPart(names, i + 1)).sort(), [...names].sort(), 'each check runs in exactly one part');
+assert(checksInPart([...walkthroughChecks, 'later'], PARTS.length).includes('later'), 'a check no part names runs in the last part');
+assert.throws(() => checksInPart(walkthroughChecks.filter(name => name !== PARTS[0][0]), 1), /no such check/, 'a part cannot name a check that is gone');
 for (const [name, text] of [['pages.yml', pages], ['validate.yml', validate]]) {
   const uses = [...text.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)].map(m => m[1]);
   assert(uses.length > 0, name + ' uses actions');

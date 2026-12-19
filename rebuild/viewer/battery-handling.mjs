@@ -1,5 +1,5 @@
-// The two cells keep their seated pose. Out of the case they share one extra
-// translation in world space, as the loose cassette does.
+// Both cells keep their seated orientation. They travel together except
+// while clearing the two cushions at the mouth of the case.
 import {Box3, Plane, Vector3, Matrix4} from "three";
 import {BATTERY_DOOR_PART_IDS} from "./door-motion.mjs";
 import {createRestGlide} from "./loose-item-glide.mjs";
@@ -7,6 +7,7 @@ import {createRestGlide} from "./loose-item-glide.mjs";
 const CELL_REACH_MM = 2;   // how far outside the cells' own space a drop still means the battery case
 const GAP_MM = 12;         // between the player and the resting cells
 const ease = x => x*x*(3-2*x);
+const ramp = x => ease(Math.max(0,Math.min(1,x)));
 const bounds = p => new Box3(new Vector3(...p.data.authoritativeBounds.min), new Vector3(...p.data.authoritativeBounds.max));
 
 export function createBatteryHandling({$, state, stage, parts, reducedMotion, invalidate, isCell, coverOpen, openCover, setCells, fit, hitTest}) {
@@ -15,31 +16,45 @@ export function createBatteryHandling({$, state, stage, parts, reducedMotion, in
   let phase = "idle", elapsed = 0, keyboard = false, inserting = false;
   let plane, grabPoint, target = false, geometry;
 
-  // Parts are populated once, after the viewer starts. The cover hinges at
-  // one end of the case: the cells leave the case away from that end, clear
-  // of the open cover, before they move beside the player.
+  // Parts are populated once, after the viewer starts.
   function layout() {
-    if (!geometry) {
+    if (!geometry || geometry.accessories !== state.accessories) {
       const cells = parts.filter(isCell);
       const seat = new Box3(), body = new Box3(), cover = new Box3(), open = new Box3();
       for (const p of cells) seat.union(bounds(p));
-      for (const p of parts) if (!p.accessory && !p.data.is_cassette && p.data.authoritativeBounds) body.union(bounds(p));
+      for (const p of parts) {
+        if (p.data.is_cassette || isCell(p) || (p.accessory && !state.accessories)) continue;
+        if (p.data.authoritativeBounds) body.union(bounds(p));
+      }
       for (const p of parts.filter(p => BATTERY_DOOR_PART_IDS.includes(p.data.id))) {
         cover.union(bounds(p));
         const {p:position, q, s} = p.poses.battery_open;
         open.union(bounds(p).applyMatrix4(new Matrix4().compose(position, q, s).multiply(p.stopMatrix.clone().invert())));
       }
       const room = seat.clone().expandByScalar(CELL_REACH_MM);
-      // The case opens toward the rear (-z). Leave it past the outside of the
-      // closed cover, sliding away from the hinge as the cover leans over it.
-      const depth = seat.max.z - cover.min.z + 2;
-      const away = Math.sign(cover.getCenter(new Vector3()).y - open.getCenter(new Vector3()).y) || 1;
-      const lift = new Vector3(0, away * .45 * depth, -depth);
+      // The lid swings past vertical. Lift towards the rear before moving across.
+      // With accessories visible the adapter projects behind the case.
+      const depth = seat.max.z - Math.min(cover.min.z, body.min.z) + 2;
+      const lift = new Vector3(0, 0, -depth);
       // Changing sides at rest, cross wholly behind the player and the open cover.
       const crossZ = Math.min(body.min.z, open.min.z) - 2 - seat.max.z;
-      geometry = {cells, seat, body, cover, room, lift, crossZ};
+      const middle = seat.getCenter(new Vector3()).y;
+      geometry = {cells, seat, body, cover, room, lift, crossZ, middle, accessories:state.accessories};
     }
     return geometry;
+  }
+  // The folded pads protrude into opposite sides of the opening. Let one
+  // cell lead by up to 4 mm so each can move inwards by 0.4 mm without
+  // meeting the other one. Use the same depth curve on return and reversal.
+  function offsetFor(part) {
+    if (phase !== "lifting" && phase !== "seating") return offset;
+    const depth = -offset.z;
+    const {min, max} = part.data.authoritativeBounds;
+    const side = (min[1] + max[1]) / 2 < layout().middle ? 1 : -1;
+    const lead = 2 * ramp(depth / 4) * ramp((12 - depth) / 4);
+    const out = depth + side * lead;
+    const inward = .4 * ramp((out - 1) / 2) * ramp((10 - out) / 3);
+    return new Vector3(0, side * inward, -out);
   }
   function eligible() {
     return !state.graphicsUnavailable && !state.benchActive && state.tour < 0 && state.uiMode === "operate" &&
@@ -251,7 +266,7 @@ export function createBatteryHandling({$, state, stage, parts, reducedMotion, in
   function restBounds() {
     return layout().seat.clone().translate(rest);
   }
-  return {rest, offset, step, sync, request, grab, move, release, cancel, restBounds, placeRest,
+  return {rest, offset, offsetFor, step, sync, request, grab, move, release, cancel, restBounds, placeRest,
     contains: point => layout().room.containsPoint(point),
     get active() { return active(); }, get eligible() { return eligible(); }, get busy() { return busy(); }, get moving() { return busy() || glide.moving; },
     get shown() { return shown(); }, get phase() { return phase; }, get target() { return target; }};

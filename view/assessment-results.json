@@ -1,9 +1,9 @@
 {
  "what": "Results of checking the model against edit/targets.json and edit/assessments.json. Written by \"npm run build\"; do not edit. Issue numbers refer to this project's GitHub issues.",
- "version": "0.3.5.1",
+ "version": "0.3.5.5",
  "bound_to": {
-  "model": "6e15240b636b710b092f02969fd75bca15e8e338cf6fb4a1405a1ce459e40af1",
-  "targets": "7d1f498b2816d358675c3080609d1b0dd4729ef9e5fc5c098c3904e2a40cbd97",
+  "model": "ce90646e357f246a92a21ffa06711296f90aab4e0fc0f1022020a37ec3b9e485",
+  "targets": "e7ab08f760122bc58edccb2dceaa0d98b8401575ee5495bf674292df6e44d025",
   "assessments": "799ed8053f15702312beb4049d62c17aad9190331f0a37970294c928c7568111",
   "service_list": "96352c370b1f27430102c61d49346858d705525a49ecfaade9ff2cacbcd7119d",
   "parts_ledger": "d27010ab4ddf42d564726ac3ad506a1fd3e3a196390aa55cc3a5cb3cf510d26e"
@@ -47,7 +47,7 @@
    "no data": 0
   },
   "motion": {
-   "pass": 81,
+   "pass": 82,
    "fail": 0,
    "info": 7,
    "no data": 0
@@ -155,6 +155,13 @@
    "outcome": "pass",
    "checks": [
     "cell.aa_length_max"
+   ]
+  },
+  "battery_cover.open_angle": {
+   "definition": "a6ce0cbaca7284e2",
+   "outcome": "pass",
+   "checks": [
+    "battery_cover.open_angle"
    ]
   },
   "tape.speed": {
@@ -3528,6 +3535,28 @@
    ],
    "status": "fail",
    "note": "The chassis base lies between them in the model; bringing the flywheel nearer needs the chassis plate worked out first."
+  },
+  {
+   "group": "motion",
+   "id": "battery_cover.open_angle",
+   "target": "battery_cover.open_angle",
+   "uses": [],
+   "variant": null,
+   "value": 130,
+   "expected": 130,
+   "allowed": [
+    118,
+    142
+   ],
+   "unit": "deg",
+   "class": "photo-measured",
+   "parts": [
+    "EXT-040",
+    "EXT-041",
+    "EXT-042"
+   ],
+   "status": "pass",
+   "note": "Outward rotation of the battery cover from the closed pose to the exported open pose."
   },
   {
    "group": "parts",

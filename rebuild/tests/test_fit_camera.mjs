@@ -169,6 +169,21 @@ function checkRemovalOrder(projection,direction,order){
   cam.updateClipRange();
   checkLoose(stage,state,label+' '+view);
  }
+ // The fully opened cover reaches below the closed body. Check it before
+ // removal as well, when there is no loose item to trigger a camera fit.
+ if(order.length===1){
+  dispatch({type:'battery-door',open:true});
+  assert(state.cells&&state.batteryOpen);
+  assert(cam.fitCells(direction));
+  settle('Back, cells installed');
+  resize(.45);
+  cam.fitCells([340,0,0]);
+  settle('Side, cells installed');
+  resize(1.6);
+  cam.fitCells(direction);
+  settle('Back restored');
+  dispatch({type:'battery-door',open:false});
+ }
  for(const name of order){
   stage[name].request(false);
   settle('after '+name);

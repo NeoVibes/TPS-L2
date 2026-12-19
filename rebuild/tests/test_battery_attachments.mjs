@@ -9,6 +9,16 @@ const read=p=>JSON.parse(fs.readFileSync(p)),sha=p=>createHash('sha256').update(
 const model=read('build/viewer-data/model.json'),attachmentPath='build/exports/native-checks.json',native=read(attachmentPath);
 assert(native.native_unchanged);assert.equal(native.native_sha256,model.source_sha256);
 const ids=['EXT-040','EXT-041','EXT-042'],parts=Object.fromEntries(model.parts.map(p=>[p.id,p])),hinges=Object.fromEntries(ids.map(id=>[id,createDoorMotion(parts[id],{battery:true})]));
+const target=read('../edit/targets.json').targets.find(t=>t.id==='battery_cover.open_angle');
+const check=read('../view/assessment-results.json').checks.find(c=>c.target===target.id);
+assert.equal(check.status,'pass');
+// The register gives the image uncertainty. All three exported pieces
+// must actually move through the selected angle, to export precision.
+for(const id of ids) {
+ const degrees=hinges[id].angle*180/Math.PI;
+ assert(hinges[id].axis.x < -.999999 && Math.abs(degrees-target.value)<.001,id+' opens outwards to '+target.value+' degrees');
+ assert(Math.abs(degrees-check.value)<.001,id+' agrees with the measured pose');
+}
 const scaled=structuredClone(parts['EXT-042']);scaled.poses.battery_open[2][1]+=0.01;assert.throws(()=>createDoorMotion(scaled,{battery:true}),/scale changes/);
 let maxPointError=0,comparisons=0;
 for(const sample of native.battery){

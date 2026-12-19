@@ -12,7 +12,15 @@ import {optionalModelData} from './data.mjs';
 const motionData=optionalModelData()?.motion || {controls:{},active_owner_ids:[]};   // control ranges and moving parts, sampled from the Blender file by the build
 const nativeControls=motionData.controls;
 const activeOwners=new Set(motionData.active_owner_ids);
-const descriptors=config.controls.map(c=>({...c,partIds:c.partIds.filter(id=>activeOwners.has(id)),...(c.motionPartIds?{motionPartIds:c.motionPartIds.filter(id=>activeOwners.has(id))}:{}),...(nativeControls[c.id]?{axis:nativeControls[c.id].axis,travelMm:nativeControls[c.id].travelMm,restValue:nativeControls[c.id].restValue}:{} )}));
+const descriptors=config.controls.map(c=>{
+  // The inner label faces the pointer when the cover is wide open.
+  // Every piece carried by its hinge should operate the same cover.
+  const owners=c.id==='battery-door' ? config.roles.batteryDoor : c.partIds;
+  const native=nativeControls[c.id];
+  return {...c,partIds:owners.filter(id=>activeOwners.has(id)),
+    ...(c.motionPartIds?{motionPartIds:c.motionPartIds.filter(id=>activeOwners.has(id))}:{}),
+    ...(native?{axis:native.axis,travelMm:native.travelMm,restValue:native.restValue}:{})};
+});
 export const MODEL_CONTROLS = freeze(descriptors);
 export const CONTROL_BINDINGS = freeze(Object.fromEntries(descriptors.flatMap(control => control.partIds.map(id => [id, control]))));
 const byName = new Map(descriptors.map(control => [control.id, control]));

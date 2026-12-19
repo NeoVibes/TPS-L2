@@ -11,7 +11,7 @@ the front-to-back axis, which every part in ROUND_PARTS does.
 from pathlib import Path
 import ast, json, math, sys
 import bpy, bmesh
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_io import OUT, CONFIG, bound_native, write_json, prepare_exterior, shown_by_default
 
@@ -229,6 +229,20 @@ if all(p in owners for p in ('BAT-001', 'BAT-010', 'BAT-011', 'BAT-020', 'BAT-02
         room.append(round(best, 4))
     result['battery'] = {'axes_yz': [[round(a, 3) for a in c] for c in axes], 'positive_face': round(face, 4), 'free_radius': room,
                          'spring_tips': [round(max(q[0] for q in sp), 4) for sp in springs], 'spring_bases': [round(min(q[0] for q in sp), 4) for sp in springs]}
+
+# Read the actual exported poses, independent of the controller setting.
+# Viewer quaternions are XYZW. Outward travel turns about negative world X.
+exported = json.loads((OUT / 'model.json').read_text())
+if exported['source_sha256'] != digest:
+    raise RuntimeError('The exported poses belong to a different Blender file.')
+cover = next((p for p in exported['parts'] if p['id'] == 'EXT-040'), None)
+if cover:
+    def cover_rotation(pose):
+        x, y, z, w = cover['poses'][pose][1]
+        return Quaternion((w, x, y, z)).normalized()
+    travel = cover_rotation('battery_open') @ cover_rotation('stop').inverted()
+    edge = travel @ Vector((0, 1, 0))
+    result['battery_open_deg'] = round(math.degrees(math.atan2(-edge.z, edge.y)), 4)
 
 # The tape's band across its width (the cassette's tape pack) and the bands of what it runs over at the head end: pinch roller, capstan,
 # head face, tape guide (along Y, at rest; nothing here moves along Y).

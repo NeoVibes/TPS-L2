@@ -62,9 +62,9 @@ Validate the candidate before packaging; use disposable copies for rebuild/edit 
 
   The walkthrough checks loading, layout, navigation, controls, sound, parts, the service bench, the three exterior versions, both themes and graphics fallback. It exercises the cassette and batteries on the model and through Actions. The hosted checks also simulate missing and delayed files.
 
-  Install the packages with `npm ci` in `rebuild/` and set `CHROME_BIN` if Chrome is in an unusual location. The command above runs both modes. To reproduce one CI job, add `--file` for disk or `--hosted` for the local server. Use `--only=sound,parts` to focus on specific checks.
+  Install the packages with `npm ci` in `rebuild/` and set `CHROME_BIN` if Chrome is in an unusual location. The command above runs both modes. To reproduce one CI job, add `--file` for disk or `--hosted` for the local server, and `--part=N` for one of the four parts listed in `walkthrough/parts.mjs`. Use `--only=sound,parts` to focus on specific checks.
 
-  Each run replaces `rebuild/build/walkthrough/summary.json`. During a run, `running` names the current check and `results` lists finished checks. For a release, require both `complete` and `passed` to be true on each unfiltered run. Save each summary before starting the next mode in the same folder.
+  Each run replaces `rebuild/build/walkthrough/summary.json`. During a run, `running` names the current check and `results` lists finished checks. For a release, require both `complete` and `passed` to be true on each unfiltered run, or on all four parts of a mode. Save each summary before starting the next mode in the same folder.
 - in `rebuild/`: `npm ci`, `npm run build`, `npm test`
 - `node rebuild/tools/compare.mjs "../Previous kit" . --report ../comparison.json` compares the two viewers and writes a private report. Full-resolution and native motion comparisons require working files in both copies. Check for a truncated difference list.
 - try real edits on throwaway copies:
@@ -84,7 +84,7 @@ Validate the candidate before packaging; use disposable copies for rebuild/edit 
 
 `view/` is a complete static site and works from any web host or subfolder. Serve `LICENSE` and `LICENSES.md` alongside it. Copy `publish/github/validate.yml` and `publish/github/pages.yml` to `.github/workflows/` in your repository.
 
-The validation workflow checks integrity, freshness and fast tests on macOS, Linux and Windows. Two independent Chromium jobs run on Linux, each with a 90-minute limit. Check both `chromium (disk)` and `chromium (hosted)`. Their reports are in `chromium-disk-results` and `chromium-hosted-results`. If a job stops before it uploads a report, look for the last `start` line in its log.
+The validation workflow checks integrity, freshness and fast tests on macOS, Linux and Windows. Eight independent Chromium jobs run on Linux, each with a 30-minute limit: the four parts of the walkthrough from disk, `chromium (disk 1)` to `chromium (disk 4)`, and hosted, `chromium (hosted 1)` to `chromium (hosted 4)`. With software WebGL each takes about 20 minutes. Check all eight. Their reports are in `chromium-disk-1-results` to `chromium-hosted-4-results`. A check that no part names runs in part 4. If a part grows past about 25 minutes, move a check to a shorter part in `walkthrough/parts.mjs`. If a job stops before it uploads a report, look for the last `start` line in its log.
 
 The manually triggered Pages workflow validates the committed files and includes both license notices without rebuilding. Native release checks run where the supported Blender executable and the checked-in `.blend` source are available. The build recreates working files locally and excludes them from the release.
 

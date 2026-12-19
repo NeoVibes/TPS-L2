@@ -6,7 +6,7 @@ const fast = [
   'operating_seek', 'parts_list_view', 'powered_drive', 'release_zip', 'render_quality', 'rig_links', 'secret_scan', 'spring_motion', 'stale_detection', 'stop_eject', 'tape', 'test_runner', 'theme', 'viewer_inputs', 'viewer_modules',
 ];
 const geometry = [
-  'battery_attachments', 'control_geometry', 'door_motion', 'drive_motion', 'drive_repairs', 'eject_motion', 'exploded_layout',
+  'battery_attachments', 'cell_clearance', 'control_geometry', 'door_motion', 'drive_motion', 'drive_repairs', 'eject_motion', 'exploded_layout',
   'math', 'native_deformation', 'operability', 'operation_indicator', 'owner_geometry', 'plug_fit', 'stop_eject_geometry', 'wiring_contacts', 'wiring_isolation', 'wiring_nets', 'workbench',
 ];
 export const TEST_SUITES = [

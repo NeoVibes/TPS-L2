@@ -9,7 +9,7 @@ import {beltTravel,advancePartAngle,stripeCoverage,wrapDistance} from '../viewer
 import {hasDriveSurface,makeDriveMaterial} from '../viewer/drive-materials.mjs';
 import {assertInventoryCoverage} from './inventory_contract.mjs';
 import {countGeometry} from './geometry_contract.mjs';
-import {createTransmission} from '../viewer/transmission.mjs';
+import {createDrive} from '../viewer/transmission.mjs';
 import {createOperatingState} from '../viewer/operating-state.mjs';
 import {tourMotion} from '../viewer/tour-timeline.mjs';
 const windSpeed=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../../edit/targets.json',import.meta.url),'utf8')).targets.find(t=>t.id==='motor.speed_while_winding').value;
@@ -82,7 +82,9 @@ for(const p of model.parts){
  close(spin('ff').rate,spin('play').rate*windSpeed,1e-3,'FF does not multiply motor speed: the servo holds the motor at its PLAY speed');
  close(spin('rew').rate,spin('ff').rate,1e-8,'The motor turns the same way and as fast in REW as in FF');
  const parts=portableTapePlayerData.model.meta.parts.map(data=>({data,spin:data.spin}));
- const rotating=parts.filter(p=>Object.keys(p.spin).length), transmission=createTransmission(parts);
+ const {transmission}=createDrive(parts);
+ const installed=parts.find(part=>part.data.id===p.id).data.belt;
+ const rotating=parts.filter(p=>Object.keys(p.spin).length);
  const source=createOperatingState({speed:1});
  const seekSteps=[{duration:5,mode:'play',view:'service'},{duration:3,mode:'ff',view:'service'},{duration:2,mode:'rew',view:'assembled'},{duration:4,mode:'play',view:'catalog'}];
  for(const time of [0,1,7,9,14,3,0]) {
@@ -91,7 +93,7 @@ for(const p of model.parts){
   const shaft=rotating.find(q=>q.data.id==='MTR-004').phase;
   const independent=shaft*transmission.play.perRadian.get(b.driverId);
   if(time>0)assert(shaft>0 && shaft<transmission.play.shaft*Math.min(time,10),'Switch and run-up consume some time');
-  close(beltTravel(b,a),beltTravel(b,independent),1e-8,'Seek and separated chapters');phaseChecks++;
+  close(beltTravel(installed,a),beltTravel(installed,independent),1e-8,'Seek and separated chapters');phaseChecks++;
  }
  for(const c of b.contacts) {
   const wheel=model.parts.find(q=>q.id===c.owner);

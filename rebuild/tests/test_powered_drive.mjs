@@ -4,7 +4,7 @@ import config from '../config/model.json' with {type:'json'};
 import {advanceOperating, createOperatingState, dispatchOperating, isTapeMoving, powerSource, motorCircuit, batteryReleasePosition, updateJack, AUTO_STOP, STOP_CYCLE} from '../viewer/operating-state.mjs';
 import {beginStroke, engaged, KEY_TIME} from '../viewer/engagement.mjs';
 import {RUN_UP, RUN_DOWN, switchTravel} from '../viewer/flywheel.mjs';
-import {createTransmission} from '../viewer/transmission.mjs';
+import {createDrive, createTransmission} from '../viewer/transmission.mjs';
 import {driveFrame as integrateDrive,spinIncrement} from '../viewer/motion-rules.mjs';
 import {operationIndicatorOn} from '../viewer/operation-indicator.mjs';
 import {packRadii, advanceTape, TAPE} from '../viewer/tape.mjs';
@@ -12,11 +12,12 @@ import {packRadii, advanceTape, TAPE} from '../viewer/tape.mjs';
 import {BufferAttribute,BufferGeometry,Vector3} from 'three';
 import {geometryBuffer} from './kit_files.mjs';
 import {tri,tree,pair} from './wiring_geometry.mjs';
-import {fitSecondaryBelt} from '../viewer/belt-fit.mjs';
 
 const data = portableTapePlayerData.model.meta.parts;
 const byId = new Map(data.map(p=>[p.id,p]));
-const fixture=createTransmission(data.map(data=>({data,spin:data.spin})));
+const freshParts = () => data.map(data=>({data,spin:data.spin}));
+const installed = freshParts();
+const {transmission:fixture, fitBelt:fit} = createDrive(installed);
 const driveFrame=(s,dt,cam=null,train=fixture)=>integrateDrive(s,dt,cam,train);
 const close = (a,b,eps=1e-7) => assert(Math.abs(a-b)<eps, a+' vs '+b);
 const operating = (mode,initial={}) => createOperatingState({mode,view:'assembled',explode:0,radial:0,tapePosition:.45,...initial});
@@ -75,7 +76,7 @@ for (const view of ['service','assembled']) {
   close(s.detectorPull,1);
 }
 for (const missing of ['BLT-001','BLT-002','MTR-004','DRV-020','FWD-021','DRV-104']) {
-  const train = createTransmission(data.filter(p=>p.id!==missing).map(data=>({data,spin:data.spin})));
+  const {transmission:train} = createDrive(freshParts().filter(p=>p.data.id!==missing));
   const s = operating('play'), f = driveFrame(s,1,null,train);
   advanceOperating(s,1,null,f);
   close(f.drag ?? 0,0);
@@ -252,15 +253,15 @@ for(const mode of ['ff','rew']){
 // A driven pulley must respond to the input shaft and to the actual belt
 // contact radius. Alter either in a test fixture, without editing the model.
 {
- const parts=data.map(p=>({data:p,spin:p.spin}));
+ const parts=freshParts();
  const run=(parts,mode='play')=>{
    const s=operating(mode);
-   const train=createTransmission(parts);
+   const {transmission:train}=createDrive(parts.map(p=>({...p})));
    const frame=driveFrame(s,.05,null,train);
    const initial=s.tapePosition;
    const rotation=id=>angle(id,frame,s);
    advanceOperating(s,.05,null,frame);
-   return {rotation,travel:s.tapePosition-initial,train:train[mode]};
+   return {rotation,travel:s.tapePosition-initial};
  };
  for(const mode of ['play','ff','rew']){
    const normal=run(parts,mode);
@@ -279,12 +280,10 @@ for(const mode of ['ff','rew']){
    close(noSecondary.rotation('CAM-010'),0);
    if(mode==='play')close(half.travel,normal.travel/2,1e-12);
    else close(noSecondary.rotation('DRV-021'),normal.rotation('DRV-021'));
-   for(const {data:p} of parts) if(p.belt){
+   for(const {data:p} of installed) if(p.belt){
      const travel=Math.abs(p.belt.mmPerDriverRadian*normal.rotation(p.belt.driverId));
      for(const c of p.belt.contacts)close(Math.abs(normal.rotation(c.owner))*c.pitch_radius_mm,travel,1e-8);
    }
-   for(const {data:p} of parts) if(p.spin[mode])
-     close(Math.abs(normal.train.rate.get(p.id))/p.spin[mode].rate,1,.00002);
  }
  const bigger=parts.map(p=>p.data.id!=='BLT-001'?p:{...p,data:{...p.data, belt:{...p.data.belt,
    contacts:p.data.belt.contacts.map(c=>c.owner==='MEC-011'?{...c,pitch_radius_mm:c.pitch_radius_mm*2}:c)}}});
@@ -294,7 +293,7 @@ for(const mode of ['ff','rew']){
 // Break individual links on the installed model. Neither case visibility
 // nor a stored reference animation can provide torque to a disconnected part.
 {
- const all = data.map(data=>({data, spin:data.spin}));
+ const all = freshParts();
  const omit = id=>all.filter(p=>p.data.id!==id);
  const powered = (parts,dcSeated=false) => operating('play',{motorCircuit:motorCircuit(parts),dcSeated});
  for(const id of ['JCK-13','JCK-35','WIR-PWR-02','WIR-PWR-06','SWT-004','SWT-005',
@@ -316,7 +315,7 @@ for(const mode of ['ff','rew']){
    assert.equal(powerSource(dc),'DC IN',id);
    assert.ok(stepDrive(dc,1).motor>0);
  }
- const altered = createTransmission(all.map(p=>p.data.id==='MTR-004'?p:{...p,
+ const {transmission:altered} = createDrive(all.map(p=>p.data.id==='MTR-004'?p:{...p,
    spin:Object.fromEntries(Object.entries(p.spin).map(([mode,spin])=>[mode,{...spin,rate:spin.rate*7}]))}));
  for(const mode of ['play','ff','rew']){
    const s=operating(mode);
@@ -339,7 +338,8 @@ for(const mode of ['ff','rew']){
    }
  }
  const end=operating('play',{tapePosition:1});
- const noCam=createTransmission(omit('DRV-016'));
+ const {transmission:noCam,cam}=createDrive(omit('DRV-016'));
+ assert.equal(cam.spin.play.rate,noCam.play.rate.get(cam.data.id));
  const f=driveFrame(end,10,null,noCam);
  advanceOperating(end,10,null,f);
  assert.equal(end.autoStop,null);
@@ -351,14 +351,17 @@ for(const mode of ['ff','rew']){
 // The viewer refits BLT-002 before creating the transmission. Check the live
 // ratios and both fitted surfaces, since the native export has a different path.
 {
- const parts=data.map(data=>({data,spin:data.spin})), fit=fitSecondaryBelt(parts);
+ // Only the comparison to exported speeds uses the unfitted native path.
+ const native=createTransmission(freshParts());
  assert.equal(typeof fit,'function');
- const drive=createTransmission(parts), band=parts.find(p=>p.data.id==='BLT-002').data;
- close(2*Math.PI/drive.play.rate.get('CAM-010'),3.08,.0001);
+ const band=installed.find(p=>p.data.id==='BLT-002').data;
+ close(2*Math.PI/fixture.play.rate.get('CAM-010'),3.08,.0001);
  for(const mode of ['play','ff','rew']){
+   for(const p of data) if(p.spin[mode])
+     close(Math.abs(native[mode].rate.get(p.id))/p.spin[mode].rate,1,.00002);
    for(const id of ['MTR-005','MEC-011','DRV-022','BAY-052'])
-     assert.equal(drive[mode].rate.get(id),fixture[mode].rate.get(id));
-   const [a,b]=band.belt.contacts.map(c=>c.pitch_radius_mm*drive[mode].rate.get(c.owner));
+     assert.equal(native[mode].rate.get(id),fixture[mode].rate.get(id));
+   const [a,b]=band.belt.contacts.map(c=>c.pitch_radius_mm*fixture[mode].rate.get(c.owner));
    close(a,b,.0001);
  }
  const raw=geometryBuffer(band.package);

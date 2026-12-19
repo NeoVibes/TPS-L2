@@ -184,7 +184,7 @@ for (const b of document.querySelectorAll("[data-angle]")) b.onclick = () => {
   transport.cancelCassette();
   transport.cancelCells();
   if (state.media === "removed" && cam.fitCassette(positions[b.dataset.angle])) return;
-  if (!state.cells && cam.fitCells(positions[b.dataset.angle])) return;
+  if ((!state.cells || state.batteryOpen) && cam.fitCells(positions[b.dataset.angle])) return;
   cam.to(target, V(target).add(V(positions[b.dataset.angle])).toArray());
 };
 document.addEventListener("keydown", (e) => {

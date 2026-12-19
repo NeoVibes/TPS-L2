@@ -19,7 +19,7 @@ const isCellPart = (part) => part.accessory && !plugAssemblies.has(part.data.ass
 const PLUG_WORDS = { headphones: ["headphones", "headphone plug"], adapter: ["power adapter", "power plug"] };   // [what is plugged in, what is pulled out]
 
 // spread() gives how far the separated views are open; the modelled controls work only when they are closed.
-export function createTransport({ $, state, parts, stage, packages, audio, invalidate, clearTour, sync, spread, inspectPart, accessories, setOrbitEnabled }) {
+export function createTransport({ $, state, parts, stage, packages, audio, invalidate, clearTour, sync, fitOpenCover, spread, inspectPart, accessories, setOrbitEnabled }) {
   let pointers = null;   // pointer handling on the modelled controls, once installed
   let plugPlaces = null;   // per accessory: where each socket's mouth is, and which of its parts are the plug
   let cellSpace = null;   // the room the two cells take in the battery case
@@ -127,9 +127,12 @@ export function createTransport({ $, state, parts, stage, packages, audio, inval
     if (action.type === "battery-door" || action.type === "battery-latch") {
       if (state.explode > 0 || state.radial > 0) return;
       clearTour();
+      const wasOpen = state.batteryOpen;
       operation(action);
       packages.ensureAll();
       sync();
+      if (!wasOpen && state.batteryOpen && state.cells && state.view === "assembled" &&
+          !state.contextIds && !state.selected && !state.isolate) fitOpenCover?.();
       return;
     }
     clearTour();

@@ -33,6 +33,21 @@ The detailed cassette is generated from `../rebuild/config/model.json`. The Blen
 
 After editing a connection, check the [wiring map and test guide](WIRING.md). Update the map separately when routing changes. The build does not regenerate the map.
 
+## If you change a shared dimension
+
+Check the connected parts in the [ledger](parts-ledger.csv). After rebuilding, run the listed [tests](../rebuild/tests/suites.mjs) from `rebuild/`, for example `npm test -- door_motion fit_camera`.
+
+| Dimension | Register entries | Parts to check together | Tests to rerun |
+|---|---|---|---|
+| Body width | [`body.width`](targets.json#L94), [`body.front_width`](targets.json#L93) | EXT-010, EXT-020, EXT-030, GRL-001 | `owner_geometry`, `door_motion`, `fit_camera` |
+| Body depth | [`body.depth`](targets.json#L95), [`body.depth_minimum_from_stack`](targets.json#L179) | EXT-010, EXT-020, EXT-030, EXT-040, MEC-001, MEDIA-001, MEDIA-002, BAT-001 | `door_motion`, `eject_motion`, `battery_attachments`, `fit_camera` |
+| Pulleys and belts | [`flywheel.rim_diameter`](targets.json#L148), [`belt.main.inner_diameter`](targets.json#L136), [`tyre.fr_pulley.od`](targets.json#L142), [`capstan.diameter`](targets.json#L105), [`axis.middle_pulley`](targets.json#L160) | MTR-005, MEC-011, BAY-052, DRV-020, DRV-021, DRV-023, BLT-001, BLT-002 | `powered_drive`, `drive_motion`, `cam_shutoff` |
+| Battery bay | [`cell.aa_diameter_max`](targets.json#L80), [`bay.cassette_to_chassis_end_battery`](targets.json#L182), [`dc_jack.battery_preload`](targets.json#L216), [`battery_cover.open_angle`](targets.json#L82) | AA-001, AA-002, BAT-001, BAT-010, BAT-011, BAT-020, BAT-021, BAT-060, BAT-061, MEDIA-001, BCL-010, EXT-040, EXT-041, EXT-042, JCK-35, JCK-36 | `battery_attachments`, `battery_handling`, `cell_clearance`, `plug_fit` |
+| Switch S901 | [`switch.s901.make_fraction`](targets.json#L211), [`switch.s901.full_throw_fraction`](targets.json#L212) | SWT-002, SWT-003, SWT-004, SWT-005, SWT-007 | `native_deformation`, `wiring_contacts`, `powered_drive` |
+| Socket-end depth | Add an entry with evidence before changing this dimension. | JCK-01, JCK-03, JCK-11, JCK-12, JCK-13, JCK-21, JCK-22, JCK-23, JCK-24, JCK-35, JCK-36 | `plug_fit`, `native_deformation`, `wiring_contacts` |
+| Motor can diameter | Add an entry with evidence before changing this dimension. | MTR-001, MTR-002, MTR-003, MTR-006, MTR-010, MTR-040, MTR-042, RET-105, RET-106 | `owner_geometry`, `drive_motion` |
+| Gear-plate height | Add an entry with evidence before changing this dimension. | DRV-001, DRV-010, DRV-011, DRV-012, DRV-013, DRV-014, DRV-015, DRV-016, DRV-017, DRV-310, DRV-311, DRV-312 | `gear_mesh`, `drive_motion` |
+
 ## Accessories and plugs
 
 The headphones' and the adapter's *Move assembly* objects are controllers too. `plug_socket` picks a socket (0 unplugged; headphones 1 socket A, 2 socket B; adapter 1 DC IN) and `plug_insertion` runs from 0, the plug's tip at the socket's mouth, to 1, seated. The plug, the cord's moving end, the socket springs and the battery switch follow them. Save both accessories unplugged and seated (`plug_socket` 0, `plug_insertion` 1). Each cord's moving end is a separate piece, *… · plug end*, whose shape keys hold its route for each state.

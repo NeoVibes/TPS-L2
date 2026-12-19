@@ -2089,7 +2089,7 @@
     }
   },
   "viewer": {
-    "batteryOpenFraction": 0.7647058823529411,
+    "batteryOpenFraction": 1,
     "batteryReleasePhase": 0.15,
     "explodedGapMm": 28,
     "explodedSideGapMm": 28,

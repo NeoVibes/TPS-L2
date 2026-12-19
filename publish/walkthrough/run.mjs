@@ -1,5 +1,6 @@
-// node publish/walkthrough/run.mjs [--file | --hosted | --offline=PATH] [--only=name,name]
+// node publish/walkthrough/run.mjs [--file | --hosted | --offline=PATH] [--only=name,name | --part=N]
 //
+// --part=N runs one of the parts in parts.mjs, as one GitHub job does.
 // Uses the built viewer in a headless Chrome the way a visitor does, and says plainly what is wrong. Opened from
 // disk it runs the shared checks. Served from a web-host style subfolder on this computer (hosted), it also
 // checks delayed and missing files. It needs Chrome (set CHROME_BIN if it is somewhere unusual) and the
@@ -10,6 +11,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {openBrowser} from './chrome.mjs';
+import {checksInPart} from './parts.mjs';
 import {parseMasterList} from '../../rebuild/viewer/app-master-list.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), kit = path.resolve(here, '../..');
@@ -18,6 +20,8 @@ const config = JSON.parse(readFileSync(path.join(kit, 'rebuild/config/model.json
 const axeSource = readFileSync(path.join(kit, 'rebuild/node_modules/axe-core/axe.min.js'), 'utf8');
 const args = process.argv.slice(2), only = args.find(a => a.startsWith('--only='))?.slice(7).split(',');
 const offline = args.find(a => a.startsWith('--offline='))?.slice(10);
+const part = args.find(a => a.startsWith('--part='))?.slice(7);
+if (part !== undefined && only) throw Error('Use --only or --part, not both.');
 if (args.includes('--offline') || offline === '') throw Error('Supply the standalone HTML file with --offline=PATH.');
 const protocols = offline ? ['offline'] : args.includes('--file') ? ['file'] : args.includes('--hosted') ? ['hosted'] : ['file', 'hosted'];
 mkdirSync(out, {recursive: true});
@@ -1180,14 +1184,15 @@ const results = [], started = Date.now();
 function saveSummary({complete = false, running = null} = {}) {
   const passed = complete && results.length > 0 && results.every(r => r.passed);
   const seconds = +((Date.now() - started) / 1000).toFixed(1);
-  const summary = {passed, complete, running, seconds, browser: browser.version, platform: process.platform + ' ' + process.arch, results};
+  const summary = {passed, complete, running, seconds, part: part === undefined ? null : Number(part), browser: browser.version, platform: process.platform + ' ' + process.arch, results};
   writeFileSync(summaryPath + '.tmp', JSON.stringify(summary, null, 1) + '\n');
   renameSync(summaryPath + '.tmp', summaryPath);
   return summary;
 }
 try {
+  const inPart = part === undefined ? null : checksInPart(Object.keys(CHECKS), Number(part));
   for (const protocol of protocols) for (const [name, check] of Object.entries(CHECKS)) {
-    if (!(WHERE[name] || ['file', 'hosted', 'offline']).includes(protocol) || (only && !only.includes(name))) continue;
+    if (!(WHERE[name] || ['file', 'hosted', 'offline']).includes(protocol) || (only && !only.includes(name)) || (inPart && !inPart.includes(name))) continue;
     saveSummary({running: {check: name, protocol}});
     console.log(`start ${name} ${protocol}`);
     const start = Date.now(), result = {check: name, protocol, passed: true};

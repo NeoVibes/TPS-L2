@@ -1,12 +1,12 @@
 # Targets
 
-Version 0.3.5.1. Written by the build from `edit/targets.json`; edit that file, not this one.
+Version 0.3.5.5. Written by the build from `edit/targets.json`; edit that file, not this one.
 
 **These are the numbers the model is meant to match, and how the model compares today.** Most come from photographs, videos, Sony's service manual and published standards. A target is not a measurement of a real unit unless its class is `measured`. Where the model fails a target, the model is wrong or the target is in doubt; both are shown rather than hidden.
 
-Of 132 targets, the model passes 105, fails 5 and has no check yet for 22.
+Of 133 targets, the model passes 106, fails 5 and has no check yet for 22.
 
-A pass means the model agrees with the target, and a target is only as good as what it rests on. The 105 passes by class: 12 standard, 17 documented, 9 reported, 58 photo-measured, 9 designed. A `designed` target is a number the model was built to, so the model passes it by construction. No pass is of class `measured` yet.
+A pass means the model agrees with the target, and a target is only as good as what it rests on. The 106 passes by class: 12 standard, 17 documented, 9 reported, 59 photo-measured, 9 designed. A `designed` target is a number the model was built to, so the model passes it by construction. No pass is of class `measured` yet.
 
 ## The three exterior versions
 
@@ -67,6 +67,7 @@ Tolerance is the uncertainty on the target, not a manufacturing tolerance. Lengt
 | `cassette.reference_hole_row_to_reel_row` | 29.7 | ± 0.2 | mm | standard | ECMA-34 Fig. 4: holes 3.6 wide with one edge on the reference line, 27.9 from the hub row |  | 29.7 | pass |
 | `cell.aa_diameter_max` | 14.5 | not stated | mm | standard | IEC 60086, R6 cell |  | 14.54 | pass |
 | `cell.aa_length_max` | 50.5 | not stated | mm | standard | IEC 60086, R6 cell |  | 48.783 | pass |
+| `battery_cover.open_angle` | 130 | ± 12 | deg | photo-measured | Wide opening from closed during cell removal, estimated from two views of one player. The hand may support it. Other players rest at smaller angles. | EXT-040 EXT-041 EXT-042 | 130 | pass |
 | `tape.speed` | 47.6 | ± 2 % | mm/s | documented | Sony service manual p.7: a 3 kHz test tape must read 2,940 to 3,060 Hz |  | 47.6 | pass |
 | `wind.c60_time` | 150 | ± 15 | s | documented | Sony service manual p.1: approx. 2 min 30 s |  | 139.4469, 161.1387 | pass |
 | `motor.speed_while_winding` | 1 | ± 0.02 | of its PLAY speed | documented | Sony service manual pp.11-12, schematic: the motor is held at speed by the CX183 servo from a frequency generator built into the motor, and nothing in the circuit changes with the mode; with no cassette the set draws 100 mA in FWD, 105 in FF and 110 in REW. So the motor runs as fast while winding as in PLAY | MTR-004 MEC-011 | 1 | pass |
@@ -353,4 +354,4 @@ Checks that have no target of their own: they test that the model is consistent 
 | `fr_gear_a.swings_between_ff_and_rew` | motion | 3.688 mm | 0.5 to … | pass | FF sends drive to the take-up side, REW to the supply side, by swinging this gear. |
 | `pinch_roller.meets_capstan_in_play` | motion | -0.1 mm | -0.5 to 0 | pass | Roller-to-capstan gap in PLAY at the target roller and capstan sizes. |
 
-Totals by group: wiring 2 pass, 0 fail; solids 0 pass, 1 fail; envelope 26 pass, 5 fail; axes 34 pass, 1 fail; motion 81 pass, 0 fail, 7 for information; parts 12 pass, 0 fail; size 5 pass, 0 fail.
+Totals by group: wiring 2 pass, 0 fail; solids 0 pass, 1 fail; envelope 26 pass, 5 fail; axes 34 pass, 1 fail; motion 82 pass, 0 fail, 7 for information; parts 12 pass, 0 fail; size 5 pass, 0 fail.
