@@ -39,7 +39,7 @@ jobs:
         with:
           name: software-${{ matrix.os }}
           path: rebuild/build/test-results/summary.json
-  # The walkthrough in the four parts of publish/walkthrough/parts.mjs, for each mode: about 20 minutes a job.
+  # Run all seven parts of publish/walkthrough/parts.mjs in both modes.
   chromium:
     if: github.event_name == 'push' || startsWith(github.head_ref, 'release/') || startsWith(github.base_ref, 'release/')
     name: chromium (${{ matrix.source }} ${{ matrix.part }})
@@ -47,7 +47,7 @@ jobs:
       fail-fast: false
       matrix:
         source: [disk, hosted]
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7]
         include:
           - source: disk
             flag: --file

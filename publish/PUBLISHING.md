@@ -64,9 +64,9 @@ Validate the candidate before packaging. Use disposable copies for rebuild and e
 
   The walkthrough checks loading, layout, navigation, controls, sound, parts, the service bench, the three exterior versions, both themes and graphics fallback. It exercises the cassette and batteries on the model and through Actions. The hosted checks also simulate missing and delayed files.
 
-  Install the packages with `npm ci` in `rebuild/` and set `CHROME_BIN` if Chrome is in an unusual location. The command above runs both modes. To reproduce one CI job, add `--file` for disk or `--hosted` for the local server, and `--part=N` for one of the four parts listed in `walkthrough/parts.mjs`. Use `--only=sound,parts` to focus on specific checks.
+  Install the packages with `npm ci` in `rebuild/` and set `CHROME_BIN` if Chrome is in an unusual location. The command above runs both modes. To reproduce one CI job, add `--file` for disk or `--hosted` for the local server, and `--part=N` for one of the seven parts listed in `walkthrough/parts.mjs`. Use `--only=sound,parts` to focus on specific checks.
 
-  Each run replaces `rebuild/build/walkthrough/summary.json`. During a run, `running` names the current check and `results` lists finished checks. For a release, require both `complete` and `passed` to be true on each unfiltered run, or on all four parts of a mode. Save each summary before starting the next mode in the same folder.
+  Each run replaces `rebuild/build/walkthrough/summary.json`. During a run, `running` names the current check and `results` lists finished checks. For a release, require both `complete` and `passed` to be true on each unfiltered run, or on all seven parts of a mode. Save each summary before starting the next mode in the same folder.
 - in `rebuild/`: `npm ci`, `npm run build`, `npm test`
 - `node rebuild/tools/compare.mjs "../Previous kit" . --report ../comparison.json` compares the two viewers and writes a private report. Full-resolution and native motion comparisons require working files in both copies. Check for a truncated difference list.
 - try real edits on throwaway copies:
@@ -88,7 +88,7 @@ Validate the candidate before packaging. Use disposable copies for rebuild and e
 
 The validation workflow checks integrity, freshness and fast tests on macOS, Linux and Windows. Ordinary pull requests also run one Chrome visit from disk. It checks startup, tape path replay, transport and reset. Reproduce it with `node publish/walkthrough/run.mjs --file --only=quickVisit` and look for the report in `quick-visit-results`.
 
-Pushes to `main` and `release/**`, and pull requests with a release branch on either side, run all eight Chromium jobs. Review all four disk reports and all four hosted reports. Their names run from `chromium-disk-1-results` through `chromium-hosted-4-results`. The job limit is 30 minutes. If a job takes longer than about 25 minutes with software WebGL, move a check to a shorter part in `walkthrough/parts.mjs`. Assign each check explicitly to one part. If the job stops before uploading a report, look for the last `start` line in its log.
+Pushes to `main` and `release/**`, and pull requests with a release branch on either side, run all 14 Chromium jobs. Review the seven disk reports and seven hosted reports. Their names run from `chromium-disk-1-results` through `chromium-hosted-7-results`. The job limit is 30 minutes. If a job takes longer than about 25 minutes with software WebGL, move a check to a shorter part in `walkthrough/parts.mjs`. Assign each check explicitly to one part. If the job stops before uploading a report, look for the last `start` line in its log.
 
 The manually triggered Pages workflow validates the committed files and includes both license notices without rebuilding. Native release checks run where the supported Blender executable and the checked-in `.blend` source are available. The build recreates working files locally and excludes them from the release.
 

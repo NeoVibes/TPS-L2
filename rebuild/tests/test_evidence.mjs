@@ -54,6 +54,9 @@ for (const job of [quick, chromium]) {
   assert.match(job,/^      - run: npm ci$/m);
   assert(job.includes('--use-angle=swiftshader'));
 }
+assert.equal(PARTS.length, 7, 'seven Chromium jobs per mode');
+assert(PARTS.every(part => part.length), 'every job must have checks');
+assert.match(chromium, /^    timeout-minutes: 30$/m);
 assert.match(chromium, /fail-fast: false/, 'every Chromium job must run even if another fails');
 assert.match(chromium, /^\s+source: \[disk, hosted\]$/m, 'both modes run');
 assert.match(chromium, new RegExp('^\\s+part: \\[' + PARTS.map((_, i) => i + 1).join(', ') + '\\]$', 'm'), 'each mode runs every part once');
@@ -65,7 +68,8 @@ assert(chromium.split('\n').some(line => line.trim() === 'run: node publish/walk
   'each Chromium job runs one whole part with no other filter');
 // Together the parts run every walkthrough check once. A check no part names runs in the last part.
 const walkthroughChecks = [...readFileSync('../publish/walkthrough/run.mjs', 'utf8').matchAll(/^  async '?([\w-]+)'?\(url/gm)].map(m => m[1]);
-assert(walkthroughChecks.length > 20, 'the walkthrough checks were found');
+assert.equal(walkthroughChecks.length, 39, 'review coverage when adding or removing a check');
+assert.deepEqual(PARTS.flat().sort(), [...walkthroughChecks].sort(), 'assign every walkthrough check explicitly and exactly once');
 const visitorChecks = ['quickVisit','demonstrations','viewLinks','displayCycle','evidenceFilters',
   'studio','rearScrew','headAndSockets','readout','localAudio','delayedViews'];
 for (const name of visitorChecks) {

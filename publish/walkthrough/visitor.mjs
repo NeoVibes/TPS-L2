@@ -59,22 +59,59 @@ export function visitorChecks({open, out, sleep, toScreen}) {
       await start('bench');await click('#benchExit');
      }
      await start('autostop',motion!=='reduce');
-     await sleep(650);await shot('demo-stop-'+motion);
-     for(let i=0;i<3;i++){
-      const now=Date.now();
-      if(!i)await click('[data-mode=play]');else await replay();
-      await wait(current+".mode==='play'");
-      await wait("!!portableTapePlayer.snapshot({appearance:true}).appearanceInvariant.pending.autoStop",80);
-      console.log('stall at',Date.now()-now);
-      if(i===0){
-       await click('#studio');
-       assert((await snap({appearance:true})).appearanceInvariant.pending.autoStop);
-       await click('#studio');
-       continue;
+     await wait();await shot('demo-stop-'+motion);
+     for(const interrupt of [true,false]){
+      await wait();
+      // One software-rendered frame can outlast the entire stall. Bound the
+      // demo clock's step only during this probe and inspect each real frame
+      // in the page, before a trip back to the driver can miss the stroke.
+      const stages=await call(async interrupt=>{
+       const raf=window.requestAnimationFrame;
+       const next=()=>new Promise(resolve=>raf.call(window,resolve));
+       await next(); // let the last idle callback retire
+       let time=performance.now(), previous;
+       window.requestAnimationFrame=fn=>raf.call(window,now=>{
+        if(now!==previous){previous=now;time=Math.min(now,time+2000);}
+        fn(time);
+       });
+       const pending=()=>portableTapePlayer.snapshot({appearance:true}).appearanceInvariant.pending.autoStop;
+       const click=selector=>document.querySelector(selector).click();
+       const stall=async selector=>{
+        const start=performance.now();
+        click(selector);
+        if(selector==='#replayDemo' && pending())throw Error('Replay left the previous stroke running');
+        let moving=false;
+        while(performance.now()-start<80000){
+         await next();
+         const s=portableTapePlayer.snapshot().state;
+         if(s.mode==='play'){
+          moving=true;
+          if(s.tapePosition===1 && pending())return;
+         }else if(moving)throw Error('PLAY ended without a rendered stall');
+        }
+        throw Error('No stall after '+selector);
+       };
+       const stages=[];
+       try{
+        if(interrupt){
+         await stall('[data-mode=play]');
+         for(let i=0;i<3;i++){
+          if(i)click('#studio');
+          stages.push({studio:portableTapePlayer.snapshot().state.studio,stroke:pending()});
+         }
+        }
+        await stall('#replayDemo');
+        return stages;
+       }finally{window.requestAnimationFrame=raf;}
+      },interrupt);
+      if(interrupt){
+       assert.deepEqual(stages.map(s=>s.studio),[false,true,false]);
+       assert(stages[0].stroke);
+       for(const stage of stages.slice(1))assert.deepEqual(stage.stroke,stages[0].stroke);
       }
       await wait(current+".mode==='stop'",100);
       const stop=await snap();
-      console.log('STOP at',Date.now()-now,stop.state.tapePosition,stop.parts.find(p=>p.id==='CAM-010').phase);
+      console.log('STOP',motion,stop.state.tapePosition,stop.parts.find(p=>p.id==='CAM-010').phase);
       assert.equal(stop.state.tapePosition,1);
       assert(Math.abs(stop.parts.find(p=>p.id==='CAM-010').phase-440*Math.PI/180)<.001);
      }
@@ -345,8 +382,22 @@ export function visitorChecks({open, out, sleep, toScreen}) {
       assert.equal((await bench()).selected,'SCR-R02');await shot('rear-'+open);
       await input('benchTravel',500);await sleep(180);await shot('rear-driver-'+open);
       await input('benchTravel',1000);
-      await click('#benchUndo');await wait("!portableTapePlayer.snapshot().bench.playing");
-      assert(!(await bench()).completed.includes('SCR-R02'));
+      assert((await bench()).completed.includes('SCR-R02'));
+      await click('#benchUndo');
+      // A screw advances at most 80 ms per frame. Give each observed
+      // movement its own deadline, and fail on a stuck or reversed tool.
+      let undo=await bench();
+      const started=Date.now();
+      while(undo.playing){
+       assert.equal(undo.selected,'SCR-R02');
+       assert(Date.now()-started<480000,'rear screw undo exceeded eight minutes');
+       await wait('((b)=>!b.playing || b.progress!=='+undo.progress+')(portableTapePlayer.snapshot().bench)',60);
+       const moved=await bench();
+       assert(moved.progress<undo.progress,'rear screw did not move back');
+       undo=moved;
+      }
+      assert.equal(undo.progress,0);
+      assert(!undo.completed.includes('SCR-R02'));
       await input('benchTravel',1000);await input('benchTravel',1000);
       const parts=async()=>Object.fromEntries((await snap()).parts.map(p=>[p.id,p]));
       const prior=await parts();
@@ -403,25 +454,46 @@ export function visitorChecks({open, out, sleep, toScreen}) {
      await go(); await page.press('[data-drawer=explore]');
      const load=(...tones)=>call(put,tones);
      const name=hz=>wait("document.querySelector('#localName').textContent.endsWith('-"+hz+".wav')",40);
-     const peak=async hz=>{
-      await sleep(900);
-      const q=await ev('({hz:peak(),urls:files.size,playing:sounds.filter(a=>!a.paused).length,state:portableTapePlayer.snapshot().audio})');
+     const peak=async (hz,rate=1)=>{
+      // Software WebGL may still be drawing the key stroke when audio
+      // starts. Wait for the decoder, drive and analyser in the same page.
+      // Only measure the frequency once the output is established.
+      const q=await call(async (audible,media,rate)=>{
+       const start=performance.now();
+       let since=null;
+       for(;;){
+        const active=sounds.filter(a=>!a.paused);
+        const state=portableTapePlayer.snapshot().audio;
+        const now=performance.now();
+        const ready=media ? active.length===1 && !active[0].seeking && active[0].readyState>=2 &&
+          Math.abs(active[0].playbackRate-rate)<.02 : !active.length;
+        if(!ready || (audible ? state.level<=.0001 : state.level>=.0001))since=null;
+        else since??=now;
+        const stable=since!==null && now-since>=150 && now-start>=900;
+        if(stable || now-start>30000)
+         return {hz:peak(),urls:files.size,playing:active.length,state,stable};
+        await new Promise(resolve=>setTimeout(resolve,75));
+       }
+      },!!hz,!!hz && hz!==220,rate);
       console.log(q.hz,q.urls,q.playing,q.state.source,q.state.state,q.state.level,q.state.music.time);
+      assert(q.stable,'audio did not settle for '+hz+' Hz');
       assert.equal(q.urls,1);assert.equal(q.playing,hz&&hz!==220?1:0);
-      if(hz){assert(Math.abs(q.hz-hz)<35 || (hz===220 && Math.abs(q.hz-330)<30));assert(q.state.level>.0001)}else assert(q.state.level<.0001);
+      if(hz){assert(Math.abs(q.hz-hz)<35 || (hz===220 && Math.abs(q.hz-330)<30),'expected '+hz+' Hz, measured '+q.hz);assert(q.state.level>.0001)}else assert(q.state.level<.0001);
      };
-     await load([510,48]);await name(510);assert.equal((await snap()).state.mode,'stop');
-     await page.press('[data-mode=play]');await sleep(900);await peak(510);
-     await load([940,48]);await name(940);await peak(940);
-     await load([440,48],[720,48]);await name(720);await peak(720);
+     // Keep the long recordings on tape throughout slow rendering and seeks.
+     await load([510,300]);await name(510);assert.equal((await snap()).state.mode,'stop');
+     await page.press('[data-mode=play]');await peak(510);
+     await load([940,300]);await name(940);await peak(940);
+     await load([440,300],[720,300]);await name(720);await peak(720);
      await load([0,1]);await wait("document.querySelector('#localStatus').textContent.includes('could not')",8);await peak(720);
-     await select('#audioSource','music');await sleep(820);assert((await snap()).audio.music.playing);
+     await select('#audioSource','music');await wait('portableTapePlayer.snapshot().audio.music.playing',30);
      await select('#audioSource','tone');await peak(220);await select('#audioSource','local');await peak(720);
-     await select('#speed','0.5');await peak(360);
-     await input('tapePosition',.02);await peak(360);
+     await select('#speed','0.5');await peak(360,.5);
+     await input('tapePosition',.02);await peak(360,.5);
      await click('#pause');await peak(0);await click('#pause');
-     await load([370,1]);await name(370);await peak(0);
-     await input('tapePosition',0);await sleep(220);assert((await snap()).audio.level>.0001);
+     // Shorter than the 22.7 s cue, long enough to sample after rewinding.
+     await load([370,16]);await name(370);await peak(0);
+     await input('tapePosition',0);await peak(185,.5);
      await click('[data-copy-view=viewShare]');
      assert(!await ev("document.querySelector('#viewShare textarea').value.includes('PRIVATE') || JSON.stringify(localStorage).includes('PRIVATE')"));
      await click('#reset');assert.equal((await snap()).state.audioSource,'local');await peak(0);
