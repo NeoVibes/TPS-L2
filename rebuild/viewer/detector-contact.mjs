@@ -4,7 +4,7 @@
 // the pin free when the rack drops into mesh.
 const pin = [-15.60, 8.30], heel = [-22.77, 13.14];
 const pinRadius = .24, halfWidth = .12, clearance = .005;
-const freeAngle = -.565, bladeLength = 9.84;
+const freeAngle = -.565;
 
 export function createDetectorContact(T, parts) {
   const arm = parts.find(p => p.data.id === 'STF-011');
@@ -16,32 +16,11 @@ export function createDetectorContact(T, parts) {
   const toArm = arm.stopMatrix.clone().invert();
   const current = new T.Matrix4(), local = new T.Vector3();
   const z = new T.Vector3(0, 0, 1), rotation = new T.Quaternion();
-  function bind(owner, geometry, name, draws) {
-    const original = owner.group.children.find(m => m.isMesh);
-    const mesh = new T.Mesh(geometry, original.material);
-    mesh.name = name;
-    mesh.userData = {...original.userData};
-    mesh.castShadow = mesh.receiveShadow = true;
-    owner.group.add(mesh);
-    draws?.push(mesh);
-    return mesh;
-  }
-  return draws => {
+  return () => {
     if (!arm.loaded || !detector.loaded) return;
     if (!blade) {
-      const boss = new T.CylinderGeometry(pinRadius, pinRadius, .69, 32);
-      boss.rotateX(Math.PI / 2).translate(...pin, -8.595);
-      boss.applyMatrix4(detector.stopMatrix.clone().invert());
-      bind(detector, boss, 'Detector contact pin', draws);
-      const bentEnd = new T.Shape([
-        [-22.95, 13.09], [-22.64, 12.98], [-22.16, 13.78], [-22.46, 13.94]
-      ].map(([x,y]) => new T.Vector2(x,y)));
-      const mount = new T.ExtrudeGeometry(bentEnd, {depth:.97, bevelEnabled:false});
-      mount.translate(0, 0, -8.64).applyMatrix4(toArm);
-      bind(arm, mount, 'Shutoff spring anchor', draws);
-      const strip = new T.BoxGeometry(bladeLength, 2 * halfWidth, .30);
-      strip.translate(bladeLength / 2, 0, 0);
-      blade = bind(arm, strip, 'Shutoff contact spring', draws);
+      blade = arm.group.children.find(m=>m.geometry.userData.nativeArticulation?.kind === 'contactStrip');
+      if (!blade) throw Error('Missing native shut-off strip');
       blade.matrixAutoUpdate = false;
     }
     // Work in the moving arm frame before service/exploded offsets. The
@@ -53,7 +32,9 @@ export function createDetectorContact(T, parts) {
     const distance = Math.hypot(local.x, local.y);
     const angle = Math.atan2(local.y, local.x) +
       Math.asin(Math.min(1, (pinRadius + halfWidth + clearance) / distance));
-    rotation.setFromAxisAngle(z, Math.max(freeAngle, angle));
+    blade.userData.childKey = 'strip';
+    blade.userData.angle = Math.max(freeAngle, angle);
+    rotation.setFromAxisAngle(z, blade.userData.angle);
     blade.matrix.makeRotationFromQuaternion(rotation).setPosition(root).premultiply(toArm);
     blade.matrixWorldNeedsUpdate = true;
   };

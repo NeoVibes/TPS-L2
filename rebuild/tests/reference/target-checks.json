@@ -398,11 +398,11 @@
       "status": "pass"
     },
     "shutoff.rib_rocks_the_lever": {
-      "value": 0.349,
+      "value": 36.3643,
       "status": "pass"
     },
     "shutoff.pushed_out_by_the_rib": {
-      "value": 0.0002,
+      "value": 0,
       "status": "pass"
     },
     "ffrew.ff_lever_drives_lever_a": {

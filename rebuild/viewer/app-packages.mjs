@@ -9,37 +9,11 @@ import {installTapePath} from "./tape-path.mjs";
 import {hasDriveSurface, makeDriveMaterial} from "./drive-materials.mjs";
 import {applyBayFinish} from "./bay-finish.mjs";
 import {mergeOwnerGeometries} from "./owner-geometry.mjs";
-import {fitScrew,applyScrewFinish} from "./service-screws.mjs";
-import {fitReturnSpring} from "./rear-linkage.mjs";
+import {applyScrewFinish} from "./service-screws.mjs";
+import {unpackGeometry} from "./unpack-geometry.mjs";
 import {createLoader} from "./loading.mjs";
 
 const VARIANT_TEXT = { refined: "Detailed cassette · generated clear shell, spools and tape path", original: "Original cassette · plain shell and hubs from the Blender file" };
-
-// Shape keys blend on the GPU as relative morph targets, so a frame only sets their weights (app-core.mjs). Each key
-// also carries its change in computed normals. The native springs and packs take computed normals at rest too, as
-// the CPU blend used to leave them; the generated cassette keeps its own. Bounds are the resting shape's: three.js
-// would widen them to every key at full strength, which moves Focus part; keyed meshes are never culled instead.
-function setShapeKeys(g, positions, deformation, raw, computedNormals) {
-  const targets = deformation.targets.map((t) => {
-    if (t.encoding !== "float32") throw Error("Unsupported native shape encoding");
-    const key = new Float32Array(raw, ...t.positions);
-    return { ...t, positions: deformation.owner === 'STF-030' && t.weights?.shutoff_out === 1 ? fitReturnSpring(key) : key };
-  });
-  g.userData.nativeDeformation = { ...deformation, targets };
-  g.morphTargetsRelative = true;
-  g.morphAttributes.position = targets.map((t) => new T.BufferAttribute(t.positions, 3));
-  const keyed = new T.BufferGeometry();
-  keyed.setIndex(g.index);
-  const normalsOf = (p) => { keyed.setAttribute("position", new T.BufferAttribute(p, 3)); keyed.computeVertexNormals(); return keyed.attributes.normal.array.slice(); };
-  const base = normalsOf(positions);
-  if (computedNormals) g.setAttribute("normal", new T.BufferAttribute(base, 3));
-  g.morphAttributes.normal = targets.map((t) => {
-    const n = normalsOf(Float32Array.from(positions, (v, j) => v + t.positions[j]));
-    return new T.BufferAttribute(Float32Array.from(n, (v, j) => v - base[j]), 3);
-  });
-  const keys = g.morphAttributes;
-  g.morphAttributes = {}; g.computeBoundingSphere(); g.computeBoundingBox(); g.morphAttributes = keys;
-}
 
 export function createPackages({ $, state, parts, stage, metrics, motionCueEnabled, onLoaded, onVariant, onFailure }) {
   const loaded = new Set(), promises = new Map(), draws = [];   // names loaded; loads in progress; every mesh made
@@ -69,18 +43,7 @@ export function createPackages({ $, state, parts, stage, metrics, motionCueEnabl
       for (const p of parts.filter((p2) => p2.data.package === name)) {
         const chunks = [];
         for (const mesh of p.data.meshes) {
-          const g = new T.BufferGeometry();
-          const source = new Uint16Array(raw, ...mesh.p), positions = new Float32Array(source.length);
-          for (let j = 0; j < source.length; j++) positions[j] = source[j] * mesh.pscale[j % 3] + mesh.pmin[j % 3];
-          g.setAttribute("position", new T.BufferAttribute(positions, 3));
-          g.setAttribute("normal", new T.BufferAttribute(new Int16Array(raw, ...mesh.n), 3, true));
-          g.setIndex(new T.BufferAttribute(mesh.indexType === "u16" ? new Uint16Array(raw, ...mesh.i) : new Uint32Array(raw, ...mesh.i), 1));
-          if (mesh.beltS) g.setAttribute("beltS", new T.BufferAttribute(new Float32Array(raw, ...mesh.beltS), 1));
-          stage.fitBelt?.(p.data.id,g);
-          fitScrew(p,g);
-          g.computeBoundingSphere();
-          if (mesh.articulation) g.userData.nativeArticulation = mesh.articulation;
-          if (mesh.deformation) setShapeKeys(g, positions, mesh.deformation, raw, true);
+          const g = unpackGeometry(p, mesh, raw, stage.fitBelt);
           chunks.push({ geometry: g, materialIndex: mesh.m, ownerId: p.data.id, variant: mesh.versions?.join("+"), versions: mesh.versions });   // lettering of different exterior versions is never merged
         }
         const merged = mergeOwnerGeometries(chunks, materials), retained = new Set(merged.map((c) => c.geometry));
@@ -99,6 +62,13 @@ export function createPackages({ $, state, parts, stage, metrics, motionCueEnabl
             p.cueExposure ??= { value: 0 };
             m.userData.cueMaterials = [false, true].map((highlight) => makeDriveMaterial(materials[c.materialIndex], p.data, { highlight, enabled: motionCueEnabled, travel: p.cueTravel, exposure: p.cueExposure }));
             m.material = m.userData.cueMaterials[0];
+          }
+          const spec = c.geometry.userData.nativeArticulation;
+          if (spec?.childKey) m.userData.childKey = spec.childKey;
+          if (spec?.kind === 'reelFace' && spec.childKey === 'index') {
+            const selected = m.material.clone();
+            selected.color.setHex(0x80512d);
+            m.userData.cueMaterials = [m.material, selected];
           }
           applyScrewFinish(p,m);
           p.group.add(m);
@@ -139,12 +109,7 @@ export function createPackages({ $, state, parts, stage, metrics, motionCueEnabl
       for (const data of alt.parts) {
         const p = parts.find((p2) => p2.data.id === data.id);
         for (const mesh of data.meshes) {
-          const g = new T.BufferGeometry();
-          g.setAttribute("position", new T.BufferAttribute(new Float32Array(raw, ...mesh.p), 3));
-          g.setAttribute("normal", new T.BufferAttribute(new Float32Array(raw, ...mesh.n), 3));
-          g.setIndex(new T.BufferAttribute(new Uint32Array(raw, ...mesh.i), 1));
-          g.computeBoundingSphere();
-          if (mesh.deformation) setShapeKeys(g, g.attributes.position.array, mesh.deformation, raw, false);   // tape packs and ribbon
+          const g = unpackGeometry(p, mesh, raw, null, true);
           applyCassetteUV(g, alt.materials[mesh.m], p.data.poses.stop);
           const m = new T.Mesh(g, materials[offset + mesh.m]);
           if (g.morphAttributes.position) m.frustumCulled = false;
@@ -184,5 +149,8 @@ export function createPackages({ $, state, parts, stage, metrics, motionCueEnabl
 
   const ensureAll = () => Promise.allSettled([ensure("mechanism"), ensure("electronics")]);
 
-  return { open, ensure, ensureCassette, ensureAll, setCassetteVariant, loaded, draws, get files() { return files; } };
+  return { open, ensure, ensureCassette, ensureAll, setCassetteVariant, loaded, draws,
+    // An optional cassette can be deferred indefinitely while the original remains usable.
+    get loadingGeometry() { return ["mechanism","electronics"].some(name=>promises.has(name) && !loaded.has(name)); },
+    get files() { return files; } };
 }

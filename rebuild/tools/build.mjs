@@ -8,7 +8,7 @@ import path from 'node:path';
 import {ROOT, KIT, VIEW, WORK, kitPath, hash, json, requireNode, modelInputs, exportOutputs, blenderStageGroups, checkSpace, inputChanges, captureInputs, assertInputsUnchanged} from './integrity.mjs';
 import {geometryFiles, pageFile} from './build_viewer.mjs';
 import {readView, compareViews} from './compare.mjs';
-import {confirmation, LEVELS} from './confirmation.mjs';
+import {confirmation, evidenceSummary, LEVELS} from './confirmation.mjs';
 import {registerSections, targetOutcome} from './targets.mjs';
 
 import {findBlender} from './blender.mjs';
@@ -105,7 +105,7 @@ export async function buildView(viewerOnly, {captured, hooks = {}, signal} = {})
     const lists = await confirmation(view, record.version);
     for (const [name, text] of Object.entries(lists.files)) await writeFile(path.join(staging, name), text);
 
-    const page = await pageFile({masterParts: lists.files['master-parts.csv'], levels: LEVELS});
+    const page = await pageFile({masterParts: lists.files['master-parts.csv'], levels: LEVELS, evidence: evidenceSummary(lists)});
     await writeFile(path.join(staging, 'index.html'), page.html);
     for (const [name, text] of Object.entries(page.assets)) await writeFile(path.join(staging, name), text);
     record.viewer_inputs = keyed(captured.viewer);

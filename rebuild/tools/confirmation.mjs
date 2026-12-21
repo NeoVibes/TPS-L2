@@ -444,3 +444,30 @@ export async function confirmation(view, version) {
     'assessment-results.json': JSON.stringify(resultsRecord({rows, levels, targetFile, checks, boundTo, version}), null, 1) + '\n'};
   return {targetFile, file, rows, checks, fingerprints, levels, boundTo, files};
 }
+
+// Keep basis text once per target. Checks identify additional affected parts only
+// when they compare this target directly. A dependency in "uses" has no outcome.
+export function evidenceSummary({targetFile, checks}) {
+  const {comparisons,sources,planned} = registerSections(targetFile);
+  const variants = ['original','detailed'];
+  const targets = {}, links = {};
+  for (const t of [...comparisons,...sources,...planned]) {
+    const entry = targets[t.id] = {basis:t.basis, class:t.class};
+    if (t.role) entry.role = t.role;
+    else entry.outcome = {};
+    for (const variant of variants) {
+      if (t.variant && t.variant !== variant) continue;
+      const owners = new Set(t.parts);
+      if (!t.role) {
+        const result = targetOutcome(checks,t.id,variant);
+        entry.outcome[variant] = result.status;
+        for (const c of result.checks) for (const id of c.parts) owners.add(id);
+      }
+      for (const id of owners) {
+        const lists = links[id] ??= {original:[],detailed:[]};
+        lists[variant].push(t.id);
+      }
+    }
+  }
+  return {targets,links};
+}

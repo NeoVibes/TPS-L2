@@ -1,4 +1,5 @@
 import './test_setup.mjs';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createOperatingState, advanceOperating, autoStopProgress, dispatchOperating} from '../viewer/operating-state.mjs';
 import {driveFrame, spinIncrement} from '../viewer/motion-rules.mjs';
@@ -29,7 +30,7 @@ for (let i = 0; i < 1440; i++) {
   const start = cam.phase + cycle.lead;
   near(wrapped(start * 9), 0);
   const slot = (Math.round(start / pitch) % 9 + 9) % 9;
-  assert([7,8].includes(slot));
+  assert([8,0].includes(slot));
   angles.add(slot);
   near(cycle.motor * rate - cycle.lead, 3 * pitch);
   assert(cycle.duration > cycle.motor && cycle.lead > 0);
@@ -40,11 +41,24 @@ for (let i = 0; i < 1440; i++) {
   }
 }
 assert.equal(angles.size, 2);
+// Check the analytic motion against the independent triangle sections
+// measured in Blender. A faceted rib reaches slightly less between vertices.
+const assessment = JSON.parse(readFileSync('../view/assessment-results.json', 'utf8'));
+const native = assessment.checks.filter(c => c.id.startsWith('shutoff.'));
+assert.equal(native.length, 8);
+for (const c of native) assert.equal(c.status, 'pass', c.id);
+const duty = native.find(c => c.id === 'shutoff.rib_rocks_the_lever');
+assert.deepEqual(duty.allowed, [34, 40]);
+assert.equal(duty.class, 'photo-measured');
+assert.equal(duty.unit, '%');
+let off = 0;
+for (let i = 0; i < 36000; i++) if (camLift(i * turn / 36000) > 0) off++;
+near(off / 360, duty.value, .2);
 for (let i = 0; i <= 360; ++i) {
   const phase = i * turn/360, lift = camLift(phase);
   assert(lift>=0 && lift<=1);
-  if (i < 120 || i > 240) near(lift,0);
-  if (i === 179) assert(lift > .999);
+  assert.equal(lift > 0, i >= 144 && i <= 274);
+  if (i === 200) assert(lift > .999);
   const weights = pull => Object.fromEntries(shutoffWeights('detector', phase, {pull, mesh:0, trip:0}));
   near(weights(0).shutoff_meshed,1);
   near(weights(1).shutoff_out, lift);

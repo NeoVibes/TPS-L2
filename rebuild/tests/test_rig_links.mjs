@@ -33,3 +33,13 @@ for (const mode of ['ff', 'rew']) for (const f of [.25, .5, .75]) {
   assert.ok(straight.distanceTo(gearB) < arm - 1e-3, 'a straight line would cut the corner');
 }
 console.log('Rig links: ' + linked.length + ' parts land on every recorded position and keep to their arcs between them.');
+
+for (const id of ['CLT-040','CLT-041','CLT-042','STF-010','STF-011','STF-012']) {
+  const detector = id.startsWith('CLT'), p = parts[id];
+  for (const [name, degrees] of [['play',detector?7:0],['shutoff_out',detector?-7:-9]]) {
+    const target = degrees * Math.PI/180;
+    assert(Math.abs(p.links[0].poses[name][0]-target)<1e-6, id+' '+name+' native link');
+    const delta = pose(p.poses[name]).multiply(pose(p.poses.stop).invert());
+    assert(Math.abs(Math.atan2(delta.elements[1], delta.elements[0])-target)<1e-6, id+' '+name+' native pose');
+  }
+}

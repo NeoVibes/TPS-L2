@@ -1,9 +1,9 @@
 {
  "what": "Results of checking the model against edit/targets.json and edit/assessments.json. Written by \"npm run build\"; do not edit. Issue numbers refer to this project's GitHub issues.",
- "version": "0.3.5.5",
+ "version": "0.3.6",
  "bound_to": {
-  "model": "ce90646e357f246a92a21ffa06711296f90aab4e0fc0f1022020a37ec3b9e485",
-  "targets": "e7ab08f760122bc58edccb2dceaa0d98b8401575ee5495bf674292df6e44d025",
+  "model": "ca514c93051ad0106b1e9b56453f0b8dbdd15beb174d3048509e15a6634666ac",
+  "targets": "54bde5ab593a0a02635e606403f492a3e2cd09e3865ea0c7666a88736b030e0b",
   "assessments": "799ed8053f15702312beb4049d62c17aad9190331f0a37970294c928c7568111",
   "service_list": "96352c370b1f27430102c61d49346858d705525a49ecfaade9ff2cacbcd7119d",
   "parts_ledger": "d27010ab4ddf42d564726ac3ad506a1fd3e3a196390aa55cc3a5cb3cf510d26e"
@@ -3174,20 +3174,20 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 0.349,
+   "value": 36.3643,
    "expected": null,
    "allowed": [
-    0.2,
-    0.6
+    34,
+    40
    ],
-   "unit": "mm",
-   "class": "documented",
+   "unit": "%",
+   "class": "photo-measured",
    "parts": [
     "STF-010",
     "CAM-010"
    ],
    "status": "pass",
-   "note": "How far the far side of the rib on the third gear pushes the lever's blade out from where the detection lever holds it, once a turn (Sony p.3, motion 2)."
+   "note": "Share of a turn off rest, measured at the common depth of the blade and rib. Running footage gives 34–40%. Stroke is 1.5734 mm. The spring eye moves 0.5548 mm against 0.86 mm at the filmed block."
   },
   {
    "group": "motion",
@@ -3195,7 +3195,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 0.0002,
+   "value": 0,
    "expected": null,
    "allowed": [
     0,

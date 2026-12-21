@@ -31,7 +31,8 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
   loadMusic = null, createMediaElement = (url) => new Audio(url) } = {}) {
   let context = null, graph = null, source = null, roomSource = null, latest = null;
   let visible = true, disposed = false, activeRevision = -1, resumePending = null;
-  // One music element, loaded once and kept; `generation` lets a newer request or disposal void a late load.
+  // Canon and the visitor file own separate elements. Only the selected track can play.
+  let canon = null, local = null, pendingLocal = null;
   let music = null, musicLoad = null, musicError = null, generation = 0, starting = null, blocked = false, musicRevision = -1;
   let status = { state: 'off', message: 'Sound off' };
   const report = (state, message) => {
@@ -57,7 +58,7 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
     if (roomSource) return;
     roomSource = context.createBufferSource(); roomSource.buffer = graph.roomSignal; roomSource.loop = true; roomSource.connect(graph.room); roomSource.start();
   };
-  const wantsMusic = () => latest?.audioSource === 'music';
+  const wantsMusic = () => latest?.audioSource === 'music' || latest?.audioSource === 'local';
   const musicPlayable = () => Boolean(latest && !disposed && latest.audioEnabled && visible && !latest.muted && wantsMusic() && latest.mode === 'play' &&
     isTapeMoving(latest) && (latest.playbackScale ?? 1) > 0 && context?.state === 'running');
   // The music's data is read once. preload() reads it before the first press, so that the press which starts
@@ -73,7 +74,8 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
       element = createMediaElement(a.url); element.preload = 'auto';
       node = context.createMediaElementSource(element);
       node.connect(graph.direct); node.connect(graph.filter);
-      music = { ...a, element, node };
+      canon = { ...a, element, node };
+      if (latest?.audioSource === 'music') music = canon;
     } catch (error) {
       // Browsers can support Web Audio but refuse this media source.
       // Leave the asset available for an explicit retry or the test tone.
@@ -81,6 +83,61 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
       node?.disconnect();
       element?.removeAttribute?.('src');
     }
+  }
+  function releaseTrack(track) {
+    if (!track) return;
+    const el = track.element;
+    el.pause();
+    track.node?.disconnect();
+    el.removeAttribute?.('src');
+    el.load?.();
+    track.release?.();
+  }
+  function connectLocal(track) {
+    if (track.node || !graph) return;
+    const node = track.node = context.createMediaElementSource(track.element);
+    node.connect(graph.direct);
+    node.connect(graph.filter);
+  }
+  // Resolve only after the element itself can play. The old recording stays connected
+  // until the replacement passes both the browser's decoder and graph attachment.
+  function loadLocal(file) {
+    pendingLocal?.cancel();
+    if (disposed) return Promise.resolve(false);
+    return new Promise((resolve,reject) => {
+      const url = URL.createObjectURL(file);
+      let element;
+      try { element = createMediaElement(url); }
+      catch (error) { URL.revokeObjectURL(url); reject(error); return; }
+      const track = {element, title:'local tape', release:()=>URL.revokeObjectURL(url)};
+      const finish = status => {
+        if (pendingLocal !== job) return;
+        pendingLocal = null;
+        clearTimeout(timer);
+        element.oncanplay = element.onerror = null;
+        if (status === 'ready' && Number.isFinite(element.duration) && element.duration > 0 && !element.error) {
+          try {
+            connectLocal(track);
+            track.duration = element.duration;
+            if (local && music === local) { pauseMusic(); music = null; }
+            releaseTrack(local);
+            local = track;
+            blocked = false;
+            resolve(true);
+            return;
+          } catch { /* keep the current choice */ }
+        }
+        releaseTrack(track);
+        if (status === 'cancel') resolve(false);
+        else reject(new Error('This browser could not play that file. Try a different audio file.'));
+      };
+      const job = pendingLocal = {cancel:()=>finish('cancel')};
+      const timer = setTimeout(()=>finish('error'),30000);
+      element.onerror = () => finish('error');
+      element.oncanplay = () => finish('ready');
+      element.preload = 'auto';
+      if (element.readyState >= 3) finish('ready');
+    });
   }
   function startMusicLoad() {
     if (!loadMusic) { musicError = 'this copy has no music'; return; }
@@ -167,7 +224,22 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
       setValue(graph.room.gain, latest.hotline ? 1 : 0);
       setValue(graph.master.gain, latest.audioEnabled && !latest.muted && visible && playable ? 1 : 0);
     }
-    if (latest.audioEnabled && wantsMusic() && context && graph && !music && !musicLoad && !musicError) startMusicLoad();
+    const own = latest.audioSource === 'local';
+    const selected = own ? local : canon;
+    if (selected !== music) {
+      pauseMusic();
+      music = selected;
+      blocked = false;
+    }
+    if (own && local && graph && !local.node) {
+      try { connectLocal(local); }
+      catch {
+        stopSources();
+        report('error','This browser cannot play the local tape. Choose another sound.');
+        return status;
+      }
+    }
+    if (latest.audioEnabled && latest.audioSource === 'music' && context && graph && !canon && !musicLoad && !musicError) startMusicLoad();
     if (!latest.audioEnabled) { stopSources(); report('off', 'Sound off'); }
     else if (!visible) { stopSources(); report('background', 'Sound suspended while this page is hidden'); }
     else if (!context) {
@@ -177,7 +249,7 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
       stopSources();
       report('blocked', 'Sound is suspended · choose Mute, then the sound again');
     } else if (latest.muted) { stopSources(); report('muted', 'Sound muted'); }
-    else if (wantsMusic() && musicError) { stopSources(); report('error', 'Music could not be loaded (' + musicError + ') · choose Mute, then the music again to retry, or choose the test tone'); }
+    else if (!own && wantsMusic() && musicError) { stopSources(); report('error', 'Music could not be loaded (' + musicError + ') · choose Mute, then the music again to retry, or choose the test tone'); }
     else if (!playable) { stopSources(); report(wantsMusic() && !music ? 'loading' : 'ready', latest.paused ? 'Sound paused with the transport' : wantsMusic() && !music ? 'Loading music…' : 'Sound ready · press PLAY'); }
     else if (wantsMusic()) { stopTone(); ensureRoom(); playMusic(); }
     else {
@@ -239,11 +311,11 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
   async function dispose() {
     disposed = true; generation++;
     stopSources();
-    if (music) {
-      music.node.disconnect(); music.element.removeAttribute?.('src'); music.element.load?.();
-      music.release?.(); music = null;
-    } else asset?.release?.();
-    asset = null;
+    pendingLocal?.cancel();
+    releaseTrack(local);
+    if (canon) releaseTrack(canon);
+    else asset?.release?.();
+    asset = assetLoad = music = musicLoad = canon = local = null;
     if (context) {
       context.onstatechange = null;
       try { await context.close(); } catch {}
@@ -258,7 +330,7 @@ export function createAudioEngine({ AudioContextClass = globalThis.AudioContext 
   }
   /** Reads the music's data ahead of the first press; nothing plays. */
   const preload = () => { if (loadMusic && !disposed && !asset) readMusic().catch(() => {}); };
-  return { enable, sync, setVisibility, dispose, level, preload, get status() { return { ...status }; },
-    get music() { return { loaded: Boolean(music), loading: Boolean(musicLoad), error: musicError, duration: music ? (Number.isFinite(music.element.duration) && music.element.duration > 0 ? music.element.duration : music.duration) : null,
+  return { enable, sync, setVisibility, dispose, level, preload, loadLocal, get status() { return { ...status }; },
+    get music() { return { loaded: Boolean(music), loading: !local || music !== local ? Boolean(musicLoad) : false, error: music === local && local ? null : musicError, duration: music ? (Number.isFinite(music.element.duration) && music.element.duration > 0 ? music.element.duration : music.duration) : null,
       time: music ? music.element.currentTime : null, playing: Boolean(music && !music.element.paused) }; } };
 }

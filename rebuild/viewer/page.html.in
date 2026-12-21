@@ -42,8 +42,13 @@ __REPOSITORY_TOP__
 <span id="batteryStatus" role="status" aria-atomic="true"></span>
 <div id="batteryDrop" aria-hidden="true" hidden><svg width="100%" height="100%"><polygon id="batteryOutline"/></svg></div>
 <button id="fullscreen" class="corner" aria-pressed="false" aria-label="Show the model alone" title="Show the model alone"><svg class="enter" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="exit" aria-hidden="true">×</span></button>
+<aside id="modelValues" aria-label="Model values" hidden>
+<div><strong>Model values</strong><b data-reading="mode"></b></div>
+<dl><dt>Time</dt><dd data-reading="clock"></dd><dt>Tape</dt><dd data-reading="tape"></dd><dt>Motor</dt><dd data-reading="motor"></dd><dt>Flywheel</dt><dd data-reading="flywheel"></dd><dt>Supply</dt><dd data-reading="supply"></dd><dt>Take-up</dt><dd data-reading="takeup"></dd><dt>CAM-010</dt><dd data-reading="cam"></dd><dt>S901</dt><dd data-reading="switch"></dd><dt>Power</dt><dd data-reading="power"></dd></dl>
+<p>Simulated drive. The 3.08 s cam period and other timings are estimates.</p>
+</aside>
 <div class="stage-header">
-<div class="stage-tools"><button id="seeTransport" hidden>See transport</button><button id="takeApart" hidden><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 7l4 4 4-4a3 3 0 0 0-4-4L10 7ZM12 9l-7 7-3 1 1-3 2-1"/></svg>Take apart</button><button id="showAll" hidden>Show all parts</button><button id="transportBoards" hidden>Fit boards</button><button id="tapeSide" hidden>Tape path</button><button id="driveClose" hidden>Drive close-up</button><select id="wrapFinish" aria-label="Motor wrap finish" title="Motor wrap finish" hidden><option value="2">Amber wraps</option><option value="1">Mixed wraps</option><option value="0">Dark wraps</option></select><button id="cassetteEdge" data-angle="edge" hidden>Tape edge</button><button id="toggleLabels" aria-pressed="true" hidden>Labels</button><span id="labelHint" hidden>Zoom in for part IDs</span></div>
+<div class="stage-tools"><span id="demoSlot"><button id="replayDemo" hidden>Replay demonstration</button></span><button id="seeTransport" hidden>See transport</button><button id="takeApart" hidden><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 7l4 4 4-4a3 3 0 0 0-4-4L10 7ZM12 9l-7 7-3 1 1-3 2-1"/></svg>Take apart</button><button id="showAll" hidden>Show all parts</button><button id="transportBoards" hidden>Fit boards</button><button id="tapeSide" hidden>Tape path</button><button id="driveClose" hidden>Drive close-up</button><select id="wrapFinish" aria-label="Motor wrap finish" title="Motor wrap finish" hidden><option value="2">Amber wraps</option><option value="1">Mixed wraps</option><option value="0">Dark wraps</option></select><button id="cassetteEdge" data-angle="edge" hidden>Tape edge</button><button id="toggleLabels" aria-pressed="true" hidden>Labels</button><span id="labelHint" hidden>Zoom in for part IDs</span></div>
 <div id="benchAngles" class="camera-group" hidden><button id="benchOverview">Overview</button><button id="benchFocus">Close-up</button></div>
 <div class="camera-tools" role="group" aria-label="3D camera">
   <div class="camera-group">
@@ -61,7 +66,7 @@ __REPOSITORY_TOP__
 <div id="benchCaption" hidden></div>
 <div id="partLabels" class="part-labels" hidden aria-label="Exploded view labels"><svg id="labelLeaders" aria-hidden="true"></svg></div>
 <div id="story" class="story" hidden><b id="storyTitle"></b><p id="storyText"></p><div class="tour-actions"><button id="tourPause" hidden>Pause tour</button><button id="tourNext" hidden>Next</button><span id="tourProgress" class="tour-count"></span></div></div>
-<div class="stage-status"><span id="status" role="status" aria-live="polite"></span><span id="audioStatus" role="status" hidden></span><span id="packageStatus" role="status" hidden></span><button id="retryAssets" hidden>Retry loading</button></div>
+<div class="stage-status"><span id="localStatus" role="status" hidden></span><span id="status" role="status" aria-live="polite"></span><span id="audioStatus" role="status" hidden></span><span id="packageStatus" role="status" hidden></span><button id="retryAssets" hidden>Retry loading</button></div>
 <div id="controlHint" class="control-hint" role="status" hidden></div>
 <div id="loading" class="loading" role="status">
 <div class="spinner"></div>
@@ -73,7 +78,7 @@ __REPOSITORY_TOP__
     <div class="bench-row"><span id="benchStep"></span><button id="benchTray" aria-expanded="false">Parts tray <b id="trayCount">0</b></button></div>
     <progress id="benchProgress" max="1" value="0" aria-label="Disassembly progress"></progress>
     <h2 id="benchTitle"></h2>
-    <p id="benchHint"></p>
+    <p id="benchHint"></p><div id="benchReplaySlot"></div>
   </div>
   <div id="benchList" role="group" aria-label="Service steps"></div>
   <div id="benchAction">
@@ -93,11 +98,17 @@ __REPOSITORY_TOP__
 <div class="group"><h3>Guided tour</h3>
 <button id="tour" class="primary">Start guided tour</button>
 <div class="tour-scrubber"><div class="tour-label"><span id="tourDuration">80-second tour </span><output id="tourClock">0 / 80 s</output></div><input type="hidden" id="tourSeek" value="0"><div class="steps" role="group" aria-label="Tour position"><button data-step="tourSeek" data-by="min">Start</button><button data-step="tourSeek" data-by="-5">−5 s</button><button data-step="tourSeek" data-by="5">+5 s</button><button data-step="tourSeek" data-by="max">End</button></div></div></div>
+<div class="group" id="displayControls"><h3>Display</h3>
+<label id="shellControl" for="shellOpacity">Shell opacity <output id="shellPercent" for="shellOpacity">100%</output>
+<input id="shellOpacity" type="range" min="0" max="100" step="1" value="100" aria-label="Shell opacity"></label>
+<div class="buttons"><button id="studio" aria-pressed="false" title="Warm backdrop in Assembled">Studio</button><button id="readout" aria-pressed="false" aria-controls="modelValues">Readout</button></div>
+</div>
 <div class="group"><h3>Look closer</h3>
 <nav class="chapters" aria-label="Mechanism chapters"><button data-category="all" aria-pressed="true"><span>00</span>The complete machine</button><button data-category="motor"><span>01</span>Motor &amp; flywheel</button><button data-category="belts"><span>02</span>Belts &amp; pulleys</button><button data-category="gears"><span>03</span>Gears &amp; direction</button><button data-category="tape"><span>04</span>The tape path</button><button data-category="controls"><span>05</span>Beneath the controls</button></nav></div>
 <div class="group"><h3>Camera</h3>
 <div class="buttons"><button id="homeCamera">Fit</button><button data-angle="front">Front</button><button data-angle="back">Back</button><button data-angle="side">Side</button><button data-angle="top">Top</button></div>
 <label class="field">Close-up of a control<select id="controlCamera"><option value="">Choose…</option><option value="transport">Transport &amp; volume</option><option value="hotline">Hot Line button</option><option value="tone">Tone switch</option><option value="battery">Battery door</option></select></label>
+<button data-copy-view="viewShare">Copy current view link</button><div class="note share" id="viewShare" role="status" hidden><span></span><textarea aria-label="Current view link to copy" readonly rows="3"></textarea></div>
 <button id="reset">Reset everything</button></div>
 <div class="group"><h3>Motion</h3>
 <label class="field" for="speed">Speed <output id="speedValue" for="speed" hidden>1.00×</output><select id="speed" aria-label="Motion speed"></select></label>
@@ -105,6 +116,11 @@ __REPOSITORY_TOP__
 <div class="field">Pull apart <output id="spreadValue" for="spread">0%</output><input type="hidden" id="spread" value="0"><div class="steps" role="group" aria-label="Pull apart"><button data-step="spread" data-by="min">Together</button><button data-step="spread" data-by="-10">−10%</button><button data-step="spread" data-by="10">+10%</button><button data-step="spread" data-by="max">Apart</button></div></div>
 <label class="check"><input id="motionCues" type="checkbox" checked> Motion marks on the belts and wheels</label><p class="note">Choose 0.05× to follow the belt marks and gear teeth.</p>
 <button id="pause">Pause motion</button></div>
+<div class="group"><h3>Sound</h3>
+<button id="loadTape" aria-describedby="localHelp">Load tape</button><input id="localFile" type="file" hidden>
+<p class="note" id="localHelp">Choose a recording or drop it on the model. It stays on this device until you reload. The player keeps the current tape position.</p>
+<p class="note" id="localName" hidden></p>
+</div>
 <div class="group"><h3>Cassette</h3>
 <label class="field" for="cassetteVariant">Style<select id="cassetteVariant"><option value="refined">Detailed clear cassette</option><option value="original">Original cassette</option></select></label>
 <p id="cassetteVariantStatus" class="note">Loading cassette…</p>
@@ -114,13 +130,22 @@ __REPOSITORY_TOP__
 <section class="panel" data-panel="parts" aria-labelledby="partsTitle">
 <h2 id="partsTitle">Parts</h2>
 <p id="partCount" class="note">Loading model</p>
+<button id="evidenceView" aria-controls="evidenceOptions" aria-pressed="false">Evidence view</button>
+<div id="evidenceOptions" hidden>
+<label class="field" for="evidenceFilter">Show<select id="evidenceFilter"></select></label>
+<p class="note" id="evidenceCount" role="status"></p><button id="clearEvidence" hidden>Clear filter</button>
+<details open><summary>Dimension evidence</summary>
+<ul id="evidenceKey"></ul>
+<p>Mixed parts use the first applicable colour in this order. Failing marks a comparison outside its limit. Grey covers inputs only, planned work and missing data.</p>
+<p>Unverified includes missing checks or data and parts without comparisons. Passing a model check alone cannot confirm a physical measurement.</p>
+<p>Overall confirmation is separate. Level 1 means unassessed geometry. Level 0 means a missing piece.</p></details></div>
 <p class="note">Click any part of the model to read about it here.</p>
 <section id="inspector" class="inspector" aria-label="Selected part" hidden><div class="inspector-header"><button id="closeInspector" class="close" aria-label="Close part details">×</button>
 <div id="partId" class="eyebrow"></div>
 <h3 id="partName"></h3><button id="toggleInspector" aria-expanded="true" aria-controls="inspectorBody">Collapse details</button></div><div id="inspectorBody"><p id="partExplanation" hidden></p><p id="partMeasure"></p><p id="partCaveat"></p><details><summary>Dimension precision and basis</summary><p id="partPrecision" style="white-space:pre-line"></p></details>
-<div id="partService" hidden></div><div id="partConfirmation" hidden></div><div id="partActions" class="buttons" hidden><button id="confirmPart">Confirm a feature</button><button id="correctPart">Report a correction</button></div><p id="partContributionNote" class="note"></p><label id="partSubmission" class="submission" hidden>Copy this into a new issue<textarea rows="9" readonly aria-label="Text to copy into a new issue"></textarea></label>
+<div id="partService" hidden></div><div id="partEvidence" hidden></div><div id="partConfirmation" hidden></div><div id="partActions" class="buttons" hidden><button id="confirmPart">Confirm a feature</button><button id="correctPart">Report a correction</button></div><p id="partContributionNote" class="note"></p><label id="partSubmission" class="submission" hidden>Copy this into a new issue<textarea rows="9" readonly aria-label="Text to copy into a new issue"></textarea></label>
 <div class="buttons"><button id="focus">Focus part</button><button id="isolate">Isolate part</button></div>
-<div class="buttons"><button id="copyPartDetails">Copy part details</button><button id="copyPartLink">Copy part ID</button></div><label id="copyFallbackLabel" hidden>Selected part text<textarea id="copyFallback" readonly rows="9" aria-label="Part details, ID or public link to copy"></textarea></label></div></section>
+<div class="buttons"><button id="copyPartDetails">Copy part details</button><button id="copyPartLink">Copy part ID</button></div><button data-copy-view="partShare">Copy current view link</button><div class="note share" id="partShare" role="status" hidden><span></span><textarea aria-label="Current view link to copy" readonly rows="3"></textarea></div><label id="copyFallbackLabel" hidden>Selected part text<textarea id="copyFallback" readonly rows="9" aria-label="Part details, ID or public link to copy"></textarea></label></div></section>
 <details id="catalog" class="catalog" open><summary tabindex="0">Find a part</summary><input id="search" type="search" aria-label="Search parts" placeholder="Try motor, pinch roller, screw…"><button id="clearSearch">Clear search</button>
 <small id="searchCount" role="status" aria-live="polite" aria-atomic="true"></small>
 <div id="results"></div><button id="moreComponents" hidden>Show more components</button>
@@ -140,6 +165,10 @@ __REPOSITORY_TOP__
 
 <section class="panel" data-panel="about" aria-labelledby="aboutTitle">
 <h2 id="aboutTitle">About</h2>
+<h3>Demonstrations</h3>
+<nav class="demoLinks" aria-label="Demonstrations"><a data-demo="tape-path" href="#demo=tape-path">Tape path</a><a data-demo="autostop" href="#demo=autostop">Automatic shut-off</a><a data-demo="bench" href="#demo=bench">Take apart</a><a data-demo="exploded" href="#demo=exploded">Exploded</a></nav>
+<p>Each opens at rest. Press PLAY to follow the tape or watch automatic shut-off. Replay demonstration returns to the start and runs either tape example again.</p>
+<p>Explore lets you fade the shell, show model readings or use a warm Studio backdrop in Assembled. Choose Copy current view link under Camera or in a part’s details. Local copies give you a fragment to paste after another copy’s address. Shared views open silent and paused.</p>
 <div class="audit-note" id="modelStatement">__STATEMENT__</div><p class="note" id="serialNotice">__SERIAL_NOTICE__</p>
 __REPOSITORY_ABOUT__
 <details><summary>The three versions</summary><ul id="versionKey" class="level-key"></ul><p id="exteriorNote"></p><p>Only the lettering differs between them. The shells and everything inside are the same.</p></details>
@@ -172,7 +201,7 @@ __REPOSITORY_ABOUT__
 <details><summary>Mouse and touch</summary><p>In Orbit, drag to turn the player. To move it across the screen, choose Pan, hold Shift while dragging, drag with the right or middle button, or use two fingers. Scroll or pinch over a detail to zoom in on it. Fit brings the current view back into frame.</p><p>Choose Orbit to operate the player. Click its buttons, door, cassette, battery cover or tone switch. Drag the volume grips or hold the orange Hot Line button. With the cover open, click a battery to take the pair out. They rest beside the player; click them or the empty case to put them back. Click a headphone socket or DC IN to plug in, and the plug to pull it out. You can also use the Actions menu.</p><p>Open Parts and click any part to read about it.</p><p>With the model in focus, use the arrows to turn, + and − to zoom, F to frame a selected part and Home to fit the view. Escape leaves Pan or closes what is open. Space pauses motion and 0 resets the player.</p></details>
 <details><summary>Power and transport</summary><p>During PLAY, hold FF to cue or REW to review. Release to play. From STOP, either key stays down until you press STOP, even at the end of the tape. PLAY releases automatically at the end.</p><p>Two AA cells are installed at startup. Use Actions to remove them or connect DC IN. With no power, the buttons still move and STOP releases them. A selected mode resumes when power returns. The model assumes a powered adapter. Switch timing, motor acceleration and flywheel coast are estimates.</p><p>Choose See transport to watch the belts and gears. Switch to Tape path and choose Head close-up to see the pinch roller press the tape against the capstan. Slow the motion in Explore to watch each part engage.</p></details>
 <details><summary>Service bench</summary><p>Choose Take apart to disconnect power and remove the cassette. Select a numbered fastener or joint, then use the tool button or slider. Lift off each assembly after releasing its connections. Open Parts tray to inspect removed pieces.</p><p>Undo refits the last piece. Return to player pauses the teardown, and Resume teardown continues in this tab. Reloading starts over. Four extra screws illustrate estimated mounting positions and stay outside the physical inventory.</p></details>
-<details><summary>Sound</summary><p>The tape holds the music from the start of a <span id="audioDuration">19</span>-minute side and runs on silently after it; the test tone fills the side. Both play at the motion speed, so slower motion sounds slow and low. Tone and Hot Line are simulations: Hot Line mixes in a generated room signal. No microphone is used.</p></details>
+<details><summary>Sound</summary><p>In Explore, choose Load tape or drop audio on the stage. The browser plays supported files locally. Nothing is uploaded, saved or included in a link. Short tracks finish in silence. Long tracks stop at the end of the side.</p><p>The tape holds the music from the start of a <span id="audioDuration">19</span>-minute side and runs on silently after it; the test tone fills the side. Both play at the motion speed, so slower motion sounds slow and low. Tone and Hot Line are simulations: Hot Line mixes in a generated room signal. No microphone is used.</p></details>
 <details><summary>Licences and credits</summary><pre class="licences">__LICENCES__</pre></details>
 <details><summary>Version</summary><p>Portable Tape Player v__RELEASE_VERSION__. Unofficial project, not affiliated with or endorsed by Sony. Product and trademark names are the property of their respective owners.</p><p>The belt surfaces travel around fixed paths. White tracking marks are optional. This page works the same opened from disk or from a web address.</p>
 <label class="field" for="theme-select">Theme<select id="theme-select"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>

@@ -119,17 +119,22 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     views.sync();
   }
   const contextFor = (key) => key === "transport" ? transportContext() : typeof key === "string" && Object.hasOwn(stage.model?.inspectionContexts || {}, key) ? stage.model.inspectionContexts[key] : null;
-  async function focusContext(key, partId = null) {
+  async function focusContext(key, partId = null, preset = null) {
     if (state.graphicsUnavailable) return;
-    const { scene } = stage, context = contextFor(key);
+    const { scene } = stage;
+    let context = contextFor(key);
     if (!context) return;
     const live = key === "transport";
-    if (!live || state.view !== "assembled" || state.tour >= 0) reset();
+    if (!live || state.view !== "assembled" || state.tour >= 0) reset(true);
     else {
       clearInspectionContext();
       state.category = "all";
       state.subsystem = $("subsystem").value = "all";
       select(null);
+    }
+    if (live && preset) {
+      for (const k of ["tapeSide","driveClose","boardsFitted"]) state[k] = preset[k];
+      context = transportContext();
     }
     views.setUIMode(live || key === "ejectMechanism" ? "operate" : "inspect");
     state.contextIds = context.partIds;
@@ -152,9 +157,10 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     scene.updateMatrixWorld(true);
     // a link may name the part to select within the context; otherwise the context's own focus part
     const selected = parts.find((p) => p.data.id === partId && context.partIds.includes(partId)) || parts.find((p) => p.data.id === context.focusPartId) || parts.find((p) => context.partIds.includes(p.data.id));
+    if (preset?.v) return;
     select(live || key.startsWith("service:") || ["openBack", "motorPlate", "flywheelStack", "lockReturn", "servoClearance", "switchBridge", "headDetail", "motorWiring", "driveStudy", "cassetteBay", "motorAssembly", "motorCutaway", "beltDrive", "ejectMechanism"].includes(key) ? null : selected);
     fitInspectionContext(key);
-    rememberFragment("#context=" + encodeURIComponent(key) + "&part=" + encodeURIComponent(selected?.data.id || "") + versionSuffix());
+    if (!preset) rememberFragment("#context=" + encodeURIComponent(key) + "&part=" + encodeURIComponent(selected?.data.id || "") + versionSuffix());
     views.sync();
   }
   function fitInspectionContext(key, angle = "three-quarter") {
@@ -259,6 +265,18 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     }
     target.hidden = !target.children.length;
   }
+  // Recreate the same allowlisted service groups before routing a fresh link.
+  function registerServiceContexts() {
+    const present = new Set(parts.map(p => p.data.id));
+    for (const entry of serviceCatalog) {
+      if (entry.contextKey || entry.partIds.length < 2) continue;
+      const active = entry.partIds.filter(id => present.has(id));
+      if (active.length < 2) continue;
+      stage.model.inspectionContexts["service:" + entry.id] = {
+        label: entry.description, description: serviceLabel(entry), partIds: active, focusPartId: active[0]
+      };
+    }
+  }
   async function focusServiceEntry(entry) {
     const active = entry.partIds.filter((id) => parts.some((p) => p.data.id === id));
     if (!active.length) return;
@@ -277,9 +295,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       views.sync();
       return;
     }
-    const key = "service:" + entry.id;
-    stage.model.inspectionContexts[key] = { label: entry.description, description: serviceLabel(entry), partIds: active, focusPartId: active[0] };
-    await focusContext(key);
+    await focusContext("service:" + entry.id);
   }
   function refreshPartInformation(part = selection) {
     if (!part) return;
@@ -319,7 +335,8 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       if (p) {
         views.setUIMode("inspect");
         select(p);
-        packages.ensure(p.data.package).then(focusPart).catch(() => {
+        const revision = inspectionRevision;
+        packages.ensure(p.data.package).then(() => { if (revision === inspectionRevision) focusPart(); }).catch(() => {
         });
       }
     }
@@ -388,10 +405,12 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
         search(true);
       };
     };
-    renderGroup(components, componentLimit, "results", "searchCount", "moreComponents", data => {
+    const visibleParts = components.filter(d=>stage.evidence?.include(d.id) ?? true);
+    const visibleServices = services.filter(e=>!state.evidence || e.partIds.some(id=>stage.evidence.include(id)));
+    renderGroup(visibleParts, componentLimit, "results", "searchCount", "moreComponents", data => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "part-result";
-      b.textContent = data.id + " · " + displayName(data);
+      b.textContent = data.id + " · " + displayName(data) + (stage.evidence?.label(data.id) || "");
       b.onclick = () => {
         if (informationOnly) showInformationOnly(data, b);
         else { clearTour(); select(parts.find(p => p.data.id === data.id), b); focusPart(); views.sync(); }
@@ -399,7 +418,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       };
       return b;
     }, "components");
-    renderGroup(services, serviceLimit, "serviceResults", "serviceCount", "moreServices", entry => {
+    renderGroup(visibleServices, serviceLimit, "serviceResults", "serviceCount", "moreServices", entry => {
       const active = entry.partIds.filter(id => stage.model?.parts.some(p => p.id === id));
       const b = document.createElement(informationOnly ? "p" : "button");
       b.className = "part-result";
@@ -407,7 +426,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       if (!informationOnly) { b.type = "button"; b.disabled = !active.length; b.onclick = () => { focusServiceEntry(entry); $("catalog").open = false; }; }
       return b;
     }, "service entries");
-    $("searchEmpty").hidden = Boolean(components.length || services.length);
+    $("searchEmpty").hidden = Boolean(visibleParts.length || visibleServices.length);
   }
   $("clearSearch").onclick = () => { $("search").value = ""; search(); $("search").focus(); };
 
@@ -434,5 +453,9 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
     applyPartLink();
   }
 
-  return { dismiss, toggleDriveView, toggleTapeSide, toggleBoards, copiedDetails, clearInspectionContext, focusContext, fitInspectionContext, focusServiceEntry, refreshPartInformation, applyPartLink, select, focusPart, search, useFallbackSearch, showInformationOnly };
+  function routeLink(params) {
+    if (informationOnly) applyPartLink(params);
+    else stage.links?.route(params);
+  }
+  return { registerServiceContexts, routeLink, dismiss, toggleDriveView, toggleTapeSide, toggleBoards, copiedDetails, clearInspectionContext, focusContext, fitInspectionContext, focusServiceEntry, refreshPartInformation, applyPartLink, select, focusPart, search, useFallbackSearch, showInformationOnly };
 }

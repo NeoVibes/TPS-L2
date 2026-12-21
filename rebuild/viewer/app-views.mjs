@@ -10,7 +10,7 @@ import {TOUR_SECONDS} from "./tour-timeline.mjs";
 import config from "../config/model.json" with {type: "json"};
 
 // One availability flag and selector keep controls and their handlers consistent after a graphics failure.
-export const GRAPHICS_CONTROLS = '[data-step], #accessories, #cells, #showAll, #seeTransport, #takeApart, #transportBoards, #tapeSide, #driveClose, #wrapFinish, [data-plug], [data-mode], [data-view], #viewMenu, [data-angle], [data-category], [data-context], #tour, #tourNext, #tourPause, #pause, #reset, #spread, #speed, #motionCues, #toggleLabels, #projection, #section, #sectionOffset, #subsystem, #homeCamera, .camera-tools button, #controlCamera, #inspectCassette, #batteryDoor, #eject, #door, #cassette, #insertCassette, #insertCells, #focus, #isolate, #clearContext, #audioSource, #hotline, #volumeLeft, #volumeRight, #tone, #tapePosition, #tourSeek, #retryAssets';
+export const GRAPHICS_CONTROLS = '#replayDemo, [data-copy-view], #studio, #evidenceView, #evidenceFilter, #clearEvidence, #loadTape, #readout, #shellOpacity, [data-step], #accessories, #cells, #showAll, #seeTransport, #takeApart, #transportBoards, #tapeSide, #driveClose, #wrapFinish, [data-plug], [data-mode], [data-view], #viewMenu, [data-angle], [data-category], [data-context], #tour, #tourNext, #tourPause, #pause, #reset, #spread, #speed, #motionCues, #toggleLabels, #projection, #section, #sectionOffset, #subsystem, #homeCamera, .camera-tools button, #controlCamera, #inspectCassette, #batteryDoor, #eject, #door, #cassette, #insertCassette, #insertCells, #focus, #isolate, #clearContext, #audioSource, #hotline, #volumeLeft, #volumeRight, #tone, #tapePosition, #tourSeek, #retryAssets';
 export function syncUnavailable($, state, model) {
   if (!state.graphicsUnavailable) return false;
   $("shell").setAttribute("aria-busy", "false");
@@ -71,6 +71,10 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
   /** Opens one drawer ("explore", "parts", "about") or closes them (""). With Parts open, a click on the model selects a part; otherwise it works the player. */
   function setDrawer(name = "") {
     const was = document.body.dataset.drawer || "";
+    if (name !== "parts" && state.evidence) {
+      stage.evidence.clear();
+      updateVisibility();
+    }
     document.body.dataset.drawer = name;
     for (const b of document.querySelectorAll("button[data-drawer]")) b.setAttribute("aria-pressed", String(b.dataset.drawer === name));
     if (name === "parts" && state.uiMode !== "inspect" && state.contextKey !== "ejectMechanism") setUIMode("inspect");
@@ -114,6 +118,7 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     $("stage").dataset.driveClose = String(Boolean(state.contextKey === "transport" && state.driveClose));
     const separated = state.explode > 0 || state.radial > 0;
     stage.syncBackdrop?.();
+    stage.readout?.sync();
     for (const el of document.querySelectorAll("button[data-mode]")) {
       el.setAttribute("aria-pressed", el.dataset.mode === state.mode || (Boolean(state.cue) && el.dataset.mode === "play"));
       el.disabled = state.explode > 1e-3 || state.radial > 1e-3;
@@ -262,6 +267,14 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     updateVisibility();
     sync();
   }
+  // Changing the display while looking at the live transport must not release a key.
+  function returnToShell() {
+    if (state.view !== "assembled" || state.tour >= 0) return setView("assembled");
+    clearInspectionContext();
+    state.isolate = false;
+    cam.preset("assembled");
+    sync();
+  }
   function updateVisibility() {
     if (syncUnavailable($, state, stage.model)) return;
     const { materials, highlightMaterials } = stage;
@@ -269,10 +282,13 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
     stage.cassette.sync();
     if (!stage.batteries.eligible) transport.cancelCells();
     stage.batteries.sync();
+    stage.evidence?.begin();
+    const presentation = stage.presentation, opacity = presentation?.opacity ?? 100;
     const looseCells = stage.batteries.shown;
     const driveSide = state.contextKey === "transport" && !state.tapeSide && !state.boardsFitted && !state.isolate;
     for (const p of parts) {
-      const covered = !state.contextIds && state.view === "assembled" && !state.door && !state.batteryOpen && state.uiMode === "operate" && !state.selected && state.subsystem === "all";
+      const shell = presentation?.shellPart(p.data.id);
+      const covered = opacity === 100 && !state.contextIds && state.view === "assembled" && !state.door && !state.batteryOpen && state.uiMode === "operate" && !state.selected && state.subsystem === "all";
       // Only the assembled player puts a loose cassette beside the bay.
       // Cutaways, tours and part selection keep their original visibility.
       const takenOut = !stage.cassette.active && state.view === "assembled" && (!state.contextKey || state.contextKey === "transport") &&
@@ -283,6 +299,7 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
       p.group.visible = !takenOut && (!covered || p.data.package === "exterior" || p.family === "tape" || looseCell) && (!state.isolate || p === state.selected) && (state.subsystem === "all" || p.data.group === state.subsystem) && (!state.contextIds || state.contextIds.includes(p.data.id)) && accessoryVisible;
       const highlighted = p === state.selected || state.category !== "all" && p.family === state.category;
       for (const m of p.group.children) {
+        if (shell) presentation.restoreShell(m);
         m.material = m.userData.cueMaterials?.[highlighted ? 1 : 0] || (highlighted ? highlightMaterials : materials)[m.userData.materialIndex];
         if (p.data.is_cassette) m.visible = m.userData.variant === (state.cassetteVariant === "refined" && packages.loaded.has("cassette") ? "refined" : "original");
         if (p.data.id === "DRV-020" && m.userData.materialIndex === 47) {
@@ -317,10 +334,15 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
         if ((state.tapeSide || driveSide) && p.data.id === "MEDIA-002" && !state.isolate)
           m.visible = packages.loaded.has("cassette") && ["roller", "hub", "screw", "ribbon", "felt", "spring"].includes(m.userData.semantic);
         if (m.userData.versions) m.visible = m.userData.versions.includes(state.exterior);   // lettering that only some exterior versions show
+        stage.evidence?.tint(m, p.data.id, highlighted);
+        if (shell) presentation.fadeShell(m, opacity);
       }
+      stage.evidence?.filter(p);
     }
+    stage.evidence?.finish();
     $("isolate").textContent = state.isolate ? "Show all parts" : "Isolate part";
     showAllButton();
+    stage.links?.sync();
     invalidate();
   }
   function controlCloseup(key) {
@@ -348,14 +370,14 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
   }
 
   /** Shows another exterior version. Only lettering changes; nothing else about the session does. */
-  function setExterior(version) {
+  function setExterior(version, write = true) {
     const exterior = stage.model?.exterior;
     if (!exterior?.versions.includes(version)) return;
     state.exterior = version;
     $("exteriorVersion").value = version;
     const params = new URLSearchParams(location.hash.slice(1));
     if (version === exterior.default) params.delete("exterior"); else params.set("exterior", version);
-    rememberFragment(params.size ? "#" + params : "");
+    if (write && !params.has("demo") && !params.has("view")) rememberFragment(params.size ? "#" + params : "");
     updateVisibility();
     onExterior();
   }
@@ -384,5 +406,5 @@ export function createViews({ $, state, parts, stage, packages, cam, transport, 
   }
   for (const el of document.querySelectorAll("[data-plug]"))   // the choices, from the config
     el.replaceChildren(...Object.entries(config.accessories.plugs[el.dataset.plug].choices).map(([value, text]) => new Option(text, value)));
-  return { setUIMode, setDrawer, applySection, sync, setView, setSeparation, focusCategory, updateVisibility, controlCloseup, setExterior, setAccessories, setCells, setPlug };
+  return { returnToShell, setUIMode, setDrawer, applySection, sync, setView, setSeparation, focusCategory, updateVisibility, controlCloseup, setExterior, setAccessories, setCells, setPlug };
 }

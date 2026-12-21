@@ -160,6 +160,11 @@ for i,(root,r) in enumerate(roots.items()):
    if chunk['m'] is None:late_materials.append((chunk,slot_material))
    if ob.get('eject_articulation'):
     chunk['articulation']=json.loads(ob['eject_articulation'])|{'source_object':ob.name,'source_vertices':source_vertices}
+   elif ob.get('motion_articulation'):
+    spec=json.loads(ob['motion_articulation'])
+    assert spec['childKey'] and spec['kind'] in {'contactStrip','reelFace','leverSpring'},ob.name
+    if ob!=root:spec['rest']=[v for col in transform.col for v in col]
+    chunk['articulation']=spec|{'source_object':ob.name,'source_vertices':source_vertices}
    if belt_path:chunk['beltS']=append(belt_distances,'<f4')
    if deform:
     chunk['deformation']={'owner':deform['owner'],'source_geometry_index':geometry_index,'source_object':ob.name,'source_vertices':source_vertices,'targets':[{'name':t['name'],'initial':t['initial'],'positions':[component for vid in source_vertices for component in t['delta'][vid]],'weights':t['weights'],**tape_key(deform['owner'],t['name'])} for t in deform['targets']]}

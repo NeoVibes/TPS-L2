@@ -235,11 +235,12 @@ export function createServiceBench(env) {
       save=Object.fromEntries(['cells','media','door','batteryOpen','accessories','headphones','adapter',
         'tapePosition','speed','volumeLeft','volumeRight','tone','toneTouched','projection','audioEnabled','audioSource'].map(k=>[k,state[k]]));
       views.setDrawer('');
-      reset();
+      reset(true);
       Object.assign(state,{benchActive:true,cells:false,media:'removed',driveSpeed:0,mode:'stop',paused:true});
       views.setUIMode('bench');
       env.prepareBench();
       visible(true);
+      stage.syncBackdrop?.();
       view.updateRemoved();
       if(progress)view.detail(selected); else view.overview();
       render();
@@ -258,7 +259,7 @@ export function createServiceBench(env) {
     state.benchActive=false;
     visible(false);
     if(unavailable)return;
-    reset();
+    reset(true);
     Object.assign(state,save,{benchActive:false});
     $('speed').value=state.speed;
     $('speedValue').textContent=state.speed.toFixed(2)+'×';
@@ -356,7 +357,9 @@ export function createServiceBench(env) {
       run();e.preventDefault();
     }
   }
-  return {enter,leave,key,tick,project,pick,fit:()=>view?.refit(selected),
+  return {enter,leave,restore,key,tick,project,pick,
+    cancelEntry:()=>{ if (loading && !state.benchActive) finishLoading(); },
+    fit:()=>view?.refit(selected),
     get moving(){return !!playback;},
     snapshot:()=>active()?{step:session.current()?.id??null,selected:selected?.key??null,progress,playing:!!playback,
       completed:session.history.map(item=>item.key),tray,operable:session.current()?.items.filter(x=>session.allowed(x)).map(x=>x.key)??[]}:null};

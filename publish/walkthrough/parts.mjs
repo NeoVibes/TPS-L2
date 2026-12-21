@@ -1,11 +1,14 @@
-// The walkthrough in four parts, one GitHub job each per mode. Grouped by measured time so that each part takes
-// about 20 minutes with software WebGL. When a part grows past about 25 minutes, move a check to a shorter part.
-// A check no part names runs in the last part, so a new check is never left out.
+// Keep the longest software WebGL checks (model and cassetteCancel) apart.
+// Each release job covers one part in one mode. Aim for 25 minutes or less.
+// An unassigned check still runs in the final part and fails the coverage test.
 export const PARTS = [
-  ['model', 'cassetteEject', 'themeButton', 'opens', 'tour'],
-  ['cassetteCancel', 'rows', 'parts', 'transport', 'keys', 'versions'],
-  ['cassette', 'cassetteLoad', 'actions', 'power', 'views', 'links', 'fullscreen', 'missing-model', 'no-3d'],
-  ['cassettePlay', 'looseItems', 'contrast', 'bench', 'appearance', 'drawers', 'sound', 'missing-file'],
+  ['model', 'opens', 'quickVisit', 'tour', 'versions'],
+  ['cassetteCancel', 'keys', 'themeButton'],
+  ['cassette', 'cassetteLoad', 'actions', 'links', 'fullscreen', 'missing-model', 'no-3d'],
+  ['cassettePlay', 'looseItems', 'contrast', 'bench', 'drawers', 'rows', 'missing-file'],
+  ['rearScrew', 'localAudio', 'parts', 'evidenceFilters', 'readout', 'transport'],
+  ['demonstrations', 'headAndSockets', 'studio', 'cassetteEject'],
+  ['viewLinks', 'displayCycle', 'delayedViews', 'power', 'views', 'appearance', 'sound'],
 ];
 
 /** The names among `names` that run in `part` (1 to PARTS.length). Fails on a name that is in two parts or is not a check. */

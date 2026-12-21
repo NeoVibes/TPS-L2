@@ -13,6 +13,7 @@ const detectorTravel = driveNumber('shutoff.detector_travel') * Math.PI / 180;
 // not a newly verified claim about the TPS-L2's concealed mechanism.
 export const OPERATING_POLICY=Object.freeze(config.viewer.operatingPolicy);
 // The transport modes and the way each moves the tape: forward, or back. How fast follows from the tape (tape.mjs).
+const recording = value => ['local','tone'].includes(value) ? value : 'music';
 export const TRANSPORT_RATES=Object.freeze({stop:0,play:1,ff:1,rew:-1});
 const clamp = (value, min, max, fallback = min) => Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback;
 const defaults = () => ({
@@ -115,7 +116,7 @@ function normalize(state) {
   state.volumeRight = clamp(state.volumeRight, 0, 1, .5);
   state.tone = state.tone === 'low' ? 'low' : 'high';
   for (const key of ['hotline', 'audioEnabled', 'muted', 'toneTouched']) state[key] = Boolean(state[key]);
-  state.audioSource = state.audioSource === 'tone' ? 'tone' : 'music';
+  state.audioSource = recording(state.audioSource);
   return state;
 }
 
@@ -199,7 +200,7 @@ export function dispatchOperating(state, action) {
     case 'tone': state.toneTouched = true; state.tone = action.value === 'low' ? 'low' : 'high'; break;
     case 'hotline': state.hotline = action.active === undefined ? !state.hotline : Boolean(action.active); break;
     case 'audio-enable': state.audioEnabled = action.enabled === undefined ? !state.audioEnabled : Boolean(action.enabled); break;
-    case 'audio-source': state.audioSource = action.value === 'tone' ? 'tone' : 'music'; break;   // keeps tape position, mode, speed and volume
+    case 'audio-source': state.audioSource = recording(action.value); break;   // keeps tape position, mode, speed and volume
     case 'mute': state.muted = action.muted === undefined ? !state.muted : Boolean(action.muted); break;
     case 'reset': return resetOperating(state);
     default: break;

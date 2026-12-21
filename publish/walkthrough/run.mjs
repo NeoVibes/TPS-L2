@@ -10,6 +10,7 @@ import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync,
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {visitorChecks} from './visitor.mjs';
 import {openBrowser} from './chrome.mjs';
 import {checksInPart} from './parts.mjs';
 import {parseMasterList} from '../../rebuild/viewer/app-master-list.mjs';
@@ -48,10 +49,10 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
 const contexts = new Set();   // every page a check opens; closed after the check, whatever happened
 /** Opens the page in a fresh browser context, in front (a page behind others stops animating), and waits until it
  *  is ready or has given up on 3D. */
-async function open(url, {width = 1280, height = 800, scheme = 'light', init = [], before, until = 'load'} = {}) {
+async function open(url, {width = 1280, height = 800, scheme = 'light', reducedMotion = 'reduce', init = [], before, until = 'load'} = {}) {
   const context = await browser.context();
   contexts.add(context);
-  const page = await context.page({width, height, colorScheme: scheme, reducedMotion: 'reduce', init});
+  const page = await context.page({width, height, colorScheme: scheme, reducedMotion, init});
   page.done = () => { contexts.delete(context); return context.close(); };
   await page.send('Page.bringToFront');
   if (offline) {
@@ -282,16 +283,30 @@ async function contrast(page, label) {
 
 // ---- the checks. Each opens its own page; file: true runs from disk, hosted: true from the web-style server.
 
-// The tool slider is the only range input, and only a live bench job may use it.
+// Shell opacity belongs to Explore. Only a live bench job may use the tool slider.
 async function checkToolSlider(page, active) {
   expect(await page.call(enabled => {
     const ranges = document.querySelectorAll('input[type=range]');
     const tool = document.querySelector('#bench > #benchAction > input#benchTravel');
-    return ranges.length === 1 && ranges[0] === tool && tool.disabled === !enabled &&
+    const shell = document.querySelector('#displayControls input#shellOpacity');
+    return ranges.length === 2 && [...ranges].includes(tool) && [...ranges].includes(shell) &&
+      (!enabled || !shell.getClientRects().length) && tool.disabled === !enabled &&
       Boolean(tool.getClientRects().length) === enabled;
   }, active), 'unexpected range control or tool slider available outside its job');
 }
+const visitors = visitorChecks({open,out,sleep,toScreen});
 const CHECKS = {
+  async quickVisit(url) { await visitors.quickVisit(url); },
+  async demonstrations(url) { await visitors.demonstrations(url); },
+  async viewLinks(url) { await visitors.viewLinks(url); },
+  async displayCycle(url) { await visitors.displayCycle(url); },
+  async evidenceFilters(url) { await visitors.evidenceFilters(url); },
+  async studio(url) { await visitors.studio(url); },
+  async rearScrew(url) { await visitors.rearScrew(url); },
+  async headAndSockets(url) { await visitors.headAndSockets(url); },
+  async readout(url) { await visitors.readout(url); },
+  async localAudio(url) { await visitors.localAudio(url); },
+  async delayedViews(url) { await visitors.delayedViews(url); },
   async bench(url) {
     const page = await open(url);
     await checkToolSlider(page, false);
@@ -1175,7 +1190,7 @@ const CHECKS = {
     await page.done();
   },
 };
-const WHERE = {'missing-file': ['hosted'], 'missing-model': ['hosted'], cassetteLoad: ['hosted']};
+const WHERE = {delayedViews:['hosted'], 'missing-file': ['hosted'], 'missing-model': ['hosted'], cassetteLoad: ['hosted']};
 
 // ---- run
 

@@ -1142,8 +1142,20 @@ details p {
 /* Bottom row */
 #exteriorVersion {
   flex: 0 1 170px;
+  width: 170px;
   min-width: 96px;
-  max-width: 170px;
+  max-width: min(100%,170px);
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  background-image:linear-gradient(45deg, transparent 49%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 51%);
+  background-size:5px 5px;
+  background-repeat:no-repeat;
+  background-position:right 14px center,right 9px center;
 }
 .transport {
   flex: none;
@@ -1228,10 +1240,8 @@ details p {
   display: grid;
   gap: 8px;
 }
-#moreMenu .volume,
-#moreMenu #exteriorVersion {
-  max-width: none;
-}
+#moreMenu .volume { max-width:none }
+#moreMenu #exteriorVersion { width:100%; max-width:min(100%,calc(100vw - 46px)) }
 
 /* The model alone: full screen, with only the corner button to leave */
 body.solo header,
@@ -1373,7 +1383,7 @@ body.solo .corner .exit {
 body[data-bench] :is(header .repo, header .drawer-buttons, header .segmented, header #viewMenu,
   footer.controls, .stage-tools, #drawer, .stage-status, #fullscreen, .assembly-legend, #story, #controlHint) { display:none !important }
 body[data-bench] .stage-header { right:12px }
-body[data-bench] .stage { --stage-backdrop:var(--backdrop-assembled) }
+body[data-bench] .stage { --stage-backdrop:var(--backdrop-separated) }
 #benchBrand { font-size:14px; font-weight:620; margin-right:6px }
 #benchExit { font-weight:500 }
 #bench {
@@ -1480,3 +1490,38 @@ body[data-bench] .stage { --stage-backdrop:var(--backdrop-assembled) }
   #bench { width:46% }
 }
 
+
+body[data-bench] #displayControls { display:none }
+#shellControl { display:grid; grid-template-columns:1fr auto; align-items:center; font-size:13px; margin-bottom:6px }
+#shellPercent { color:var(--muted); font-variant-numeric:tabular-nums }
+#shellOpacity { grid-column:1 / -1; width:100%; margin:0; height:36px; accent-color:var(--primary); cursor:pointer }
+#shellControl, .share, .share textarea { width:100% }
+#demoSlot:not(:has(button:not([hidden]))), #demoSlot:empty, #benchReplaySlot:empty { display:none }
+#replayDemo { pointer-events:auto }
+#benchReplaySlot button { margin-top:6px; font-size:12px }
+.demoLinks { display:flex; flex-wrap:wrap; gap:6px 14px }
+.demoLinks a { display:inline-flex; align-items:center; min-height:36px; color:var(--primary) }
+#modelValues {
+  position:absolute; z-index:3; left:12px; bottom:52px; pointer-events:none;
+  width:223px; padding:12px 14px; color:var(--ink); background:var(--paper);
+  border:1px solid var(--line); border-radius:9px; font-size:12px; line-height:1.45;
+}
+#modelValues > div { display:flex; justify-content:space-between; gap:4px }
+#modelValues b { color:var(--primary) }
+#modelValues dl { display:grid; grid-template-columns:auto 1fr; margin:8px 0; gap:2px }
+#modelValues dd { text-align:right; margin:0; font:12px/1.45 ui-monospace,monospace }
+#modelValues p { margin:0; color:var(--body-copy); font-size:11px }
+@media (max-height:610px), (max-width:640px) {
+  #modelValues { left:6px; bottom:6px; width:188px; padding:6px 8px; font-size:11px; line-height:1.18 }
+  #modelValues dl { gap:1px; margin:4px 0 }
+  #modelValues dd { font-size:11px; line-height:1.18 }
+  #modelValues p { font-size:10px }
+}
+#localName { overflow-wrap:anywhere }
+#evidenceOptions, #partEvidence { margin-block:10px; font-size:12px; line-height:1.45; overflow-wrap:anywhere }
+#evidenceOptions details { margin-top:9px }
+#evidenceKey { display:grid; grid-template-columns:1fr 1fr; gap:5px 8px; list-style:none; padding:0 }
+#evidenceKey li::before { content:""; display:inline-block; width:10px; height:10px; margin-right:6px; background:var(--evidence); border-radius:2px }
+#partEvidence ul { padding:0; list-style:none; max-height:210px; overflow:auto }
+#partEvidence li { margin:6px 0; border-top:1px solid var(--line); padding-top:6px }
+#partEvidence b { font-weight:600 }

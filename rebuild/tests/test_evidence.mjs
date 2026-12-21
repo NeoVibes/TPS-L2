@@ -35,6 +35,28 @@ assert(page.includes('id="copyFallback" readonly'), 'the page has a read-only bo
 const pages = readFileSync('../publish/github/pages.yml', 'utf8'), validate = readFileSync('../publish/github/validate.yml', 'utf8');
 assert(pages.includes('workflow_dispatch:') && !/\n\s+push:/.test(pages), 'the Pages workflow starts only when a person starts it');
 const chromium = validate.split(/\n  chromium:\r?\n/)[1]?.split(/\n  \S/)[0] ?? '';
+// All three software jobs are mandatory. A release PR may have a release
+// source or target. Push filters alone cannot identify those PRs.
+assert.match(validate, /^on:\n  pull_request:\n  push:\n    branches: \[main, 'release\/\*\*'\]\npermissions:/m);
+const software = validate.split('\n  software:\n')[1].split('\n  chromium:\n')[0];
+assert.match(software, /^        os: \[ubuntu-24.04, macos-15, windows-2025\]$/m);
+assert.doesNotMatch(software, /^    if:/m);
+assert.match(software, /^      - run: npm run test:fast$/m);
+const quick = validate.split('\n  quick-visit:\n')[1];
+assert(quick && !quick.includes('matrix:'));
+assert.match(quick, /^        run: node publish\/walkthrough\/run\.mjs --file --only=quickVisit$/m);
+assert.match(quick, /^          name: quick-visit-results$/m);
+assert.match(quick, /^          path: rebuild\/build\/walkthrough\/summary\.json$/m);
+const condition = body => body.match(/^    if: (.+)$/m)?.[1];
+assert.equal(condition(chromium), "github.event_name == 'push' || startsWith(github.head_ref, 'release/') || startsWith(github.base_ref, 'release/')");
+assert.equal(condition(quick), "github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/') && !startsWith(github.base_ref, 'release/')");
+for (const job of [quick, chromium]) {
+  assert.match(job,/^      - run: npm ci$/m);
+  assert(job.includes('--use-angle=swiftshader'));
+}
+assert.equal(PARTS.length, 7, 'seven Chromium jobs per mode');
+assert(PARTS.every(part => part.length), 'every job must have checks');
+assert.match(chromium, /^    timeout-minutes: 30$/m);
 assert.match(chromium, /fail-fast: false/, 'every Chromium job must run even if another fails');
 assert.match(chromium, /^\s+source: \[disk, hosted\]$/m, 'both modes run');
 assert.match(chromium, new RegExp('^\\s+part: \\[' + PARTS.map((_, i) => i + 1).join(', ') + '\\]$', 'm'), 'each mode runs every part once');
@@ -46,7 +68,27 @@ assert(chromium.split('\n').some(line => line.trim() === 'run: node publish/walk
   'each Chromium job runs one whole part with no other filter');
 // Together the parts run every walkthrough check once. A check no part names runs in the last part.
 const walkthroughChecks = [...readFileSync('../publish/walkthrough/run.mjs', 'utf8').matchAll(/^  async '?([\w-]+)'?\(url/gm)].map(m => m[1]);
-assert(walkthroughChecks.length > 20, 'the walkthrough checks were found');
+assert.equal(walkthroughChecks.length, 39, 'review coverage when adding or removing a check');
+assert.deepEqual(PARTS.flat().sort(), [...walkthroughChecks].sort(), 'assign every walkthrough check explicitly and exactly once');
+const visitorChecks = ['quickVisit','demonstrations','viewLinks','displayCycle','evidenceFilters',
+  'studio','rearScrew','headAndSockets','readout','localAudio','delayedViews'];
+for (const name of visitorChecks) {
+  assert.equal(walkthroughChecks.filter(check => check === name).length, 1, name + ' must exist exactly once');
+  assert.equal(PARTS.flat().filter(check => check === name).length, 1, name + ' must have an explicit job');
+}
+assert(PARTS[3].includes('rows'), 'the rows check moved from disk part 2 to part 4');
+const where = readFileSync('../publish/walkthrough/run.mjs', 'utf8').match(/^const WHERE = (.*);$/m)?.[1];
+assert(where, 'the protocol restrictions are declared');
+const restricted = [...where.matchAll(/'?([\w-]+)'?\s*:\s*\[\s*'hosted'\s*\]/g)].map(m => m[1]).sort();
+assert.deepEqual(restricted, ['cassetteLoad', 'delayedViews', 'missing-file', 'missing-model']);
+assert.equal((where.match(/:/g) || []).length, restricted.length, 'review changed mode restrictions');
+for (const mode of ['file', 'hosted']) {
+  const applicable = name => mode === 'hosted' || !restricted.includes(name);
+  const jobs = PARTS.flatMap((_, index) => checksInPart(walkthroughChecks, index + 1).filter(applicable));
+  assert.deepEqual(jobs.sort(), [...new Set(walkthroughChecks.filter(applicable))].sort(),
+    'run every applicable ' + mode + ' check exactly once');
+}
+
 for (const names of [walkthroughChecks, [...walkthroughChecks, 'later']])
   assert.deepEqual(PARTS.flatMap((_, i) => checksInPart(names, i + 1)).sort(), [...names].sort(), 'each check runs in exactly one part');
 assert(checksInPart([...walkthroughChecks, 'later'], PARTS.length).includes('later'), 'a check no part names runs in the last part');

@@ -1407,36 +1407,36 @@
    ]
   },
   "CLT-040": {
-   "shape": "b72b1f96a445fe3d",
-   "poses": "7b0055e5d0ef182b",
+   "shape": "5569b65ffbf24401",
+   "poses": "eb139b2dfebe40c4",
    "spin": "34e88fe9323c5187",
-   "other": "dc856334b801ef12",
-   "vertices": 2218,
-   "triangles": 2208,
+   "other": "a53670e64272be6c",
+   "vertices": 5468,
+   "triangles": 2696,
    "size_mm": [
-    14.069,
-    11.287,
-    1.4
+    11.774,
+    12.24,
+    2.2
    ]
   },
   "CLT-041": {
-   "shape": "d1ce48915831b95e",
-   "poses": "7b0055e5d0ef182b",
-   "spin": "438b8d81e87102ce",
-   "other": "5cd37a59e21fed8e",
-   "vertices": 2560,
-   "triangles": 2472,
+   "shape": "e306055c5da36d3d",
+   "poses": "eb139b2dfebe40c4",
+   "spin": "54d598ec7659c19a",
+   "other": "4da36439b2f8fce5",
+   "vertices": 7984,
+   "triangles": 4646,
    "size_mm": [
     8.493,
     6.6,
-    1.22
+    1.344
    ]
   },
   "CLT-042": {
    "shape": "d1234a8135c4359b",
-   "poses": "7b0055e5d0ef182b",
+   "poses": "eb139b2dfebe40c4",
    "spin": "34e88fe9323c5187",
-   "other": "12e9e6a20d87d5e4",
+   "other": "5e363bf546d6e323",
    "vertices": 1680,
    "triangles": 1660,
    "size_mm": [
@@ -2516,10 +2516,10 @@
    ]
   },
   "FRL-021": {
-   "shape": "fb79817f65a9f367",
+   "shape": "53700d57b4b99a30",
    "poses": "58b70df5e88689ac",
-   "spin": "34e88fe9323c5187",
-   "other": "962e5651a081f4ad",
+   "spin": "1820335345a97d24",
+   "other": "e34e1cb81e5cf48f",
    "vertices": 7832,
    "triangles": 7756,
    "size_mm": [
@@ -5860,36 +5860,36 @@
    ]
   },
   "STF-010": {
-   "shape": "6aeffc5ceed9bde8",
-   "poses": "5d977f8116cd16c0",
+   "shape": "444b447a66f7b052",
+   "poses": "7e8559bc67e3f261",
    "spin": "34e88fe9323c5187",
-   "other": "cda565bbb89a4c18",
-   "vertices": 1488,
-   "triangles": 1484,
+   "other": "acfe12c79fe2a7da",
+   "vertices": 6540,
+   "triangles": 3300,
    "size_mm": [
-    12.431,
-    10.115,
+    16.687,
+    10.276,
     2.9
    ]
   },
   "STF-011": {
-   "shape": "a0b6099b21dd4d65",
-   "poses": "5d977f8116cd16c0",
-   "spin": "34e88fe9323c5187",
-   "other": "f9476d04c3bd4c16",
-   "vertices": 856,
-   "triangles": 848,
+   "shape": "2c37c15c4f3099db",
+   "poses": "7e8559bc67e3f261",
+   "spin": "438b8d81e87102ce",
+   "other": "749e423a9ca26bd5",
+   "vertices": 1902,
+   "triangles": 922,
    "size_mm": [
-    5.664,
-    3.423,
-    0.3
+    11.124,
+    7.869,
+    1.1
    ]
   },
   "STF-012": {
    "shape": "767ad2507b94fba8",
-   "poses": "bac2f87c0ec1baae",
+   "poses": "4ec90d0428556b67",
    "spin": "34e88fe9323c5187",
-   "other": "e4f8be0d060fd282",
+   "other": "75983133561b04b2",
    "vertices": 734,
    "triangles": 676,
    "size_mm": [
@@ -5899,7 +5899,7 @@
    ]
   },
   "STF-030": {
-   "shape": "563f1318a2d50819",
+   "shape": "6cbd473ac3e7776d",
    "poses": "39389eaed4045380",
    "spin": "625daf57be9a0d1d",
    "other": "65bac7f5415f68ad",
@@ -7520,7 +7520,7 @@
    ]
   }
  },
- "settings": "aee79da9c049e1a8",
+ "settings": "1e99e798ea14bcac",
  "controls": "2e177d18da6b05b7",
  "targets": {
   "cassette.width": {

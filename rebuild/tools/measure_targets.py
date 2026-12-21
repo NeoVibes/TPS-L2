@@ -300,6 +300,68 @@ if ctrl is not None and 'Transport' in ctrl.keys():
         result['modes'][label] = entry
     ctrl['Transport'] = saved
 
+def radial_edges(part_id, depth, centre, depsgraph):
+    # Slice both solids in the working layer, between the gear rim and
+    # the top of the rib. Split edges at their nearest point to the axle
+    # so each sub-edge has only one point at a given radius.
+    for _, obj in meshes_of(part_id):
+        ev = obj.evaluated_get(depsgraph)
+        verts = [ev.matrix_world @ v.co * MM for v in ev.data.vertices]
+        ev.data.calc_loop_triangles()
+        for tri in ev.data.loop_triangles:
+            points = [verts[i] for i in tri.vertices]
+            cut = []
+            for a, b in zip(points, points[1:] + points[:1]):
+                if (a.y < depth) != (b.y < depth):
+                    q = a.lerp(b, (depth - a.y) / (b.y - a.y))
+                    cut.append(complex(q.x, q.z) - centre)
+            if not cut or abs(cut[0] - cut[1]) < 1e-7:
+                continue
+            a, b = cut
+            u = (b - a) / abs(b - a)
+            h = (a / u).imag
+            for end, sign in ((a, -1), (b, 1)):
+                if sign * (end / u).real > 0:
+                    start = b if end == a else a
+                    lo = abs(start) if sign * (start / u).real > 0 else abs(h)
+                    yield lo, abs(end), u, h, sign
+
+def contact_window(gear, blade):
+    # For two straight edges the angle difference at equal radius r
+    # is monotone. Each angle varies as ±asin(h/r) with signed line
+    # distance h. The endpoints thus bound all rotations with contact.
+    import cmath
+    def point(edge, r):
+        _, _, u, h, sign = edge
+        return u * complex(sign * math.sqrt(max(0, r*r - h*h)), h)
+    spans = []
+    for a in gear:
+        for b in blade:
+            lo, hi = max(a[0], b[0]), min(a[1], b[1])
+            if lo < hi:
+                spans.append(sorted(math.degrees(cmath.phase(point(b, r) / point(a, r))) % 360 for r in (lo, hi)))
+    if not spans:
+        return {'off_rest_pct': 0}
+    # This cam has one lobe, clear at phase zero.
+    start, end = min(spans)
+    for left, right in sorted(spans):
+        if left > end + .001 or right - left > 180:
+            raise ValueError('Expected one continuous cam contact away from phase zero')
+        end = max(end, right)
+    return {'off_rest_pct': round((end - start) / 3.6, 4), 'contact_deg': [round(start, 4), round(end, 4)]}
+
+def spring_eye(lever):
+    # Identify the 0.7 mm bore in the held pose. Follow the same rim
+    # vertices into the out pose. The two ends of a diameter give its centre.
+    indices = [i for i, q in enumerate(lever) if abs(math.hypot(q.x + 26.65, q.z - 16.95) - .35) < .002]
+    def chord(pair):
+        a, b = (lever[i] for i in pair)
+        return math.hypot(a.x - b.x, a.z - b.z)
+    pair = max(((i, j) for i in indices for j in indices), key=chord)
+    if abs(chord(pair) - .7) > .002:
+        raise ValueError('Spring eye diameter could not be measured')
+    return pair
+
 # Automatic shut-off: where the lever's teeth stand against the third gear at each stage (in PLAY, and at rest in STOP),
 # how far the detection lever is swung and how far release lever C is turned.
 result['shut_off'] = {}
@@ -312,7 +374,18 @@ if ctrl is not None and 'Shut off' in ctrl.keys() and third and 'STF-012' in own
         for name, obj in meshes_of('STF-012'):
             ev = obj.evaluated_get(dgm); pts += [ev.matrix_world @ v.co * MM for v in obj.data.vertices]
         lever = [obj.evaluated_get(dgm).matrix_world @ v.co * MM for name, obj in meshes_of('STF-010') for v in obj.data.vertices]
-        foot = [q for q in lever if q.y < min(w.y for w in lever) + 1.0]                              # the lowest millimetre of the lever: the blade's foot
+        if label == 'held':
+            centre = complex(third[0], third[2])
+            rib = list(radial_edges('CAM-010', 5.15, centre, dgm))
+            blade = list(radial_edges('STF-010', 5.15, centre, dgm))
+            result['shut_off'].update(contact_window(rib, blade))
+            eye = spring_eye(lever)
+            held_eye = (lever[eye[0]] + lever[eye[1]]) / 2
+        if label == 'out':
+            delta = (lever[eye[0]] + lever[eye[1]]) / 2 - held_eye
+            result['shut_off']['block_travel'] = round(math.hypot(delta.x, delta.z), 4)
+        bottom = min(w.y for w in lever)
+        foot = [q for q in lever if q.y < bottom + 1.0]                              # the lowest millimetre of the lever: the blade's foot
         rlc = [obj.evaluated_get(dgm).matrix_world @ v.co * MM for name, obj in meshes_of('RLC-001') for v in obj.data.vertices]
         from mathutils.kdtree import KDTree
         tree = KDTree(len(rlc)); [tree.insert(q, i) for i, q in enumerate(rlc)]; tree.balance()

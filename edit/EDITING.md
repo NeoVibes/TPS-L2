@@ -19,6 +19,16 @@ Every part is one object with a `part_id` (for example `CTL-04`). Extra pieces o
 
 The *Motion rig* controllers and their drivers set the native poses, pivots and nominal speeds. To adjust a driver, find the part by `part_id` and follow its driver to the controller. Keep expressions simple so they work with scripts off. Use arithmetic, comparisons and `a if b else c`.
 
+The detector bend, guide, pin, follower shoe and folded anchor are native solids. The cap has three closed bodies, the rocking wing, the rotating disc and the inset index. The contact strip pivots separately from its folded support, so STF-011 has two closed bodies. Keep each moving child's owner and articulation tag. The FRL-021 Stretch key moves the wire cross sections together. The viewer uses the lever hook to set the weight and rotates the wire about its fixed post.
+
+The shut-off blade uses a 4.12 mm wide arc with a 20 mm radius. The centre of curvature lies outside the solid. In the held pose, the direction in `shutoff.face_x` and `face_y` locates that centre at `shutoff.foot_distance` from the third gear axis. Changing this direction must leave the cam and its phase datum fixed. The 9° swing and circular face are designed to reproduce the 34–40% of a turn off rest seen in running footage. The actual working edge is hidden.
+
+The native check intersects the rib and blade sections 5.15 mm behind the reference plane. The spring eye is the reference point for block travel. The filmed block moves farther and the detector spends longer near full travel. The running gear appears to reach 5.18 mm and the loose gear 5.8–5.9 mm. The model retains a 3.3 mm rib radius and 2.5 mm offset. The nine-tooth pinion advances 40° per pitch. The model allows the rack to engage at 320° or 0° (indices 8 and 0), one pitch beyond the earlier 280°/320° pair. The 280° entry would overlap this shoe by 0.765 mm. The 0.65 mm back edge clears the motor shaft in its separate layer. The stall phase determines which opening comes next.
+
+The profile, engagement teeth and three-pitch stroke are design estimates. The working edge and first engaged tooth are hidden. Two filmed releases on a faulty player show about 95–96° from the finger's halfway point to its return. The simulated slide lasts 120°. These landmarks may represent different events. Shifting both endpoints leaves the duration in degrees unchanged. Recheck both entries through release after any change to the foot, rib, post or rack.
+
+The temporary secondary belt fit is still in the viewer. Blender shows pitch radii of 2.220 and 7.965 mm. The viewer uses 2.729 and 7.525 mm, and the replay turns both pulleys at those fitted rates. Leave BLT-002, MEC-011, DRV-020 and THR-002 together for the planned drive revision.
+
 The viewer uses those exports to simulate the running mechanism. Check the relevant files in [the viewer source](../rebuild/viewer/) when changing a pulley, gear, key or wire.
 
 | Viewer source | What it controls |
@@ -32,6 +42,46 @@ The viewer uses those exports to simulate the running mechanism. Check the relev
 The detailed cassette is generated from `../rebuild/config/model.json`. The Blender file contains the original cassette. The four extra screws in `service-mounts.mjs` illustrate possible mounting positions on the bench only. Leave those ledger rows marked to make until the corresponding parts are modelled in Blender.
 
 After editing a connection, check the [wiring map and test guide](WIRING.md). Update the map separately when routing changes. The build does not regenerate the map.
+
+## Play the transport in Blender
+
+The file opens in **authoring mode**. The original action and 3,575 object drivers still operate the rig. Eight more actions hold the viewer's sampled motion. The disc and index turn on the rocking wing, the contact strip pivots on its support, and the wire stretches as its hook moves. The actions include switch and latch events. Camera moves, shell opacity, audio and evidence colours stay in the viewer.
+
+1. Install the [locked packages](../rebuild/REBUILDING.md). From `rebuild/`, generate the recording from the supplied viewer with `node tools/motion-export.mjs ../../transport.ndjson`. Use the tested Node version and an unused destination. The command writes beside the kit. Keep the complete recording, including all twelve runs.
+2. Open the supplied Blender file with automatic scripts disabled. In the Python Console (Shift F4), run these lines. The helper checks the saved scene and recording against the bake before applying temporary constraints.
+
+   ```python
+   import bpy, runpy
+   from pathlib import Path
+   kit = Path(bpy.data.filepath).resolve().parents[1]
+   transport = runpy.run_path(str(kit / "rebuild/tools/transport_preview.py"))
+   recording = kit.parent / "transport.ndjson"
+   transport["preview"]("side_end", recording)
+   ```
+
+3. Return to the 3D Viewport (Shift F5). Scrub the timeline or press Space. For another sequence repeat the last line with `play`, `ff`, `rew`, `stop`, `cue`, `review` or `ff_to_rew`. The `side_end` action plays through auto-stop.
+4. **Before saving, editing or exporting**, stop the timeline and run `transport["stop_preview"]()` in the console. This removes the temporary targets, restores the frame range, driver settings and controller values, and returns control to the authoring rig. If you accidentally saved during playback, reopen an untouched copy. Assigning an action directly in the Action Editor omits the child and spring bindings.
+
+### Rebuild the actions after an edit
+
+Work in two separate kit copies called `before` and `after`. Keep the previous good file. Finish all solver, version and geometry edits first. Use absolute paths in the commands below. Run them from the parent folder, replacing `blender` with the path to the tested executable if necessary. Start both copies from the same sources and locked dependencies. Choose new paths for each recording, output model and receipt.
+
+1. In `before/rebuild`, run `npm run build`, then `node tools/motion-export.mjs ../../before.ndjson`. Return to the parent folder. With playback off, bake to a new file.
+
+   ```sh
+   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+     --python before/rebuild/tools/rebake.py -- \
+     "$PWD/before/edit/Portable Tape Player.blend" "$PWD/before.ndjson" "$PWD/baked.blend"
+   ```
+
+2. Put the new file in `after/edit` under the original model name. In `after/rebuild`, run `npm run build` and `node tools/motion-export.mjs ../../after.ndjson`. Return to the parent folder and generate the receipt.
+
+   ```sh
+   python3 after/rebuild/tools/replay_receipt.py before/rebuild after/rebuild \
+     before.ndjson after.ndjson new-receipt.json
+   ```
+
+3. Saving the actions changes the file hash. The receipt checks the two exports and recordings, allowing only the new source and derived hashes. Any other change needs investigation. Keep the generated `new-receipt.json` in the second copy as `after/rebuild/tools/replay-receipt.json`. Run the [saved replay check](../rebuild/REBUILDING.md#verify-the-saved-replay) and inspect the result before adopting that copy. Never update a hash by hand.
 
 ## If you change a shared dimension
 

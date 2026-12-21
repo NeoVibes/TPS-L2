@@ -104,7 +104,7 @@ export function submission(kind, row, repository) {
 
 // data is {csv, levels, repository, exteriors, exteriorNote}; exterior() gives the version on screen;
 // pickPart(row) shows a modelled row's part in the viewer.
-export function createMasterList({ $, data, exterior, pickPart }) {
+export function createMasterList({ $, data, exterior, pickPart, showRow=()=>true, marker=()=>"" }) {
   const rows = parseMasterList(data.csv);
   const element = (tag, text, className) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (className) e.className = className; return e; };
 
@@ -150,7 +150,7 @@ export function createMasterList({ $, data, exterior, pickPart }) {
       $("masterDetail").hidden = $("masterSubmission").hidden = $("masterReport").hidden = true;
       $("masterReport").onclick = null;
     }
-    const found = filterRows(rows, { text: $("masterSearch").value, status: $("masterStatus").value, level: $("masterLevel").value });
+    const found = filterRows(rows.filter(showRow), { text: $("masterSearch").value, status: $("masterStatus").value, level: $("masterLevel").value });
     const shown = Math.min(limit, found.length), exhausted = shown === found.length;
     $("masterCount").textContent = `Showing ${shown} of ${found.length} rows`;
     $("masterEmpty").hidden = found.length > 0;
@@ -159,7 +159,7 @@ export function createMasterList({ $, data, exterior, pickPart }) {
     $("masterMore").setAttribute("aria-disabled", String(exhausted));
     $("masterMore").onclick = () => { if (!exhausted) { limit += 60; refresh(true); } };
     $("masterResults").append(...found.slice($("masterResults").children.length, shown).map((row) => {
-      const b = element("button", rowLabel(row), "master-row");
+      const b = element("button", rowLabel(row) + marker(row.part_id), "master-row");
       b.type = "button";
       b.onclick = () => {
         $("masterDetail").replaceChildren(describe(row));

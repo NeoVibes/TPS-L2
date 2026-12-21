@@ -60,7 +60,7 @@ assert.equal(findCycle(graphOf({'a.mjs': ['./b.mjs'], 'b.mjs': ['three']})), nul
 // A module's imports within viewer/, by path inside viewer/.
 const imports = graphOf(specifiers);
 
-const controllers = {'app-labels.mjs': 'createLabels', 'app-camera.mjs': 'createCamera', 'app-packages.mjs': 'createPackages', 'app-transport.mjs': 'createTransport',
+const controllers = {'app-evidence.mjs': 'createEvidence', 'app-local-tape.mjs': 'createLocalTape', 'app-links.mjs': 'createLinks', 'app-presentation.mjs': 'createPresentation', 'app-labels.mjs': 'createLabels', 'app-camera.mjs': 'createCamera', 'app-packages.mjs': 'createPackages', 'app-transport.mjs': 'createTransport',
   'app-views.mjs': 'createViews', 'app-inspect.mjs': 'createInspect', 'app-tour.mjs': 'createTour', 'app-master-list.mjs': 'createMasterList', 'app-theme.mjs': 'createTheme'};
 for (const [file, factory] of Object.entries(controllers)) {
   assert(files.includes(file), file + ' is named as a controller but is not in viewer/');
