@@ -154,7 +154,7 @@ for i in range(n):
     inner.append(4.2+1.05*t)
 for pid,(cx,cy,cz) in zip([spec['ownerRoles']['hubs'][0],spec['ownerRoles']['hubs'][1]],centers):
     core=cylinder('six-tooth hub barrel',cx,cy,hub['winding_radius_mm']-.05,3.65,8.55,96)   # 0.05 inside the wound tape
-    tooth_loop=[(cx+inner[i]*math.cos(math.tau*i/n),cy+inner[i]*math.sin(math.tau*i/n)) for i in range(n)]
+    tooth_loop=[(cx+inner[i]*math.cos(math.tau*(i/n+1/12)),cy+inner[i]*math.sin(math.tau*(i/n+1/12))) for i in range(n)]   # the teeth stand between the reel's three fins
     boolean(core,prism('six tooth open bore',tooth_loop,3,10))
     # Reverse-side pockets are outside the spindle bore and remove material only.
     for i in range(12):
@@ -274,10 +274,10 @@ add(box('felt pressure pad',[19.85,-10.20,20.9,-4.7],4.36,7.64,.18),spec['ownerR
 add(box('pressure pad spring',[19.4,-17.0,19.65,2.1],4.65,7.35,.08),spec['ownerRoles']['backShell'],'spring','pad_spring',.06)
 for cy in [-16.7,1.8]:add(box('spring anchor',[18.4,cy-.6,20.05,cy+.6],4.05,8.15,.2),spec['ownerRoles']['backShell'],'edge','pad_spring_anchor',.10)
 
-# Standard thickness, with the tape plane where the native model now has it, 1.65 mm nearer the lid (ECMA-34 Fig. 4: body 8.6 mm,
+# Standard thickness, with the tape plane where the native model now has it, 1.35 mm nearer the deck (ECMA-34 Fig. 4: body 8.6 mm,
 # 12.0 mm across the head band on both faces). The shell pieces are mapped onto the standard faces; what lies between them (hubs, packs,
 # rollers, ribbon, pad) moves whole with the tape.
-DZ,ZC0=1.65,5.95;ZC=ZC0+DZ
+DZ,ZC0=-1.35,5.95;ZC=ZC0+DZ
 SHELL_KINDS={'rear_shell','perimeter_wall','front_shell','head_apron','mold_seam','reel_access_collar','internal_rib','internal_guide_rib','screw_boss','screw_seat','screw_head','slip_sheet','label_upper','label_lower','label_upper_back','label_lower_back'}
 def zshell(z):
     if z<=ZC0:return ZC-(ZC0-z)*4.30/(ZC0-3.55)
@@ -337,9 +337,13 @@ for pid in spec['owners']:
             chunks[-1]['deformation']={'owner':pid,'targets':targets}
     local_bounds=[[min(p[i] for p in allpoints) for i in range(3)],[max(p[i] for p in allpoints) for i in range(3)]]
     checks.append({'part_id':pid,'alternative_local_bounds_mm':local_bounds,'feature_count':len(selected),'triangles':sum(f['triangles'] for f in feature_checks if f['owner']==pid)})
-    whole=bmesh.new()
-    for f in selected:whole.from_mesh(f['obj'].data)
-    measured[pid]={'solids':len(selected),**measure_solid(whole,1.0,1e-3)};whole.free()   # the generated solids are already in assembled mm
+    pieces=[bmesh.new() for f in selected]
+    for piece,f in zip(pieces,selected):piece.from_mesh(f['obj'].data)
+    # The interface openings split the thin mould seam into three rims. Check each feature
+    # separately so an extra shell cannot compensate for a missing one elsewhere.
+    expected = [3 if f['kind'] == 'mold_seam' else 1 for f in selected]
+    measured[pid]={'solids':len(selected),**measure_solid(pieces,1.0,1e-3,sum(expected),per_piece=expected)}
+    for piece in pieces:piece.free()   # the generated solids are already in assembled mm
     sx,sy,sz=measured[pid]['size_mm'];measured[pid]['size_mm']=[sx,sz,sy]                 # from the page's axes (Y up) to the model's (Z up)
     exported.append({'id':pid,'meshes':chunks,'alternate_id':spec['alternate_id'],'evidence_status':'DEMO_PROXY','ownership':'Existing owner transform retained. Integral molded features stay with their shell; separately manufactured screws, roller, ribbon and pad chunks are grouped under shell owners for this visual alternative only.'})
 assert hashlib.sha256(native.read_bytes()).hexdigest()==source_hash

@@ -66,30 +66,6 @@ function groove(g,[cx,cy],flywheel,delta) {
   }
 }
 
-// The fitted upper tangent of BLT-002 needs 0.0543 mm of relief here.
-// Preserve the post axis and tip height. Only the belt-facing half of
-// the original THR-002 boss changes, by at most 0.08 mm.
-function relieveThrustPost(g) {
-  const {position:p,normal:n} = g.attributes;
-  const index = g.index?.array;
-  if (!index || !n || p.count !== 1376 || index.length !== 2736) return;
-  // FNV-1a of decoded Float32 positions and indices in the two exports.
-  // Leave custom geometry alone, even if its vertex count is unchanged.
-  let hash = 2166136261;
-  for (const a of [p.array,index]) {
-    for (const b of new Uint8Array(a.buffer,a.byteOffset,a.byteLength)) hash = Math.imul(hash^b,16777619);
-  }
-  if ((hash>>>0) !== 0xac88cdb5 && (hash>>>0) !== 0xb0f1309b) return;
-  const factor = .84;
-  for (let i=0;i<p.count;i++) {
-    const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
-    if (z<=-11.71 || y>=16.25 || Math.abs(Math.hypot(x-1.9,y-16.25)-.5)>.001) continue;
-    p.setY(i,16.25+(y-16.25)*factor);
-    const nx=n.getX(i), ny=n.getY(i)/factor, nz=n.getZ(i), length=Math.hypot(nx,ny,nz)||1;
-    n.setXYZ(i,nx/length,ny/length,nz/length);
-  }
-}
-
 // Call once on viewer parts before creating the transmission. The returned
 // function fits the decoded geometries before bounds or materials are made.
 // A custom replacement belt keeps its own path and drive ratios.
@@ -110,7 +86,6 @@ export function fitSecondaryBelt(parts) {
   band.data={...band.data,belt:{...belt,contacts,mmPerDriverRadian:-small,
     modeledMismatchMmS:Object.fromEntries(Object.keys(speed).map(mode=>[mode,0]))}};
   return (id,g)=>{
-    if(id==='THR-002') relieveThrustPost(g);
     if(id==='BLT-002') reshapeBelt(g,before,after);
     if(id==='MEC-011') groove(g,fly.data.spin.play.center,true,small-a.pitch_radius_mm);
     if(id==='DRV-020') groove(g,middle.data.spin.play.center,false,large-b.pitch_radius_mm);

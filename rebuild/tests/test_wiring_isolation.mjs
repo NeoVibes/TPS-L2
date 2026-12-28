@@ -8,8 +8,6 @@ import {Vector3 as V,Quaternion,Matrix4,Box3} from 'three';
 import {json,eps,overlaps,pair,openModel} from './wiring_geometry.mjs';
 for(const packed of [false,true]){
  const {tag,model,raw,parts,get,isMetal}=openModel(packed);
- // Each wire's metal touches only what tests/reference/wire-contacts.json lists for it (its own lands and joints), at
- // rest and in PLAY. A wire meeting a lead, fillet or trace on its way, as the TONE links once did, adds a contact here.
  const metalOf=(id,pose)=>parts.get(id).meshes.some(isMetal)?get(id,'','',pose,null,null,true):null;
  const local=new Map();   // each chunk's own bounds, read straight from its positions
  function chunkBox(id,k,pose){
@@ -22,17 +20,18 @@ for(const packed of [false,true]){
   for(const x of [b[0][0],b[1][0]])for(const y of [b[0][1],b[1][1]])for(const z of [b[0][2],b[1][2]])box.expandByPoint(new V(x,y,z).applyMatrix4(m));
   return box.expandByScalar(.5);   // room for shape keys
  }
- const contacts={},EVERYWHERE=new Box3(new V(-1e9,-1e9,-1e9),new V(1e9,1e9,1e9));
+ const contacts={stop:{},play:{}},EVERYWHERE=new Box3(new V(-1e9,-1e9,-1e9),new V(1e9,1e9,1e9));
  for(const pose of ['stop','play'])for(const w of [...parts.keys()].filter(id=>id.startsWith('WIR-'))){
   const wt=get(w,'','',pose,null,EVERYWHERE,true),box=wt.box.clone().expandByScalar(eps);   // a clip: not kept in the cache
   for(const [id,p] of parts){if(id===w)continue;
    p.meshes.forEach((c,k)=>{if(!isMetal(c)||!overlaps(box,chunkBox(id,k,pose)))return;
     const land=c.wireLand||null,mat=land?'':model.materials[c.m].name;   // null: untagged chunks only
-    if(pair(wt,get(id,land,mat,pose,null,box,true)))(contacts[w]??=new Set()).add(id+' / '+(land||mat));});}
+    if(pair(wt,get(id,land,mat,pose,null,box,true)))(contacts[pose][w]??=new Set()).add(id+' / '+(land||mat));});}
  }
- const expected=json('tests/reference/wire-contacts.json');
- for(const w of new Set([...Object.keys(expected),...Object.keys(contacts)])){
-  const found=[...(contacts[w]??[])].sort();assert.deepEqual(found,expected[w]??[],tag+' '+w+' touches '+JSON.stringify(found));
+ // Each pose by itself: a contact that is only there in one of them is a wire that comes off, or meets something, as the keys move.
+ const expected=json('tests/reference/wire-contacts.json');assert(Object.keys(expected).length>0);
+ for(const pose of ['stop','play'])for(const w of new Set([...Object.keys(expected),...Object.keys(contacts[pose])])){
+  const found=[...(contacts[pose][w]??[])].sort();assert.deepEqual(found,expected[w]??[],tag+' '+w+' in '+pose.toUpperCase()+' touches '+JSON.stringify(found));
  }
  // Through-hole joints: each IC, transistor and servo-board fillet holds the lead through it; each volume terminal meets
  // the AF board's solder.
@@ -42,5 +41,5 @@ for(const packed of [false,true]){
  for(const [b,land] of holes){const h=get(b,land),box=h.box.clone().expandByScalar(eps);
   assert(leadParts.some(id=>{const t=metalOf(id,'stop');return t&&overlaps(box,t.box)&&pair(h,get(id,'','','stop',null,box,true));}),tag+' '+land+' holds no lead');}
  for(const k of [16,17,18,26,27,28])assert(pair(get('VOL-0'+k,'','','stop',null,null,true),get('VOL-001','','solder')),tag+' VOL-0'+k+' meets its solder');
- console.log(tag+': '+Object.keys(contacts).length+' wires touch only their lands; '+holes.length+' through-hole joints and six volume terminals hold.');
+ console.log(tag+': '+Object.keys(contacts.stop).length+' wires touch only their lands; '+holes.length+' through-hole joints and six volume terminals hold.');
 }

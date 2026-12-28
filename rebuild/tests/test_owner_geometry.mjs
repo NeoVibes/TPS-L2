@@ -9,7 +9,6 @@ const metadataBytes=await readFile('build/exports/model-packed.json');
 const model=JSON.parse(metadataBytes), compressed=await readFile('build/exports/model-packed.bin.gz');
 const bytes=gunzipSync(compressed), raw=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length);
 let before=0,after=0,triangleCount=0,attributeComparisons=0;
-const changed=[];
 for(const part of model.parts){
   const records=part.meshes.map(mesh=>{
     const source=new Uint16Array(raw,...mesh.p),positions=new Float32Array(source.length);
@@ -49,7 +48,6 @@ for(const part of model.parts){
   }
   assert.equal(sources.size,records.length,'Source chunks dropped');
   before+=records.length;after+=merged.length;
-  if(records.length!==merged.length)changed.push({partId:part.id,before:records.length,after:merged.length,saved:records.length-merged.length});
 }
 
 function triangle(normalized=true){const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array([0,0,0,1,0,0,0,1,0]),3));g.setAttribute('normal',new BufferAttribute(normalized?new Int16Array([0,0,32767,0,0,32767,0,0,32767]):new Float32Array([0,0,1,0,0,1,0,0,1]),3,normalized));g.setIndex([0,1,2]);return g;}

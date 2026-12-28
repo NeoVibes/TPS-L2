@@ -40,7 +40,9 @@ assert(play.frames.some(f=>f.strip.angle!==play.frames[0].strip.angle));
 const frozen=play.frames.map(frame=>({...frame,disc:{...frame.disc,local:play.frames[0].disc.local}}));
 assert.throws(()=>validate(frozen),/disc transform/);
 const wind=trace('ff_to_rew');
-assert(wind.frames.some(f=>Math.abs(f.wire.weights[0])>.01 && f.wire.angle>.001));
+// PLAY pushes lever (B) and lengthens its spring. FF and REW leave both at rest.
+assert(play.frames.some(f=>f.wire.weights[0]>.3 && Math.abs(f.wire.angle)>.0001));
+assert(wind.frames.every(f=>Math.abs(f.wire.weights[0])<1e-4 && Math.abs(f.wire.angle)<1e-3));
 const end=trace('side_end');
 assert.deepEqual(end.events.filter(([k])=>['s901','stall','camRelease'].includes(k)),
   [['s901',true],['stall',true],['s901',false],['camRelease',true],['stall',false],['camRelease',false]]);

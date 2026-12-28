@@ -4,7 +4,7 @@ import * as T from 'three';
 // signed axis points out of the head in assembled STOP coordinates.
 // Dimensions after it are the thickness, socket depth, tip width and
 // tip span measured on the packed head, followed by the shank diameter.
-// The pitch is a fit in mm/turn. Only VOL-060 and its nut came threaded.
+// The two board screws, volume fixing and both DC foot screws have native threads.
 const rows = new Map();
 function group(ids, owner, axis, thickness, depth, width, span, diameter=1.4, pitch=.3) {
   for (const id of ids.split(' ')) rows.set(id, {id,owner,axis,thickness,depth,width,span,diameter,pitch});
@@ -12,30 +12,32 @@ function group(ids, owner, axis, thickness, depth, width, span, diameter=1.4, pi
 group('BAS-013','BAS-001', 2,.55,.25,.30,1.30);
 group('BAT-050 BAT-051','BAT-001', 3,.55,.28,.28,1.45);
 group('BAY-040 BAY-041 BAY-042 BAY-043','BAY-010', 3,.55,.21,.38,1.70);
-group('DRV-310 DRV-311 DRV-312','DRV-001',-3,.70,.27,.34,1.66);
+group('DRV-310 DRV-311 DRV-312','DRV-001',-3,.70,.27,.29,1.40);
+group('DSA-040','DSA-030',-3,1.10,.60,.40,1.90,2,.65);
 group('FCL-010','FCL-011',-3,.53,.253,.34,1.64);
-group('FCR-011','FCR-010',-3,.70,.38,.34,1.50);
+group('FCR-011 FCR-012','FCR-010',-3,.70,.38,.34,1.50);
 group('HDC-010','HDC-002', 3,.75,.25,.44,2,2,.4);
 group('HDC-011','BAY-060', 3,.75,.25,.44,2,2,.4);
 group('HDC-041','HDC-040', 3,.50,.21,.32,2.20);
-group('JCK-14','JB-001', 3,.55,.28,.27,1.625);
+group('JCK-14','BAS-001', 3,.55,.28,.216,1.30);
 group('JCK-15','JB-001', 3,.75,.28,.27,2.21,2,.65);
 group('JCK-31 JCK-32','JCK-03', 1,.63,.35,.44,2.06,2,.4);
-group('JCK-34','JCK-33',-3,.67,.29,.36,1.52);
+group('JCK-34 JCK-41','JCK-33',-3,.67,.29,.36,1.52);
 group('LCK-011','LCK-010',-3,.60,.37,.34,1.50);
+group('MB-012 MB-013','MB-001',-3,.55,.28,.28,1.45);
 group('MEC-014 MEC-015 MEC-016','MEC-010',-3,.65,.30,.32,1.70);
 group('MTR-050','MTR-006',-2,.55,.26,.28,1.45);
 group('SCR-F01 SCR-F02','GRL-001', 3,.39,.236,.23,1.30);
 group('SCR-R01 SCR-R02','EXT-010',-3,.39,.236,.23,1.30);
 group('SCR-T01 SCR-T02 SCR-T03','EXT-050',-1,.39,.246,.27,1.45);
-group('STP-015','STP-003', 3,.60,.22,.30,1.70);
+group('STP-015','STP-030', 3,.30,.11,.30,1.70);
 group('STP-016 STP-017','STP-001', 3,.60,.22,.30,1.70);
-group('STP-031 STP-032','STP-030', 3,.50,.24,.30,1.35);
+group('STP-032','STP-030', 3,.30,.144,.30,1.35);
 group('SWT-006','SWT-001', 3,.60,.22,.30,1.70);
 group('THR-003','THR-001',-3,.80,.30,.42,2.44,2.1,.4);
 group('THR-010 THR-011','THR-001',-3,.65,.25,.32,1.60);
 // The tapered recess on the long screw narrows toward the floor.
-group('VOL-060','VOL-030', 3,1.30,.83,.35,1.10,2,.4);
+group('VOL-060','VOL-030', 3,1.30,.83,.36,1.10,2,.4);
 group('VOL-061','VOL-060',-3,0,0,4,4,2,.4);
 
 function describe(data) {
@@ -51,7 +53,7 @@ function describe(data) {
   const headDiameter = Math.max(size.getComponent((dim+1)%3),size.getComponent((dim+2)%3));
   const drive = id==='VOL-061' ? 'hex' : id==='THR-003' ? 'slot' : 'cross';
   return {id,owner,axis,center,head,diameter,pitch,length,turns:length/pitch,headDiameter,thickness,
-    drive,driveAngle:drive==='hex' ? Math.PI/6 : 0,recessDepth:depth,driveWidth:width,driveSpan:span,
+    drive,driveAngle:drive==='hex' ? Math.PI/6 : id==='VOL-060' ? -94.5*Math.PI/180 : 0,recessDepth:depth,driveWidth:width,driveSpan:span,
     adjustment:id==='HDC-010'||id==='THR-003'};
 }
 
@@ -149,6 +151,7 @@ export function fitScrew(part,g) {
   const inv=part.stopMatrix.clone().invert(), head=s.head.clone().applyMatrix4(inv);
   const axis=s.axis.clone().transformDirection(inv);
   const u=new T.Vector3(1,0,0).applyQuaternion(spin).transformDirection(inv);
+  if (s.drive==='cross') u.applyAxisAngle(axis,s.driveAngle);
   const v=new T.Vector3().crossVectors(axis,u);
   const p=g.attributes.position, depths=[], colors=[], point=new T.Vector3();
   for (let i=0;i<p.count;i++) {
@@ -160,7 +163,7 @@ export function fitScrew(part,g) {
     const shade=socket && d<s.thickness-.01 ? 1-.975*clamp(d/s.recessDepth) : 1;
     colors.push(shade,shade,shade);
   }
-  if (s.id!=='VOL-060' && s.id!=='VOL-061') thread(g,s,{head,axis,u,v},colors,depths);
+  if (!['VOL-060','VOL-061','MB-012','MB-013','JCK-34','JCK-41'].includes(s.id)) thread(g,s,{head,axis,u,v},colors,depths);
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
 }
 

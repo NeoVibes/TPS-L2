@@ -24,8 +24,16 @@ function driver(group,spec) {
   const {drive,headDiameter:d,driveWidth,driveSpan,recessDepth}=spec;
   const w=driveWidth || d*.11, span=driveSpan || d*.62;
   if (drive==='hex') {
-    rod(group,d*.71,d*.71,-.5,1.8,dark,6);
-    rod(group,d*.71,.95,1.8,3,steel,6);
+    // Leave an actual hexagonal cavity over the nut, including room for the tip.
+    const hex = radius => Array.from({length:6},(_,i)=>{
+      const a=i*Math.PI/3-spec.driveAngle;
+      return new T.Vector2(radius*Math.cos(a),radius*Math.sin(a));
+    });
+    const shell = new T.Shape(hex(2.83));
+    shell.holes.push(new T.Path(hex((driveWidth+.06)/Math.sqrt(3)).reverse()));
+    mesh(group,new T.ExtrudeGeometry(shell,{bevelEnabled:false,depth:1.6}).translate(0,0,-.95),dark);
+    rod(group,2.83,2.83,.65,1.8,dark,6);
+    rod(group,2.83,.95,1.8,3,steel,6);
   } else {
     for (let i=0;i<(drive==='cross'?2:1);++i) {
       const wing=box(group,span*.92,w*.86,1.02+recessDepth,dark);

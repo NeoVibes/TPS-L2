@@ -1,9 +1,3 @@
-// Keep the PLAY return hook just clear of its seat as the arm swings.
-// The existing keys span 1 mm. Ease their travel by at most 0.01 mm
-// between the two measured poses, preserving both endpoints.
-export const springTravel = (id, travel) => id === 'JNT-010'
-  ? travel - 0.04 * travel * (1 - travel) : travel;
-
 // Each cross section translates as a unit in the native stretch key.
 // Rotate the entire wire about the fixed post before presentation offsets.
 function prepareSpring(mesh, spring, lever) {

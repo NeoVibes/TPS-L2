@@ -32,7 +32,7 @@ const base = fingerprint(page());
 assert.equal(base.format, FINGERPRINT_FORMAT, 'records say which format they use');
 assert.deepEqual(fingerprint(page()), base, 'the same page gives the same fingerprints');
 
-// Scale only: the stored 16-bit steps are the same, the millimetres are not (the BAY-073 case).
+// Scale only: the stored 16-bit steps are the same, the millimetres are not (the case of an old rail, BAY-073).
 const scaled = fingerprint(page({pscale: [0.01, 0.01, 0.0075]}));
 assert.notEqual(scaled.parts.RAIL.shape, base.parts.RAIL.shape, 'a new scale is a new shape');
 assert.equal(scaled.parts.RAIL.poses, base.parts.RAIL.poses); assert.equal(scaled.parts.RAIL.other, base.parts.RAIL.other);
@@ -66,16 +66,17 @@ const old = copy(base); delete old.format;
 assert.deepEqual(describeChanges(old, base).length, 1); assert.match(describeChanges(old, base)[0], /format 1 cannot be compared with format 2/);
 
 // The shipped page: every part, every exterior state and the generated cassette, the same twice over;
-// and the real rail BAY-073 (once cut from 6.05 to 4.55 mm without its 16-bit steps changing),
-// taken back to 6.05 mm by its scale alone, is reported as a new shape and size.
+// and the battery-end block BAY-071, stretched by its scale alone (as the old rail BAY-073 once was cut, without its 16-bit steps
+// changing), is reported as a new shape and size.
 const view = await readView(VIEW), real = fingerprint(view);
 assert.equal(real.format, FINGERPRINT_FORMAT);
 assert(Object.keys(real.parts).some(k => k.startsWith('exterior ')) && Object.keys(real.parts).some(k => k.startsWith('cassette alternative ')));
 assert.deepEqual((await fingerprintView(VIEW)).parts, real.parts, 'fingerprints are repeatable');
-const rail = view.meta.parts.find(p => p.id === 'BAY-073').meshes[0], axis = real.parts['BAY-073'].size_mm.indexOf(4.55);
-assert(axis >= 0, 'BAY-073 is 4.55 mm tall in the shipped model');
-const grown = {...view, meta: {...view.meta, parts: view.meta.parts.map(p => p.id !== 'BAY-073' ? p : {...p, meshes: [{...rail, pscale: rail.pscale.map((s, i) => i === axis ? s * 6.05 / 4.55 : s)}]})}};
+const boxed = p => p.meshes.length === 1 && p.meshes[0].pscale && !p.meshes[0].versions, block = (view.meta.parts.find(p => p.id === 'BAY-071' && boxed(p)) ?? view.meta.parts.find(boxed)).id;   // any part of one packed mesh will do
+const rail = view.meta.parts.find(p => p.id === block).meshes[0], was = real.parts[block].size_mm, axis = was.indexOf(Math.max(...was));
+const grown = {...view, meta: {...view.meta, parts: view.meta.parts.map(p => p.id !== block ? p : {...p, meshes: [{...rail, pscale: rail.pscale.map((s, i) => i === axis ? s * 1.3 : s)}]})}};
 const after = fingerprint(grown);
-assert.notEqual(after.parts['BAY-073'].shape, real.parts['BAY-073'].shape);
-assert.match(describeChanges(real, after).join('\n'), /BAY-073: shape, size 63\.6 × 2\.6 × 4\.55 → 63\.6 × 2\.6 × 6\.05 mm/);
-console.log('fingerprint format 2: scale, offset, pose, repacking, topology, shape keys, old records and the BAY-073 cut behave as intended');
+assert.notEqual(after.parts[block].shape, real.parts[block].shape);
+assert(Math.abs(after.parts[block].size_mm[axis] / was[axis] - 1.3) < .01, 'the stretched block is 1.3 times as long');
+assert(describeChanges(real, after).join('\n').includes(block + ': shape, size '));
+console.log('fingerprint format 2: scale, offset, pose, repacking, topology, shape keys, old records and a stretched block behave as intended');

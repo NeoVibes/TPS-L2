@@ -1,6 +1,5 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { createOperatingState, dispatchOperating, advanceOperating, autoStopProgress, isTapeMoving, windEnd, AUTO_STOP, STOP_CYCLE } from '../viewer/operating-state.mjs';
 import { advanceTape, SIDE_SECONDS, TAPE } from '../viewer/tape.mjs';
 import config from '../config/model.json' with {type:'json'};
@@ -90,7 +89,7 @@ const sideWound = mode => advanceTape(mode === 'ff' ? 0 : 1, mode, 1e9, TAPE.win
 assert.ok(sideWound('ff') < sideWound('rew') && sideWound('rew') * 8 < SIDE_SECONDS, 'forward winding is the quicker of the two, both far quicker than playing');
 
 // The model carries the positions the sequence passes through, and they differ where they should.
-const model = JSON.parse((await readFile(new URL('../../view/geometry/model.js', import.meta.url), 'utf8')).replace(/^[^{]*/, '').replace(/\);?\s*$/, ''));
+const model = globalThis.portableTapePlayerData.model;
 const parts = Object.fromEntries(model.meta.parts.map((p) => [p.id, p])), moved = (id, a, b) => parts[id].poses[a].flat().some((v, i) => Math.abs(v - parts[id].poses[b].flat()[i]) > 1e-6);
 for (const id of config.roles.autoStop.lever) { assert.ok(moved(id, 'play', 'shutoff_out'), id + ' rocks with the cam'); assert.ok(moved(id, 'play', 'shutoff_meshed'), id + ' comes into mesh'); assert.ok(!moved(id, 'stop', 'play'), id + ' rests where it is held'); }
 assert.deepEqual(config.roles.autoStop.lever.filter((id) => moved(id, 'shutoff_meshed', 'shutoff_tripped')), ['STF-012'], 'only the toothed piece is driven along the lever by the third gear\'s pinion');

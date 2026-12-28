@@ -1,7 +1,7 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import {createOperatingState,dispatchOperating,advanceOperating,resetOperating} from '../viewer/operating-state.mjs';
-import {ejectTravel} from '../viewer/eject-motion.mjs';
+import {ejectTravel,cassetteRelease} from '../viewer/eject-motion.mjs';
 import {Box3, Matrix4, Quaternion, Vector3} from 'three';
 import {createDoorMotion} from '../viewer/door-motion.mjs';
 import {createCassetteHandling} from '../viewer/cassette-handling.mjs';
@@ -18,7 +18,7 @@ const model = globalThis.portableTapePlayerData.model.meta;
 function fixture(matches, media) {
   const state = createOperatingState({media, door:media==='ejected', view:'assembled', uiMode:'operate',
     section:'off', subsystem:'all', tour:-1, paused:true, tapePosition:.42});
-  const parts = model.parts.filter(p=>p.is_cassette || createDoorMotion(p)).map(data=>{
+  const parts = model.parts.filter(p=>p.is_cassette || p.ejectContact || createDoorMotion(p)).map(data=>{
     const poses = Object.fromEntries(Object.entries(data.poses).map(([key,[p,q,s]])=>[key,
       {p:new Vector3(...p), q:new Quaternion(...q), s:new Vector3(...s)}]));
     const {p,q,s} = poses.stop;
@@ -40,15 +40,15 @@ for (const matches of [false,true]) for (const media of ['loaded','ejected']) {
   show(true);
   hinges.at(-1).baseQ.copy(hinges.at(-1).hinge.closedQuaternion);
   c.step(30);
-  assert.equal(state.media,media,'all three moving owners must be open');
+  assert.equal(state.media,media,'every part of the lid must be open');
   show(true); c.step(.01);
   assert.equal(state.media,'removed');
   assert.equal(c.phase,'lifting');
   assert.equal(c.offset.z>0,media==='ejected','start at the displayed lift');
   c.request(true);
   c.step(1);
-  assert.equal(c.offset.x,0);
-  assert(c.offset.z>=65,'do not move laterally until clear');
+  assert.equal(c.offset.x,cassetteRelease(c.offset.z).slide,'it leaves along the open lid, no further to the side');
+  assert(c.offset.z>=65,'do not move on until clear');
   const clearance = c.offset.clone();
   c.step(1);
   assert(c.offset.equals(c.rest));
@@ -143,14 +143,14 @@ for (const start of ['pressing','raised','empty','seating','stop']) {
   if (start === 'stop') dispatchOperating(state,{type:'transport',mode:'play'});
   if (start !== 'empty' && start !== 'seating') press();
   c.request(false);
-  c.step(.01); c.step(.24); c.step(.42);
+  c.step(.01); c.step(.5); c.step(.42);
   assert.equal(c.phase,'resting');
   if (start === 'empty') press();
   c.request(true);
   c.step(.01); c.step(.42);
   if (start === 'seating') press();
   assert.equal(state.stopCycle.kind,start === 'stop' ? 'stop' : 'eject');
-  c.step(.24);
+  c.step(.5);
   assert.deepEqual(commands.filter(a=>a.type==='cassette').map(a=>a.inserted),[false,true]);
   assert.equal(state.paused,start === 'raised');
   if (start === 'stop') assert.equal(state.stopCycle.kind,'stop');

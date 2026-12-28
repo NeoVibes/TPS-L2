@@ -1,9 +1,12 @@
-// Exterior versions. The shells are shared; a lettering piece that only some versions show carries
+// Exterior versions. Most shells are shared; a piece that only some versions show carries
 // "versions" (for example ["intermediate", "early"]). A piece without it belongs to every version.
 // Used by the page and by the build tools, so both agree on what each version shows.
 
 /** True when this mesh entry is shown in the given version. */
 export const shownIn = (mesh, version) => !mesh.versions || mesh.versions.includes(version);
+
+/** True for lettering on a shared shell. A part with no shared mesh, the door, has a whole body for each version instead. */
+export const isLettering = (mesh, part) => Boolean(mesh.versions) && !(part && part.meshes.every(m => m.versions));
 
 /** A part's meshes as the default version shows them. */
 export const defaultMeshes = (part, exterior) => exterior?.default ? part.meshes.filter(m => shownIn(m, exterior.default)) : part.meshes;

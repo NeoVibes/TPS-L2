@@ -1,6 +1,6 @@
 # Wiring
 
-This electrical revision follows Sony's New board mounting on printed pages 15–16 and the schematic on pages 17–18. In the viewer, **Parts → Assemblies → Playback wiring** shows the head cable, switches, microphone and both headphone sockets. In Blender, search for a part ID below. The 42 rows of the [wiring map](wiring-map.csv) record endpoints and centreline lengths at STOP in Blender world millimetres. The map includes two insulated links on the main board and one on the servo board. These dimensions describe the model.
+This electrical revision follows Sony's New board mounting on printed pages 15–16 and the schematic on pages 17–18. In the viewer, **Parts → Assemblies → Playback wiring** shows the head cable, switches, microphone and both headphone sockets. In Blender, search for a part ID below. The 42 rows of the [wiring map](wiring-map.csv) record endpoints and centreline lengths at STOP in Blender world millimetres. `node tools/wiring-map.mjs` writes the map from the built model and [terminal-ports.json](terminal-ports.json), which gives every wire end a permanent name such as `WIR-PWR-08@SB-001`. [Moving a board](EDITING.md#move-a-board-or-a-part-with-wires) explains how the wires follow. The map includes two insulated links on the main board and one on the servo board. These dimensions describe the model.
 
 | Parts | What they are |
 |---|---|
@@ -12,7 +12,7 @@ This electrical revision follows Sony's New board mounting on printed pages 15�
 | WIR-IN-01/02, WIR-TNE-01…04, WIR-AF-01 | Main-board links: the preamp inputs, S301's two tone poles, the right volume input. |
 | WIR-901/902 | D901 anode through R609 and separate blue cathode link to common. |
 | MB-001, SB-001 | Two insulated main-board links for ripple filtering and the right amplifier input, plus one link between the servo supply sections. |
-| RET-101…106 | Harness dressing: filament tape, foam pad, carrier strap, retaining tab and two motor bands with selectable amber and dark finishes. |
+| RET-101…103, RET-105, RET-106 | Harness dressing: filament tape, foam pad, carrier strap, retaining tab and two motor bands with selectable amber and dark finishes. |
 
 **Switches.** S901 is open in STOP and closed in PLAY, FF and REW. S301 joins brown–violet and blue–white in LOW and opens both in HIGH. S801's bridges join 011/012 and 014/015 at rest, 012/013 and 015/016 pressed. The DC jack's battery contact opens with the shape key **Plug opens battery contact** on `CNJ901 • normally closed spring contact` (JCK-36).
 
@@ -20,10 +20,19 @@ This electrical revision follows Sony's New board mounting on printed pages 15�
 
 After a build, run `npm test -- wiring` in `rebuild/`. The [pin map](../rebuild/tests/reference/electrical-nets.json) uses the model's numbered lands. Both the full export and packed viewer are checked at 0.002 mm contact tolerance.
 
+- The terminal test checks that all 84 wire ends sit at their terminals, touch the named land and point out of the part, that the nets match the pin map, that the 27 bench joints sit on their solder, and that the map is up to date.
 - The contact tests check 33 wire assemblies, cable shields and drains, 99 through-hole joints and six volume terminals. The network test compares 258 component connections and 349 distinct reference points, checking each lead at shared joints.
 - The 192 combinations cover STOP, PLAY, FF and REW with both tone settings, HOT LINE released or pressed, the headphone plug out or in socket A or B, the adapter out or seated, and both cells present or absent. The checks also follow the two volume wipers through 17 positions each.
 - On both J801 sockets, the tip is left, the ring is right and the sleeve is common. R801 and R803 carry the left channel. R802 and R804 carry the right. J801 terminals 1 and 6 meet the deep springs. Terminals 3 and 4 meet the middle springs. The microphone return connects to common.
 - CNJ901 connects the positive barrel to the supply and the centre pin to battery negative. S901 switches the return. C901 spans the two jack contacts. With the plug out the normally closed leaf connects the battery. Run `npm test -- plug_fit` for the insertion and seating checks.
+
+## Board mounting
+
+MB-012 passes through the tab near the volume control. MB-013 passes through the split pad on the tone side into the proposed chassis post MEC-002. The common pad at C113 pin 2 clears the supply trace to pin 1 by about 0.435 mm in plan. The copper follows the embedded artwork convention used elsewhere on the board.
+
+The circuit tests cover the electrical parts in their list. A separate check treated the fasteners as conducting. One case connected the board hardware together and the volume nut to its screw. No supply-to-common bridge appeared in 192 simulated circuit states with the hardware installed at STOP. This check cannot establish contact resistance, the condition of the solder mask, clamping pressure or insulation on a physical player.
+
+The bends of WIR-PB-02 and WIR-PWR-06 clear the tab screw with the board installed. Both wires keep their assigned terminals. The straight service lift still crosses the harness. The jack end of WIR-PWR-06 moves separately when the socket comes out. Check the available slack and both ends before changing either route.
 
 ## Interpretation
 
@@ -37,4 +46,4 @@ The brush leads and headphone bundle follow the motor can. Changing the wraps le
 
 ## Internal clearances
 
-The forward lever has a slot for WIR-MTR-03 and a tapered edge for WIR-MTR-04 throughout its 1 mm travel. A larger retaining strip follows the main board conductors and solder joints. The slot geometry and the heights of the wire crossings remain estimates.
+WIR-MTR-03 and WIR-MTR-04 pass clear of the PLAY bar and Lever (B) through the bar's 3.7 mm travel. A larger retaining strip follows the main board conductors and solder joints. The wire routes and the heights of their crossings remain estimates.

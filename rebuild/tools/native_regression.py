@@ -41,7 +41,7 @@ doors=[]
 for step in range(191):
  progress=step/190
  evaluate(door=progress)
- doors.append({'progress':progress,'matrices':matrices(CONFIG['roles']['door'])})
+ doors.append({'progress':progress,'matrices':matrices([*CONFIG['roles']['door'],CONFIG['doorArm']['arm']]),'spring':weights().get(CONFIG['doorArm']['spring'])})
 battery=[]
 max_deg=operating.id_properties_ui('battery_open_deg').as_dict()['max']*CONFIG['viewer']['batteryOpenFraction']
 for progress in [0,.01,.05,.1,.15,.2,.25,.3,.4,.5,.6,.7,.75,.8,.9,.95,1,.8,.5,.2,0]:

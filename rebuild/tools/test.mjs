@@ -23,7 +23,6 @@ try {
   validateTestSuites(TEST_SUITES, await discoverTests(ROOT));
 } catch (error) { console.error(error.message); process.exit(1); }
 const readState = async file => JSON.parse(await readFile(path.join(ROOT, file), 'utf8'));
-let failed = false;
 
 // 1. Rules.
 const {errors, warnings, facts} = await checkKit();
@@ -41,7 +40,7 @@ const sinceAccepted = describeChanges(await readState('accepted.json'), now);
 const run = await runTestSuite(TEST_SUITES, {root: ROOT, output: path.join(WORK, 'test-results'), ...options,
   workingFiles: facts.working_files, referenceChanged: sinceReference.length > 0, partIds: Object.keys(now.parts)});
 const {results, skipped} = run;
-failed = run.failed;
+const failed = run.failed;
 for (const error of run.errors) console.log('TEST REQUEST FAILED  ' + error);
 for (const result of results) if (!result.ok) console.log('FAILED       ' + result.test + '\n' + result.log.split('\n').filter(l => /Error|assert/i.test(l)).slice(0, 3).map(l => '             ' + l.trim().slice(0, 200)).join('\n'));
 await writeFile(path.join(WORK, 'test-results', 'summary.json'), JSON.stringify({suite: options.suite, filters: run.filterResults,

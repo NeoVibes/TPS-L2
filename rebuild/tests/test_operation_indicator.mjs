@@ -1,11 +1,10 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createHash} from 'node:crypto';
 import * as T from 'three';
 import {operationIndicatorOn,updateOperationIndicator} from '../viewer/operation-indicator.mjs';
 import {createOperatingState,dispatchOperating,advanceOperating,resetOperating} from '../viewer/operating-state.mjs';
-const read=p=>JSON.parse(fs.readFileSync(p)),sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const read=p=>JSON.parse(fs.readFileSync(p));
 const model=read('build/exports/model.json'),packed=read('build/exports/model-packed.json'),viewer=read('build/viewer-data/model.json');
 const specs=model.materials.filter(m=>m.operationIndicator);assert.equal(specs.length,1);const spec=specs[0].operationIndicator;
 assert.equal(spec.owner,'EXT-061');assert.deepEqual(spec.modes,['play','ff','rew']);assert.equal(spec.strength,2);assert(spec.color[0]>.99&&spec.color[1]<.01);

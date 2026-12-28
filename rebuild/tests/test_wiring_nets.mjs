@@ -98,8 +98,9 @@ function verify(model) {
   const stripe = center(model.get('CAP-901','','negative stripe'));
   const leads = nodes.filter(n=>n.id==='CAP-901' && n.neighbors.length);
   assert.equal(leads.length,2,'C901 must have two connected leads');
+  const end = model.get('CAP-901','','end seal').box;
   const exits = leads.map(n=>{
-    const seal = flat(n.mesh).flatMap(t=>t.pts).filter(p=>p.y< -59.8 && p.y> -60.0 && p.x<28.4);
+    const seal = flat(n.mesh).flatMap(t=>t.pts).filter(p=>p.y<end.min.y+.15 && p.y>end.min.y-.05 && p.x<end.max.x+.17);
     assert(seal.length,'C901 lead does not exit the seal');
     return {n,x:seal.reduce((sum,v)=>sum+v.x,0)/seal.length};
   }).sort((a,b)=>a.x-b.x);

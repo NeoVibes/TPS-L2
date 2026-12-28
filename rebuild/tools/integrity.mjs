@@ -3,6 +3,7 @@
 // ROOT is rebuild/ (tools, viewer source, settings, tests). KIT is the folder above it.
 // WORK is rebuild/build/: scratch files the build recreates; it is never shipped.
 import {readFile, readdir, lstat, realpath, statfs} from 'node:fs/promises';
+import {realpathSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,12 +12,14 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const KIT = path.dirname(ROOT);
 export const VIEW = path.join(KIT, 'view');
 export const WORK = path.join(ROOT, 'build');
+/** True only in the file Node was started with, so importing a tool never runs it, whatever the importing file is called. */
+export const startedHere = url => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(url)); } catch { return false; } };
 export const kitPath = relative => path.relative(KIT, path.resolve(ROOT, relative)).split(path.sep).join('/');   // 'config/x' → 'rebuild/config/x'
 
 export const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // The lists people maintain, relative to rebuild/.
-export const SERVICE_PARTS_CSV = '../edit/service-manual-parts.csv', TARGETS = '../edit/targets.json', ASSESSMENTS = '../edit/assessments.json', PARTS_LEDGER = '../edit/parts-ledger.csv';
+export const SERVICE_PARTS_CSV = '../edit/service-manual-parts.csv', TARGETS = '../edit/targets.json', ASSESSMENTS = '../edit/assessments.json', PARTS_LEDGER = '../edit/parts-ledger.csv', TERMINAL_PORTS = '../edit/terminal-ports.json';
 export const MUSIC = '../edit/music/canon-in-d.mp3';   // the recording the tape plays (build_viewer.mjs), written beside the geometry
 /** The service-manual parts list as catalogue entries. */
 export async function serviceCatalog() {
@@ -79,9 +82,9 @@ export async function modelInputs() {
   return Object.fromEntries(await Promise.all(paths.sort().map(async p => [p, await fileHash(p)])));
 }
 
-/** Files that decide what the page and the lists beside it contain: the viewer source, the settings, and the four lists in edit/. */
+/** Files that decide what the page and the lists beside it contain: the viewer source, the settings, and the five lists in edit/. */
 export async function viewerInputs() {
-  const paths = ['../LICENSES.md', ...(await walk('viewer')), 'package.json', 'package-lock.json', 'config/model.json', 'config/release.json', 'tools/build.mjs', 'tools/build_viewer.mjs', 'tools/integrity.mjs', 'tools/targets.mjs', 'tools/confirmation.mjs', 'tools/compare.mjs', SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER];
+  const paths = ['../LICENSES.md', ...(await walk('viewer')), 'package.json', 'package-lock.json', 'config/model.json', 'config/release.json', 'tools/build.mjs', 'tools/build_viewer.mjs', 'tools/integrity.mjs', 'tools/targets.mjs', 'tools/confirmation.mjs', 'tools/compare.mjs', SERVICE_PARTS_CSV, TARGETS, ASSESSMENTS, PARTS_LEDGER, TERMINAL_PORTS];
   return Object.fromEntries(await Promise.all(paths.sort().map(async p => [p, await fileHash(p)])));
 }
 

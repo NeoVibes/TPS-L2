@@ -5,7 +5,7 @@
 // successful promotion is a warning, because the new output has already been committed.
 import {readFile, writeFile, mkdir, access, cp} from 'node:fs/promises';
 import path from 'node:path';
-import {ROOT, KIT, VIEW, WORK, kitPath, hash, json, requireNode, modelInputs, exportOutputs, blenderStageGroups, checkSpace, inputChanges, captureInputs, assertInputsUnchanged} from './integrity.mjs';
+import {ROOT, KIT, VIEW, WORK, kitPath, hash, json, requireNode, modelInputs, exportOutputs, blenderStageGroups, checkSpace, inputChanges, captureInputs, assertInputsUnchanged, startedHere} from './integrity.mjs';
 import {geometryFiles, pageFile} from './build_viewer.mjs';
 import {readView, compareViews} from './compare.mjs';
 import {confirmation, evidenceSummary, LEVELS} from './confirmation.mjs';
@@ -168,7 +168,7 @@ function printChanges(report) {
   for (const d of report.differences.filter(d => !d.where.startsWith('page.')).slice(0, 10)) console.log('  ' + d.where + ': ' + d.what);
 }
 
-if (process.argv[1]?.endsWith('build.mjs')) {
+if (startedHere(import.meta.url)) {
   requireNode();
   const viewerOnly = process.argv.includes('--viewer'), started = Date.now();
   let lock, preserveBuildLock = false;

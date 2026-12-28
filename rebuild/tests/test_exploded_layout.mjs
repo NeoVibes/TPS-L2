@@ -17,7 +17,7 @@ assert.deepEqual(createExplodedLayout([...model.parts].reverse()),layout,'Source
 // Mechanical relationships chosen independently of the layout rules: populated
 // boards, whole media and hardware that must stay with their actual parent.
 const expectedRigidSets=[
- {name:'main/AF board population',ids:[...model.parts.filter(part=>part.group==='main/AF/volume board module').map(part=>part.id),...['CTL-05','CTL-06','VOL-041','VOL-051'].filter(id=>model.parts.some(part=>part.id===id))]},
+ {name:'main/AF board population',ids:[...model.parts.filter(part=>part.group==='main/AF/volume board module').map(part=>part.id),'CTL-05','CTL-06']},
  {name:'servo board population',ids:model.parts.filter(part=>part.group==='servo board module').map(part=>part.id)},
  {name:'jack board population',ids:model.parts.filter(part=>part.group==='jack board module').map(part=>part.id)},
  {name:'whole cassette',ids:['MEDIA-001','MEDIA-002','MEDIA-003','MEDIA-004','MEDIA-005','MEDIA-006']},

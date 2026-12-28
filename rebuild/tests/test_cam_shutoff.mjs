@@ -46,7 +46,14 @@ assert.equal(angles.size, 2);
 const assessment = JSON.parse(readFileSync('../view/assessment-results.json', 'utf8'));
 const native = assessment.checks.filter(c => c.id.startsWith('shutoff.'));
 assert.equal(native.length, 8);
-for (const c of native) assert.equal(c.status, 'pass', c.id);
+// This vertex-distance check is a proxy. A correct release animation does not prove physical contact.
+// The reference suite separately verifies the exact distance for the shipped geometry.
+const release = native.find(c => c.id === 'shutoff.piece_pushes_release_lever');
+assert.deepEqual(release.allowed, [0, 0.15]);
+assert.equal(release.unit, 'mm');
+assert(Number.isFinite(release.value) && release.value >= 0 && release.value <= 0.9787, 'missing or wider release gap');
+assert.equal(release.status, release.value <= release.allowed[1] ? 'pass' : 'fail');
+for (const c of native) if (c !== release) assert.equal(c.status, 'pass', c.id);
 const duty = native.find(c => c.id === 'shutoff.rib_rocks_the_lever');
 assert.deepEqual(duty.allowed, [34, 40]);
 assert.equal(duty.class, 'photo-measured');

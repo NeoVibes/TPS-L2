@@ -1,6 +1,5 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import {createOperatingState,dispatchOperating,advanceOperating,transportInterval,resetOperating} from '../viewer/operating-state.mjs';
 const act=(s,type,extra={})=>dispatchOperating(s,{type,...extra});
 let cases=0;

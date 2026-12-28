@@ -509,6 +509,8 @@ canvas:focus-visible {
 .stage-tools button {
   font-size: 12px;
   padding: 5px 9px;
+}
+.stage-tools button:not([aria-pressed=true]) {
   background: var(--tool-surface);
 }
 #labelHint {

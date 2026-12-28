@@ -24,7 +24,7 @@ Choose a destination ending in `.html` in an existing folder outside the kit. Th
 
 ## Other commands in `rebuild/`
 
-- `npm run build:viewer` rebuilds the page and the lists beside it in a few seconds, without Blender. Use it after changing files in `viewer/`, `../LICENSES.md`, the wording in `config/release.json`, or one of the four editable lists. A changed `.blend`, recording, model configuration, ID registry or native export script requires `npm run build`.
+- `npm run build:viewer` rebuilds the page and the lists beside it in a few seconds, without Blender. Use it after changing files in `viewer/`, `../LICENSES.md`, the wording in `config/release.json`, or one of the five editable lists. A changed `.blend`, recording, model configuration, ID registry or native export script requires `npm run build`.
 - `npm run accept` records the current build as the accepted state, once you have checked that the listed changes are what you meant. It also ties new assessments to the model.
 - `npm test -- name` runs only the tests whose file name contains `name`.
 - `npm run test:fast` runs all behavioral and build-tool checks without Blender; any skip fails.
@@ -41,7 +41,7 @@ An explicit `BLENDER_BIN` is authoritative: an invalid or outdated executable fa
 2. The data files are written to a staging folder and read back the way a browser would read them. From them and the lists in `../edit/`, the build works out the target checks and confirmation levels and writes `master-parts.csv`, `TARGETS.md` and `assessment-results.json`, then the page.
 3. Only then is `view/` replaced, together with `view/build-record.json`. The build moves the old output to a unique sibling backup, promotes the staged output, then deletes the backup. A failed promotion attempts rollback. Failed cleanup after promotion succeeds with a warning naming the leftover backup; the new output is already committed. Failed rollback reports the paths to preserve.
 
-Integrity and freshness are separate. Viewer-only reuse verifies the geometry inventory, lengths and SHA-256 hashes against its existing record, then verifies the staged copy against that same record. It carries those geometry entries forward. Editing viewer source or any of the four editable lists (`edit/service-manual-parts.csv`, `edit/targets.json`, `edit/assessments.json`, `edit/parts-ledger.csv`) is expected and permits rebuilding. Model or export-input changes require a full build. Inputs are captured before work and checked again before promotion; changing them during a build fails.
+Integrity and freshness are separate. Viewer-only reuse verifies the geometry inventory, lengths and SHA-256 hashes against its existing record, then verifies the staged copy against that same record. It carries those geometry entries forward. Editing viewer source or any of the five editable lists (`edit/service-manual-parts.csv`, `edit/targets.json`, `edit/assessments.json`, `edit/parts-ledger.csv`, `edit/terminal-ports.json`) is expected and permits rebuilding. Model or export-input changes require a full build. Inputs are captured before work and checked again before promotion; changing them during a build fails.
 
 The input guard compares hashes before and after work; it is not an immutable source snapshot and cannot detect an edit restored to identical bytes between checks. Keep sources stable during a build. Git checkouts use LF line endings on every supported contributor platform so source fingerprints remain comparable.
 

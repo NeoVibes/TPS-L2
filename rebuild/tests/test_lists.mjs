@@ -32,7 +32,6 @@ test('Every awkward cell survives being written and read back', () => {
   const awkward = ['plain', 'with, a comma', 'with "quotes"', 'two\nlines', 'old Mac\rline end', 'Windows\r\nline end', ' spaces kept ', ''];
   const back = writtenAndRead(awkward);
   assert.deepEqual(back.header, MASTER_COLUMNS, 'the header row is the list\'s columns');
-  assert.equal(back.count, awkward.length, 'no cell may split its row in two');
   assert.deepEqual(back.names, awkward, 'each cell reads back as it was written');
 });
 

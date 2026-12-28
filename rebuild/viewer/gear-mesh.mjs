@@ -40,30 +40,41 @@ export function createWindMesh(parts) {
     [pinion, signA * axisSign(pinion) * windATeeth / windPinion], [tyre, signA * axisSign(tyre) * windATeeth / windPinion]];
   let offset = 0, lastMate, lastWeight = 0;
   return function solve(reset = false) {
-    if (reset) { offset = 0; lastMate = undefined; lastWeight = 0; }
-    let active;
+    if (reset) {
+      offset = 0; lastMate = undefined; lastWeight = 0;
+      for (const m of mates) m.index = undefined;
+    }
+    // Compute both residuals before applying any shared display correction.
+    // In particular, track the last displayed tooth even while clear.
     for (const m of mates) {
       const d = centre(m.wheel).sub(centre(a));
-      const clearance = radial(d) - m.distance;
-      // Each wheel has a 0.3 mm addendum. Start indexing while clear and
-      // finish before the two tip circles can intersect.
-      if (clearance >= onset) continue;
-      active = m;
-      const x = Math.min(1, (onset - clearance) / blendWidth), weight = x * x * (3 - 2 * x);
-      const previous = m === lastMate ? lastWeight : 0;
-      const blend = weight >= 1 ? 1 : weight > previous ? (weight - previous) / (1 - previous) : 0;
-      // For external gears, n₁θ₁ + n₂θ₂ − (n₁+n₂)·bearing is constant
-      // modulo one tooth. The exported engaged
-      // poses establish the reference phases for their respective meshes.
+      m.clearance = radial(d) - m.distance;
       const arm = wrap(yaw(a.baseQ) - m.a0);
       const other = wrap(yaw(m.wheel.baseQ) - m.wheel0) + m.sign * m.wheel.phase;
       const swing = wrap(bearing(d) - m.angle);
-      const error = (m.armTeeth + m.wheelTeeth) * swing - m.armTeeth * (arm + signA * (a.phase + offset)) - m.wheelTeeth * other;
-      offset += blend * wrap(error) / (m.armTeeth * signA);
-      lastWeight = weight;
-      break;
+      m.error = (m.armTeeth + m.wheelTeeth) * swing - m.armTeeth * (arm + signA * (a.phase + offset)) - m.wheelTeeth * other;
     }
-    lastMate = active;
+    const active = mates.find(m => m.clearance < onset);
+    // Include the clear endpoint of a release. An immediate jump to the
+    // other wheel must take priority over a departing mate.
+    const m = active ?? (lastWeight === 1 ? lastMate : undefined);
+    let delta = 0, weight = 0;
+    if (m) {
+      const x = Math.max(0, Math.min(1, (onset - m.clearance) / blendWidth));
+      weight = x * x * (3 - 2 * x);
+      const previous = m === lastMate ? lastWeight : 0;
+      // Nearest tooth at the previous displayed pose, not the new free
+      // phase. Otherwise fast reversal can skip whole teeth between keys.
+      if (weight === 1 || previous === 1) {
+        delta = (m.error - (m.index ?? Math.round(m.error / TAU)) * TAU) / (m.armTeeth * signA);
+        if (active) weight = 1;
+      } else if (weight > previous) {
+        delta = (weight - previous) / (1 - previous) * wrap(m.error) / (m.armTeeth * signA);
+      }
+    }
+    for (const w of mates) w.index = Math.round((w.error - delta * w.armTeeth * signA) / TAU);
+    offset += delta;
+    lastMate = active; lastWeight = weight;
     for (const [p, ratio] of driven) angles.set(p.data.id, (a.phase + offset) * ratio);
     return angles;
   };

@@ -97,6 +97,6 @@ export function installContact(mesh, spec) {
     previous=face; wasSeated=seated;
     apply(face,seated);
   };
-  mesh.userData.followHead(2.3,true);
+  mesh.userData.followHead(4.4,true);
   mesh.frustumCulled=false;
 }

@@ -2,7 +2,7 @@
   "what": "What each check measures on the shipped model. Used by test_target_measurements.mjs to show that the build still measures the same things the same way.",
   "checks": {
     "solids.single_closed_shell": {
-      "value": 42,
+      "value": 11,
       "status": "fail"
     },
     "body.height": {
@@ -10,19 +10,19 @@
       "status": "pass"
     },
     "body.front_width": {
-      "value": 87.802,
-      "status": "fail"
+      "value": 85.51,
+      "status": "pass"
     },
     "body.width": {
-      "value": 87.802,
-      "status": "pass"
+      "value": 85.51,
+      "status": "fail"
     },
     "body.depth": {
       "value": 29.68,
       "status": "pass"
     },
     "front.silver_strip": {
-      "value": 15.018,
+      "value": 15.306,
       "status": "pass"
     },
     "front.top_band": {
@@ -38,23 +38,23 @@
       "status": "pass"
     },
     "window.opening_width": {
-      "value": 27.7,
+      "value": 27.5,
       "status": "pass"
     },
     "window.opening_height": {
-      "value": 68.2,
+      "value": 68.4,
       "status": "pass"
     },
     "window.right_edge_to_strip": {
-      "value": 27.334,
+      "value": 26.134,
       "status": "pass"
     },
     "window.bottom_to_body_bottom": {
-      "value": 23.75,
+      "value": 23.65,
       "status": "pass"
     },
     "body.depth_over_width": {
-      "value": 0.338,
+      "value": 0.3471,
       "status": "fail"
     },
     "body.depth_minimum_from_stack": {
@@ -62,23 +62,23 @@
       "status": "pass"
     },
     "lid.height_over_width": {
-      "value": 1.547,
-      "status": "fail"
+      "value": 1.6039,
+      "status": "pass"
     },
     "lid.flap_depth": {
-      "value": 1.42,
+      "value": 1.4199,
       "status": "pass"
     },
     "lid.bottom_flap_depth": {
-      "value": 6.4242,
+      "value": 6.4241,
       "status": "pass"
     },
     "lid.window_centre_fraction_of_lid_width": {
-      "value": 0.4342,
+      "value": 0.4319,
       "status": "pass"
     },
     "window.left_margin": {
-      "value": 17.75,
+      "value": 16.57,
       "status": "fail"
     },
     "cassette.thickness_body": {
@@ -86,31 +86,23 @@
       "status": "pass"
     },
     "cassette.head_band_clears_the_carriage_plate": {
-      "value": 0.1,
+      "value": 0.15,
       "status": "pass"
     },
     "tape.plane_above_carriage_plate": {
-      "value": 6.1,
+      "value": 6.15,
       "status": "pass"
     },
     "bay.cassette_to_chassis_end_battery": {
-      "value": 6.45,
-      "status": "pass"
-    },
-    "bay.top_rail_outer_edge_beyond_cassette_end": {
-      "value": 6.2,
+      "value": 6.3,
       "status": "pass"
     },
     "bay.top_rail_top_above_cassette_top_face": {
-      "value": 1.5,
-      "status": "pass"
-    },
-    "bay.top_rail_inner_face_beyond_cassette_end": {
-      "value": 1.65,
+      "value": 1.603,
       "status": "pass"
     },
     "bay.battery_end_block_inner_face_beyond_cassette_end": {
-      "value": 1,
+      "value": 0.85,
       "status": "pass"
     },
     "cassette.thickness_head_end": {
@@ -126,8 +118,8 @@
       "status": "pass"
     },
     "cassette.left_wall_room_at_registered_width": {
-      "value": 1.398,
-      "status": "fail"
+      "value": 3.31,
+      "status": "pass"
     },
     "reel_pitch": {
       "value": 42.5,
@@ -178,7 +170,7 @@
       "status": "pass"
     },
     "fr_gear_b_axis": {
-      "value": 0.6475,
+      "value": 0.6995,
       "status": "pass"
     },
     "middle_pulley_axis": {
@@ -194,28 +186,28 @@
       "status": "pass"
     },
     "fr_pulley_axis_ff": {
-      "value": 0.6534,
+      "value": 0.6161,
       "status": "pass"
     },
     "fr_pulley_axis_rew": {
-      "value": 0.6534,
+      "value": 0.6161,
       "status": "pass"
     },
     "fr_pulley_axis_play": {
-      "value": 0.6109,
-      "status": "pass"
+      "value": 1.3286,
+      "status": "fail"
     },
     "fr_gear_a_axis_ff": {
-      "value": 0.4456,
+      "value": 0.5462,
       "status": "pass"
     },
     "fr_gear_a_axis_rew": {
-      "value": 0.5825,
+      "value": 0.3191,
       "status": "pass"
     },
     "fr_gear_a_axis_play": {
-      "value": 0.4603,
-      "status": "pass"
+      "value": 1.7789,
+      "status": "fail"
     },
     "fwd_pulley_axis_play": {
       "value": 0.7741,
@@ -234,7 +226,7 @@
       "status": "pass"
     },
     "fr_gear_a_arm_about_fr_gear_b": {
-      "value": 9.3,
+      "value": 8.8499,
       "status": "pass"
     },
     "capstan.diameter": {
@@ -318,7 +310,7 @@
       "status": "pass"
     },
     "pinch.pressure": {
-      "value": 252.6944,
+      "value": 240.9453,
       "status": "pass"
     },
     "torque.back_tension": {
@@ -346,7 +338,7 @@
       "status": "pass"
     },
     "torque.fast_wind_min": {
-      "value": 62.0194,
+      "value": 59.2766,
       "status": "pass"
     },
     "torque.fast_wind_needs_tyre_force": {
@@ -390,11 +382,11 @@
       "status": "pass"
     },
     "shutoff.piece_pushes_release_lever": {
-      "value": 0.048,
-      "status": "pass"
+      "value": 0.9787,
+      "status": "fail"
     },
     "shutoff.release_lever_untouched_before_the_drive": {
-      "value": 2.4861,
+      "value": 1.3898,
       "status": "pass"
     },
     "shutoff.rib_rocks_the_lever": {
@@ -414,35 +406,35 @@
       "status": "pass"
     },
     "ffrew.cams_clear_otherwise": {
-      "value": 0.1298,
+      "value": 0.12,
       "status": "pass"
     },
     "ffrew.selector_pin_rides_in_its_slot": {
-      "value": 0.05,
+      "value": 0.0295,
       "status": "pass"
     },
     "ffrew.lever_a_slides_opposite_ways": {
-      "value": 179.987,
+      "value": 179.9991,
       "status": "pass"
     },
     "reel_table.cap_top_above_flange": {
-      "value": 8.86,
-      "status": "pass"
+      "value": 7.66,
+      "status": "fail"
     },
     "pin.locating_tip_above_reel_cap": {
-      "value": 2.04,
+      "value": 0,
       "status": "pass"
     },
     "capstan.tip_above_reel_cap": {
-      "value": 1.15,
+      "value": -0.55,
       "status": "pass"
     },
     "pin.locating_base_flange_below_reel_cap": {
-      "value": 9.27,
-      "status": "pass"
+      "value": 10.7,
+      "status": "fail"
     },
     "cassette.rests_on_locating_pins": {
-      "value": 0.01,
+      "value": 0,
       "status": "pass"
     },
     "cassette.reference_hole_pitch": {
@@ -458,7 +450,7 @@
       "status": "pass"
     },
     "flywheel.front_face_behind_pin_flange": {
-      "value": 4.43,
+      "value": 1.44,
       "status": "fail"
     },
     "battery_cover.open_angle": {
@@ -466,7 +458,7 @@
       "status": "pass"
     },
     "cell.aa_diameter_max": {
-      "value": 14.54,
+      "value": 14.532,
       "status": "pass"
     },
     "cell.aa_length_max": {
@@ -474,7 +466,7 @@
       "status": "pass"
     },
     "tape.runs_within_roller_capstan_head_and_guide": {
-      "value": 0.1,
+      "value": 0.5,
       "status": "pass"
     },
     "tyre.fr_pulley.id": {
@@ -486,15 +478,15 @@
       "status": "pass"
     },
     "contact.fr_pulley_travel": {
-      "value": 1.4167,
-      "status": "pass"
+      "value": 0.7574,
+      "status": "fail"
     },
     "shaft.pulleys_third_gear": {
-      "value": 1.6004,
+      "value": 1.6012,
       "status": "pass"
     },
     "shaft.levers": {
-      "value": 2,
+      "value": 2.0008,
       "status": "pass"
     },
     "shaft.fr_gears": {
@@ -542,7 +534,7 @@
       "status": "pass"
     },
     "teeth.fr_gear_b": {
-      "value": 36,
+      "value": 33,
       "status": "pass"
     },
     "teeth.fr_pulley_pinion": {
@@ -590,7 +582,7 @@
       "status": "pass"
     },
     "gear.fr_gear_a_meets_s_gear_b_in_rew": {
-      "value": 11.2498,
+      "value": 11.2505,
       "status": "pass"
     },
     "ratio.FR_gear_A": {
@@ -638,11 +630,11 @@
       "status": "pass"
     },
     "fr_pulley.touches_flywheel_in_ff": {
-      "value": -0.0801,
+      "value": -0.08,
       "status": "pass"
     },
     "fr_pulley.touches_flywheel_in_rew": {
-      "value": -0.0801,
+      "value": -0.08,
       "status": "pass"
     },
     "fr_pulley.flywheel_plus_tyre_radius": {
@@ -650,11 +642,11 @@
       "status": "pass"
     },
     "fr_pulley.moves_between_modes": {
-      "value": 2.1104,
+      "value": 1.1054,
       "status": "pass"
     },
     "fr_gear_a.moves_between_modes": {
-      "value": 2.6861,
+      "value": 2.3904,
       "status": "pass"
     },
     "fwd_pulley.moves_between_modes": {
@@ -662,15 +654,15 @@
       "status": "pass"
     },
     "pinch_roller.moves_between_modes": {
-      "value": 2.2,
+      "value": 3.1029,
       "status": "pass"
     },
     "fr_gear_a.swings_between_ff_and_rew": {
-      "value": 3.688,
+      "value": 3.8197,
       "status": "pass"
     },
     "pinch_roller.meets_capstan_in_play": {
-      "value": -0.1,
+      "value": -0.0995,
       "status": "pass"
     },
     "size.gear.takeup.tip_diameter": {
@@ -699,6 +691,14 @@
     },
     "wiring.external_motor_leads": {
       "value": 4,
+      "status": "pass"
+    },
+    "bay.top_rail_outer_edge_beyond_cassette_end": {
+      "value": 5.571,
+      "status": "pass"
+    },
+    "lid.open_angle": {
+      "value": 58.5,
       "status": "pass"
     }
   }

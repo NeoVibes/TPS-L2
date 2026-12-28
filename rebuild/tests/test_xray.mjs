@@ -12,6 +12,13 @@ const expected = [...ids.filter(id => ['EXT','GRL','HINGE'].includes(id.split('-
   ...'SCR-F01 SCR-F02 SCR-R01 SCR-R02 SCR-T01 SCR-T02 SCR-T03 BAY-010 BAT-001 BAT-050 BAT-051 BAT-052 BAT-060 BAT-061 BAT-062'.split(' ')].sort();
 assert.deepEqual(ids.filter(shellPart), expected);
 assert(ids.includes('EXT-061') && !shellPart('EXT-061'));
+// A door that is a whole body of its own in each version fades as a shell, not as lettering.
+{
+  const m = new T.Mesh(undefined, new T.MeshStandardMaterial({opacity: 1})), meshes = [{versions: ['later']}, {versions: ['early']}];
+  Object.assign(m.userData, {versions: ['later'], part: {data: {meshes}}});
+  fadeShell(m, 14); assert(m.visible && m.renderOrder === 2);
+  restoreShell(m); meshes.push({}); fadeShell(m, 14); assert(!m.visible);
+}
 for (const lettering of [true,false]) for (const castShadow of [true,false]) {
   const base = new T.MeshStandardMaterial({opacity: .37}), m = new T.Mesh(undefined, base);
   if (lettering) m.userData.versions = ['early'];

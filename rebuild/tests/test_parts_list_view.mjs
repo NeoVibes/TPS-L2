@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {VIEW, json} from '../tools/integrity.mjs';
-import {parseMasterList, filterRows, rowLabel, submission, variantLabel, summaryLine} from '../viewer/app-master-list.mjs';
+import {partsLedger, masterCsv} from '../tools/confirmation.mjs';
+import {parseMasterList, filterRows, rowLabel, rowDetails, submission, variantLabel, summaryLine} from '../viewer/app-master-list.mjs';
 import {pageHtml} from './kit_files.mjs';
 
 const csv = readFileSync(path.join(VIEW, 'master-parts.csv'), 'utf8'), rows = parseMasterList(csv);
@@ -13,11 +14,41 @@ const csv = readFileSync(path.join(VIEW, 'master-parts.csv'), 'utf8'), rows = pa
 const embedded = JSON.parse(pageHtml().match(/<script type="application\/json" id="masterParts">([^]*?)<\/script>/)[1]);
 assert.equal(embedded.csv, csv, 'the list in the page is view/master-parts.csv');
 assert.equal(embedded.levels.length, 7);
+
+// The existing Note field carries the variant's measurement in the list and in the part inspector.
+const noteFor = row => Object.fromEntries(rowDetails(row, embedded.levels).fields).Note || '';
+for (const row of rows) {
+  const result = noteFor(row);
+  if (row.status !== 'modelled') {
+    assert(!result.includes('Mesh topology '));
+  } else if (row.closed_solid === 'no') {
+    assert(result.includes('Mesh topology failed at a 0.001 mm weld.'));
+    assert(row.why_not_closed && result.endsWith(row.why_not_closed + '.'));
+  } else {
+    assert.equal(row.closed_solid, 'yes');
+    assert(result.includes('Mesh topology passed at a 0.001 mm weld.'));
+    assert(result.includes('Found ' + row.expected_shells + ' shell'));
+    assert(result.endsWith('Crossings and fit are separate checks.'));
+  }
+}
+function trialNote(changes) {
+  const measured = {closed_solid: true, why_not_closed: '', expected_shells: 1, shells: 1, vertices: 4, faces: 4, ...changes};
+  const row = {row_id: 'EX', status: 'modelled', part_id: 'EX', note: 'Original observation.', measured};
+  const levels = new Map([['EX', {level: 1, required: 1, confirmed: 0, features: []}]]);
+  return noteFor(parseMasterList(masterCsv([row], levels, {targets: []}, []))[0]);
+}
+assert.match(trialNote({}), /^Original observation\. Mesh topology passed/);
+assert.match(trialNote({closed_solid: false, why_not_closed: 'open edges'}), /failed .*open edges\.$/);
+for (const changes of [{expected_shells: undefined}, {expected_shells: 0}, {shells: 0}, {faces: 0}, {vertices: 0},
+  {closed_solid: 'yes'}, {closed_solid: undefined}, {why_not_closed: 'open edges'}, {closed_solid: false}]) {
+  assert.match(trialNote(changes), /^Original observation\. Mesh topology has incomplete/);
+}
 assert.equal(embedded.repository, (await json('config/release.json')).repository);
 
 assert.equal(filterRows(rows).length, rows.length);
 for (const status of ['modelled', 'to make', 'not in this unit', 'not part of the player']) assert.equal(filterRows(rows, {status}).length, rows.filter(r => r.status === status).length, 'the status filter keeps the ' + status + ' rows');
-assert(filterRows(rows, {level: '0'}).every(r => r.status === 'to make'), 'only pieces still to make are at level 0');
+const toMake = (await partsLedger()).filter(r => !r.partIds.length).map(r => r.piece).sort();   // from the ledger itself, so a filter that finds nothing cannot pass
+assert.deepEqual(filterRows(rows, {level: '0'}).map(r => r.piece).sort(), toMake, 'the pieces still to make, and only they, are at level 0');
 assert.equal(filterRows(rows, {status: 'not in this unit', level: '0'}).length, 0, 'an entry not in this unit has no level, so no level filter shows it');
 assert.equal(filterRows(rows, {level: 0}).length, filterRows(rows, {level: '0'}).length);
 assert.deepEqual(filterRows(rows, {text: 'bay-052'}).map(r => r.row_id), ['BAY-052'], 'text is matched without regard to case');

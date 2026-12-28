@@ -238,14 +238,18 @@ if 'Shut off' in c:
 # the arm has to turn as it goes; a straight blend between two positions does neither. So for each part the moving members of the rig above
 # it are recorded, outermost first: where each stands at STOP, and how far it is turned and shifted in every position. The viewer blends
 # those amounts and builds the position from them. A part gets this only if it reproduces every position recorded for it.
-movers=[o for o in bpy.data.objects if o.name.startswith('MOVE • ')]
+# Movers are the rig's MOVE objects, the head carriage with the pinch lever on it, and a part's own MOTION object when it turns.
+def is_mover(o):
+ turns=o.animation_data and any(d.data_path=='rotation_euler' and d.array_index==2 for d in o.animation_data.drivers)
+ return o.name.startswith(('MOVE • ','HEAD • ','PINCH • ')) or bool(turns) and o.name.startswith('MOTION | ')
+movers=[o for o in bpy.data.objects if is_mover(o)]
 def rig_now():
  dg=bpy.context.evaluated_depsgraph_get();return {o.name:(o.evaluated_get(dg).location.copy(),o.evaluated_get(dg).rotation_euler[2],o.evaluated_get(dg).matrix_world.copy()) for o in movers}
 def members(obj):
  chain=[];o=obj
  while o is not None:
   target=next((k.target for k in o.constraints if k.type=='COPY_TRANSFORMS' and k.target),None)
-  if o.name.startswith('MOVE • '):chain.append(o)
+  if o in movers:chain.append(o)
   o=target if target is not None else o.parent
  return chain[::-1]
 if movers:
@@ -265,7 +269,7 @@ if movers:
    loc0,rot0,world0=rig_at['stop'][o.name];frame=(o.parent.matrix_world.to_3x3() if o.parent else Matrix.Identity(3))
    links.append({'pivot':list(C@world0.translation),'axis':list((Cr@(world0.to_3x3()@Vector((0,0,1)))).normalized()),
                  'poses':{name:[rig_at[name][o.name][1]-rot0,*(C.to_3x3()@(frame@(rig_at[name][o.name][0]-loc0)))] for name in rig_at}})
-  if all(abs(v)<1e-9 for l in links for values in l['poses'].values() for v in values):continue
+  if all(abs(values[0])<1e-9 for l in links for values in l['poses'].values()):continue   # nothing turns: a straight blend is right
   stop=Matrix.LocRotScale(Vector(p['poses']['stop'][0]),Quaternion((p['poses']['stop'][1][3],*p['poses']['stop'][1][:3])),Vector(p['poses']['stop'][2]));good=True
   for name,pose in p['poses'].items():
    m=Matrix.Identity(4)

@@ -7,14 +7,15 @@ import {autoStopProgress} from "./operating-state.mjs";
 import {OPEN_TOLERANCE} from "./cassette-handling.mjs";
 import {playLatchMotion} from "./engagement.mjs";
 import {spinIncrement, shutOffStaged} from "./motion-rules.mjs";
-import {ejectTravel, cassetteLift, applyArticulation} from "./eject-motion.mjs";
-import {createLeverSpring,springTravel} from "./spring-motion.mjs";
+import {ejectTravel, cassetteLift, cassetteRelease, releaseCassette, applyArticulation} from "./eject-motion.mjs";
+import {createLeverSpring} from "./spring-motion.mjs";
 import {shutoffWeights} from "./shutoff.mjs";
 import {createWindMesh} from "./gear-mesh.mjs";
 import {createRearLinkage} from "./rear-linkage.mjs";
 import {switchTravel} from "./flywheel.mjs";
 import {deformationWeights} from "./native-deformation.mjs";
 import {createDoorMotion, applyHingePose} from "./door-motion.mjs";
+import {createDoorArm} from "./door-arm.mjs";
 
 const plugOf = Object.fromEntries(Object.entries(config.accessories.plugs).map(([key, plug]) => [plug.assembly, key]));
 const family = (p) => p.category;
@@ -39,9 +40,10 @@ export function createMotionPart(data) {
 export function createMotionSolver({state, parts, cassette, plugMotion, draws}) {
   const updateLeverSpring = createLeverSpring(parts);
   const updateRearLinkage = createRearLinkage(parts);
+  const updateDoorArm = createDoorArm(parts);
   const solveWind = createWindMesh(parts);
   const contact = parts.find(p => p.data.ejectContact)?.data.ejectContact;
-  let indexed, pose, travel, eject, release;
+  let indexed, pose, travel, eject, release, doorArm, lift = 0;
   // Automatic shut-off: which parts take part, and where each stands. The cam on the third gear pushes the shut-off
   // lever out once a turn, in every mode (motion-rules.mjs). In PLAY, when the reel stalls, the detection lever falls
   // back and the lever's teeth mesh with the gear; the gear then carries the lever along and it turns release lever C.
@@ -67,13 +69,14 @@ export function createMotionSolver({state, parts, cassette, plugMotion, draws}) 
     }
     linkM.multiply(p.stopMatrix).decompose(p.baseP, p.baseQ, linkS);
   }
-  // During cue/review the PLAY button, forward lever and its joint remain
+  // During cue/review the PLAY button, forward lever, its joint and the spring lever remain
   // latched. The pinch roller and idler still withdraw for winding.
-  const playLatch = new Set(["CTL-03","FCL-001","FCL-010","FCL-011","JNT-001","JNT-010","JNT-020","LVB-001","LVB-002","LVB-010"]);
+  const playLatch = new Set(["CTL-03","FCL-001","FCL-010","FCL-011","JNT-001","JNT-010","JNT-020","LVB-001","LVB-002","LVB-010","SPL-001"]);
 
   function solve({dt, drive, smoothing, battery, displayExplosion = 0, displayRadial = 0, resetMesh = false}) {
     release = battery.release;
     eject = ejectTravel(state);
+    lift = state.media !== "removed" && contact ? cassetteLift(contact, eject) : 0;
     pose = operatingPose(state);
     // The key and its contacts use the same eased travel, also at low speed.
     // A STOP that committed this frame begins its return on the next stroke.
@@ -94,8 +97,9 @@ export function createMotionSolver({state, parts, cassette, plugMotion, draws}) 
       let base = p.poses[targetPose];
       if (p.data.is_cassette && cassette.active) base = p.poses.stop;
       else if (p.data.is_cassette && state.media !== "removed" && contact) {
-        base = { ...base, p: p.poses[state.door ? "open" : "stop"].p.clone() };
-        base.p.z += cassetteLift(contact, eject);
+        const seat = p.poses[state.door ? "open" : "stop"];
+        base = { ...base, p: seat.p.clone(), q: seat.q.clone() };
+        releaseCassette(base.p, base.q, lift);
       }
       if (config.roles.stopTranslation.includes(p.data.id)) base = { ...base, p: p.poses.stop.p.clone().lerp(p.poses.eject.p, state.stopTravel || 0) };
       const plug = p.accessory && plugMotion[plugOf[p.data.assembly]], plugged = plug && plug.shown !== "out" && p.plugPoses?.[plug.shown];
@@ -109,7 +113,7 @@ export function createMotionSolver({state, parts, cassette, plugMotion, draws}) 
       if (p.data.id === config.roles.batteryLatch) base = { ...base, p: p.poses.stop.p.clone().lerp(p.poses.battery_release.p, battery.release) };
       const follow = staged && (shutOffRole[p.data.id] !== "release" || state.autoStop) ? 1 : p.keyDriven ? partTravel : smoothing;
       if (p.links) followLinks(p, staged || [[targetPose, 1]], follow);
-      else if (p.batteryHinge || p.accessory) p.baseQ.copy(base.q);   // accessories cut to their places
+      else if (p.batteryHinge || p.accessory || p.data.is_cassette && (cassette.active || state.media !== "removed" && contact)) p.baseQ.copy(base.q);   // accessories cut to their places, and the cassette rides the tongue
       else p.baseQ.slerp(base.q, follow);
       if (p.hinge) {
         p.baseQ.normalize();
@@ -124,6 +128,7 @@ export function createMotionSolver({state, parts, cassette, plugMotion, draws}) 
     }
     updateLeverSpring?.();
     updateRearLinkage?.(draws);
+    doorArm = updateDoorArm();
     indexed = solveWind?.(resetMesh || state.tour >= 0 && (state.paused || dt === 0));
 
   }
@@ -145,7 +150,8 @@ export function createMotionSolver({state, parts, cassette, plugMotion, draws}) 
     const spec = g?.userData.nativeArticulation;
     if (spec?.kind === 'ejectRocker') applyArticulation(mesh, spec, eject);
     if (!deformation) return;
-    const target = deformationWeights(deformation, { ...state, pose, stretch: mesh.userData.stretch, playTravel: springTravel(deformation.owner,p.deformPlay), batteryRelease: release, stopTravel: state.stopTravel, shutoff: config.deformation.channels.shutoff.includes(deformation.owner) ? shutOffWeights("lever") : null, plugs: plugMotion }), previous = mesh.userData.deformationWeights;
+    const target = deformationWeights(deformation, { ...state, pose, stretch: mesh.userData.stretch, playTravel: p.deformPlay, batteryRelease: release, doorArm, stopTravel: state.stopTravel, shutoff: config.deformation.channels.shutoff.includes(deformation.owner) ? shutOffWeights("lever") : null, plugs: plugMotion,
+      cassetteTab: cassetteRelease(cassette.active ? cassette.lift : lift).tab }), previous = mesh.userData.deformationWeights;
     const powerLeaf = state.stroke && (state.view === "assembled" || state.view === "service") && /^SWT-00[247]$/.test(deformation.owner);
     const weights = powerLeaf ? [switchTravel(state)] :
       target.map((v, i) => config.deformation.channels.transport.includes(deformation.owner) && previous ? T.MathUtils.lerp(previous[i], v, travel) : v);

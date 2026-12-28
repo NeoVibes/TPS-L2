@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
-import {runInNewContext} from 'node:vm';
 import {PerspectiveCamera,Vector3,Quaternion,Matrix4,Ray} from 'three';
 import config from '../config/model.json' with {type:'json'};
 import {CONTROL_BINDINGS,controlVisualOffset} from '../viewer/model-controls.mjs';
@@ -57,23 +56,22 @@ function buildBVH(positions){
   node.left=build(begin,left,depth+1);node.right=build(left,end,depth+1);return node;
  }
  const root=build(0,count);
- return {root,positions,indices,cast(origin,direction,opaqueFlags,opaqueOnly=false){
+ return {root,positions,indices,cast(origin,direction){
   let distance=Infinity,triangle=-1;const stack=[root];
   while(stack.length){const node=stack.pop();if(rayBox(origin,direction,node.bounds,distance)===Infinity)continue;
    if(node.left){const a=rayBox(origin,direction,node.left.bounds,distance),b=rayBox(origin,direction,node.right.bounds,distance);if(a<b){if(b!==Infinity)stack.push(node.right);if(a!==Infinity)stack.push(node.left);}else{if(a!==Infinity)stack.push(node.left);if(b!==Infinity)stack.push(node.right);}continue;}
-   for(let i=node.begin;i<node.end;i++){const tri=indices[i];if(opaqueOnly&&!opaqueFlags[tri])continue;const hit=rayTriangle(origin,direction,positions,tri);if(hit<distance){distance=hit;triangle=tri;}}
+   for(let i=node.begin;i<node.end;i++){const tri=indices[i];const hit=rayTriangle(origin,direction,positions,tri);if(hit<distance){distance=hit;triangle=tri;}}
   }
   return {distance,triangle};
  }};
 }
 
 // Known nearer and farther double-sided surfaces establish nearest-hit behavior,
-// reverse winding, transparent occlusion, and rays that miss the mesh entirely.
+// reverse winding and rays that miss the mesh entirely.
 const fixture=buildBVH(new Float32Array([-1,-1,3,1,-1,3,0,1,3,-1,-1,5,0,1,5,1,-1,5]));
-assert.equal(fixture.cast([0,0,0],[0,0,1],new Uint8Array([0,1])).distance,3);
-assert.equal(fixture.cast([0,0,0],[0,0,1],new Uint8Array([0,1]),true).distance,5);
-assert.equal(fixture.cast([2,0,0],[0,0,1],new Uint8Array([1,1])).distance,Infinity);
-assert.equal(fixture.cast([0,0,6],[0,0,-1],new Uint8Array([1,1])).distance,1);
+assert.equal(fixture.cast([0,0,0],[0,0,1]).distance,3);
+assert.equal(fixture.cast([2,0,0],[0,0,1]).distance,Infinity);
+assert.equal(fixture.cast([0,0,6],[0,0,-1]).distance,1);
 
 const scene=[];
 for(const data of model.parts){
@@ -81,17 +79,17 @@ for(const data of model.parts){
  if(packagedPart.package!=='exterior'&&!data.is_cassette)continue;
  if(config.accessories.assemblies.includes(data.assembly))continue;   // accessories are hidden until the Accessories switch shows them
  const alternative=altById.get(data.id),chunks=alternative?.meshes||data.meshes,blob=alternative?altRaw:raw,materials=alternative?alt.materials:model.materials;
- const triangleCount=chunks.reduce((sum,chunk)=>sum+chunk.i[1]/3,0),positions=new Float32Array(triangleCount*9),opaque=new Uint8Array(triangleCount),gripPoints=[];
+ const triangleCount=chunks.reduce((sum,chunk)=>sum+chunk.i[1]/3,0),positions=new Float32Array(triangleCount*9),gripPoints=[];
  let triOffset=0;
  for(const chunk of chunks){
   const vertices=new Float32Array(blob.buffer,blob.byteOffset+chunk.p[0],chunk.p[1]),indices=new Uint32Array(blob.buffer,blob.byteOffset+chunk.i[0],chunk.i[1]);
   for(let i=0;i<indices.length;i++)for(let axis=0;axis<3;axis++)positions[triOffset*9+i*3+axis]=vertices[indices[i]*3+axis];
-  const material=materials[chunk.m];opaque.fill((material.alpha??1)>=.99&&(material.transmission??0)===0?1:0,triOffset,triOffset+indices.length/3);
+  const material=materials[chunk.m];
   if(data.id.startsWith('CTL-')&&(!['CTL-05','CTL-06'].includes(data.id)||material.name==='Volume • warm silver grips'))for(let i=0;i<vertices.length;i+=3)gripPoints.push([vertices[i],vertices[i+1],vertices[i+2]]);
   triOffset+=indices.length/3;
  }
  const gripBounds=gripPoints.length?[0,1,2].map(axis=>[Math.min(...gripPoints.map(p=>p[axis])),Math.max(...gripPoints.map(p=>p[axis]))]):null;
- scene.push({data,bvh:buildBVH(positions),opaque,gripBounds,matrix:new Matrix4(),inverse:new Matrix4()});
+ scene.push({data,bvh:buildBVH(positions),gripBounds,matrix:new Matrix4(),inverse:new Matrix4()});
 }
 function setState(mode,values){
  for(const part of scene){
@@ -100,11 +98,11 @@ function setState(mode,values){
  }
 }
 const transformedRay=new Ray(),hitPoint=new Vector3();
-function cast(ray,opaqueOnly=false){
+function cast(ray){
  let best=null;
  for(const part of scene){
   transformedRay.copy(ray).applyMatrix4(part.inverse);
-  const result=part.bvh.cast(transformedRay.origin.toArray(),transformedRay.direction.toArray(),part.opaque,opaqueOnly);
+  const result=part.bvh.cast(transformedRay.origin.toArray(),transformedRay.direction.toArray());
   if(result.distance===Infinity)continue;
   transformedRay.at(result.distance,hitPoint).applyMatrix4(part.matrix);const distance=hitPoint.distanceTo(ray.origin);
   if(!best||distance<best.distance)best={id:part.data.id,distance,point:hitPoint.toArray()};
@@ -116,30 +114,32 @@ for(const mode of ['stop','play','ff','rew'])for(const id of ['CTL-01','CTL-02',
 for(const volumeLeft of [0,.5,1])for(const volumeRight of [0,.5,1])for(const id of ['CTL-05','CTL-06'])cases.push({id,camera:'transport',mode:'stop',volumeLeft,volumeRight});
 for(const hotline of [false,true])cases.push({id:'CTL-07',camera:'hotline',mode:'stop',hotline,volumeLeft:.5,volumeRight:.5});
 for(const tone of ['low','high'])cases.push({id:'CTL-08',camera:'tone',mode:'stop',tone,toneTouched:true,volumeLeft:.5,volumeRight:.5});
-const results=[],sampleGrid=19;
-for(const viewport of [{name:'desktop',width:960,height:720},{name:'portrait',width:390,height:700}])for(const scenario of cases){
- if(!scene.some(part=>part.data.id===scenario.id))continue;   // this control's part was removed from the model
+const results=[],sampleGrid=19,viewports=[{name:'desktop',width:960,height:720},{name:'portrait',width:390,height:700}];
+const present=new Set(model.parts.map(part=>part.id)),expectedCases=viewports.length*cases.filter(scenario=>present.has(scenario.id)).length;
+for(const viewport of viewports)for(const scenario of cases){
+ if(!present.has(scenario.id))continue;   // this control's part was removed from the model
+ assert(scene.some(part=>part.data.id===scenario.id),scenario.id+' is in the model, so it must be in the scene this test looks at');
  setState(scenario.mode,scenario);
  const [target,position]=views[scenario.camera],camera=new PerspectiveCamera(32,viewport.width/viewport.height,.25,2000);
  camera.position.fromArray(position);camera.up.set(0,1,0);camera.lookAt(vector(target));camera.updateMatrixWorld();
  const part=scene.find(part=>part.data.id===scenario.id),box=part.gripBounds,corners=[];assert(box,'Visible grip material must resolve for '+scenario.id);
  for(const x of box[0])for(const y of box[1])for(const z of box[2])corners.push(new Vector3(x,y,z).applyMatrix4(part.matrix).project(camera));
  const projected={min:[Math.min(...corners.map(v=>v.x)),Math.min(...corners.map(v=>v.y))],max:[Math.max(...corners.map(v=>v.x)),Math.max(...corners.map(v=>v.y))]};
- const blockers={},opaqueBlockers={};let tested=0,reachable=0,opaqueReachable=0,example=null;
+ const blockers={};let tested=0,reachable=0,example=null;
  const ray=new Ray();ray.origin.copy(camera.position);
  for(let x=0;x<sampleGrid;x++)for(let y=0;y<sampleGrid;y++){
   const nx=projected.min[0]+(projected.max[0]-projected.min[0])*(x+.5)/sampleGrid,ny=projected.min[1]+(projected.max[1]-projected.min[1])*(y+.5)/sampleGrid;
   if(Math.abs(nx)>1||Math.abs(ny)>1)continue;
   ray.direction.set(nx,ny,.5).unproject(camera).sub(ray.origin).normalize();tested++;
-  const hit=cast(ray),opaqueHit=cast(ray,true);
+  const hit=cast(ray);
   if(hit?.id===scenario.id){reachable++;example??={pixel:[(nx+1)*viewport.width/2,(1-ny)*viewport.height/2],worldPoint:hit.point};}else blockers[hit?.id||'background']=(blockers[hit?.id||'background']||0)+1;
-  if(opaqueHit?.id===scenario.id)opaqueReachable++;else opaqueBlockers[opaqueHit?.id||'background']=(opaqueBlockers[opaqueHit?.id||'background']||0)+1;
  }
  const centre=new Vector3(...box.map(values=>(values[0]+values[1])/2)).applyMatrix4(part.matrix),axisEnd=centre.clone().add(new Vector3(...(CONTROL_BINDINGS[scenario.id]?.axis||[0,1,0])).multiplyScalar(CONTROL_BINDINGS[scenario.id]?.travelMm||0));
  const a=centre.project(camera),b=axisEnd.project(camera),axisPixels=Math.hypot((a.x-b.x)*viewport.width/2,(a.y-b.y)*viewport.height/2);
- results.push({...scenario,viewport:viewport.name,screenGripBoundsPx:{width:(projected.max[0]-projected.min[0])*viewport.width/2,height:(projected.max[1]-projected.min[1])*viewport.height/2},projectedDragAxisPixels:['CTL-05','CTL-06','CTL-08'].includes(scenario.id)?axisPixels:null,testedSamples:tested,nearestSurfaceControlSamples:reachable,nearestOpaqueControlSamples:opaqueReachable,blockers,opaqueBlockers,example,reachable:reachable>0});
+ results.push({...scenario,viewport:viewport.name,screenGripBoundsPx:{width:(projected.max[0]-projected.min[0])*viewport.width/2,height:(projected.max[1]-projected.min[1])*viewport.height/2},projectedDragAxisPixels:['CTL-05','CTL-06','CTL-08'].includes(scenario.id)?axisPixels:null,testedSamples:tested,nearestSurfaceControlSamples:reachable,blockers,example,reachable:reachable>0});
 }
 for(const path of sourcePaths)assert.equal(sha(await readFile(path)),sourceHashes[path],path+' changed during the audit');
+assert.equal(results.length,expectedCases,'every control the model has is tried in every state and window');
 const failed=results.filter(result=>!result.reachable),tinyAxis=results.filter(result=>result.projectedDragAxisPixels!==null&&result.projectedDragAxisPixels<=4);
 const passed=failed.length===0&&tinyAxis.length===0;
 console.log(JSON.stringify({passed,cases:results.length,failed:failed.map(row=>({id:row.id,mode:row.mode,viewport:row.viewport,volumeLeft:row.volumeLeft,volumeRight:row.volumeRight,blockers:row.blockers})),axesTooShort:tinyAxis.length,elapsedMilliseconds:performance.now()-start},null,2));

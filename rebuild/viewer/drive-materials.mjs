@@ -8,7 +8,7 @@ const wheels=new Map([
  ['BAY-061',[4.5,.49,'rubber']],['CLT-030',[8.25,-.98,'polymer']],
  ['DRV-014',[9.3,1.82,'polymer']],['DRV-011',[9.3,.65,'polymer']],
  ['DRV-010',[6.3,-1.26,'polymer']],['CAM-010',[6.9,2.78,'polymer']],
- ['DRV-012',[4.2,.18,'polymer']],['DRV-013',[5.7,-1.9,'polymer']],
+ ['DRV-012',[4.2,.18,'polymer']],['DRV-013',[5.25,-1.9,'polymer']],
  ['DRV-016',[4.8,1.74,'polymer']],['DRV-017',[6,-.36,'polymer']]
 ]);
 const wheelSpin=p=>wheels.has(p.id)&&Object.values(p.spin??{})[0];

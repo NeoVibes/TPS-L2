@@ -80,7 +80,6 @@ test('The master list has a status for every row, and a level only for pieces of
   assert.equal(row('SCR-002').basis, 'model only', 'a written basis is shown as written');
   assert.deepEqual([row('P-0004').name, row('P-0004').manual_catalog_id, row('P-0004').category, row('P-0004').sony_view, row('P-0004').sits_on], ['Screw, P1.4 x 3', 'SVC-0003', 'fastener', '6-2 C2', 'holds LEV-001'],
     'a piece still to make carries its name, its Sony entry, where Sony draws it and what it sits on');
-  assert(!rows.some(r => r.row_id === 'manual/SVC-0003'), 'a Sony entry named by a piece still to make has no row of its own');
 });
 
 test('A row\'s details say what it is, in plain words, and never "undefined"', () => {

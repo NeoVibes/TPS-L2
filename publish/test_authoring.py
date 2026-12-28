@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'rebuild'/'tools'))
 from part_schema import audit,collect_owners
 from authoring import assign_part,attach_geometry,mark_helper,reconcile_ids,complete_defaults,show_in_versions,add_ledger_row,edit_ledger
-from build_io import EXTERIOR_PROPERTY,CONFIG
+from build_io import EXTERIOR_PROPERTY,CONFIG,prepare_exterior
 def check(condition,label):
  assert condition,label
  results.append({'test':label,'status':'PASS'})
@@ -70,6 +70,9 @@ with tempfile.TemporaryDirectory(prefix='portable-authoring-') as temporary:
  fails(lambda:show_in_versions(letter,['first lot']),'Choose from','An unknown exterior version is refused')
  show_in_versions(letter,['later','intermediate','early'])
  check('exterior_versions' not in letter and drivers()==[] and not letter.hide_render,'Lettering for every version carries no tag and no drivers')
+ twin=cube('Other body');attach_geometry(twin,chosen);twin['version_body']=True;show_in_versions(twin,['intermediate','early']);show_in_versions(chosen,['later'])
+ check(chosen['exterior_versions']=='later' and prepare_exterior(bpy,controller,check=True)['default']=='later','A part may differ by version when attached bodies stand in for it in the others')
+ show_in_versions(twin,['early']);fails(lambda:prepare_exterior(bpy,controller),'for exactly the others','Every version keeps exactly one body')
  # The parts ledger as a spreadsheet saves it: a byte-order mark, Windows line ends, and a quoted cell with a comma and a line end.
  ledger=Path(temporary)/'parts-ledger.csv'
  ledger.write_bytes(('\ufeffpiece,part_ids,name,sony_entry,sony_view,sits_on,shape_from,basis,note\r\nP-0001,AAA-001,,,,,,,"one, two\r\nthree"\r\n').encode('utf-8'))

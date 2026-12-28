@@ -150,7 +150,7 @@ def load_model(model):
                 keymap[label]=[(t['name'],t['initial']) for t in d['targets']]
             if a:=m.get('articulation'):
                 children[id,a.get('childKey','tongue')]=bpy.data.objects[a['source_object']]
-    assert len(objects)==565
+    assert len(objects)==len(model['parts']) and all(o.get('part_id')==id for id,o in objects.items())
 
 def current(action,hashes):
     if action['input_sha256']!=hashes[0] or action['samples_sha256']!=hashes[1]['samples']:

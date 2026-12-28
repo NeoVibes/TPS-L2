@@ -1,6 +1,3 @@
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
 // Counts what a full-detail export holds. (Whether the model has changed is no longer decided here:
 // "npm test" compares part fingerprints with the accepted state and reports the difference.)
 export function countGeometry(model,raw){

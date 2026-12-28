@@ -60,7 +60,6 @@ for (const matches of [false, true]) {
   assert(c.offset.equals(c.rest));
   const resting = c.restBounds();
   assert(resting.min.x > body.max.x || resting.max.x < body.min.x, 'beside the player, not in it');
-  assert(!resting.intersectsBox(body));
   assert.equal(ui.batteryTools.hidden, false, 'Insert batteries shows while they are out');
   assert.equal(ui.insertCells.disabled, false);
   // A closed cover reopens before the cells go back; a reversal sends them back to rest.

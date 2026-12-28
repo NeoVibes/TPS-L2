@@ -6,7 +6,7 @@ const model=JSON.parse(await readFile('build/exports/model.json'));const checks=
 const binding=checks;const sha=b=>createHash('sha256').update(b).digest('hex');assert.equal(binding.native_sha256,model.source_sha256);assert.equal(binding.model_sha256,sha(await readFile('build/exports/model.json')));assert(binding.native_unchanged);
 for(const mode of ['play','ff','rew'])for(const p of model.parts){const [pos,quat,scale]=p.poses[mode],P=new T.Vector3().fromArray(pos),Q=new T.Quaternion().fromArray(quat),S=new T.Vector3().fromArray(scale),ref=Object.values(p.spin)[0],sp=p.spin[mode];
  if(ref&&sp){const axis=new T.Vector3().fromArray(ref.axis).normalize(),center=new T.Vector3().fromArray(ref.center),phase=sp.rate*new T.Vector3().fromArray(sp.axis).normalize().dot(axis)/binding.fps,rotation=new T.Quaternion().setFromAxisAngle(axis,phase);P.add(center.clone().sub(center.clone().applyQuaternion(rotation)).multiply(S).applyQuaternion(Q));Q.multiply(rotation);}
- const matrix=new T.Matrix4().compose(P,Q,S);let error=0;for(let i=0;i<4;i++)for(let j=0;j<4;j++)error=Math.max(error,Math.abs(matrix.elements[j*4+i]-native[mode][p.id][i][j]));max=Math.max(error,max);if(error>.002)errors.push({part:p.id,mode,error});}
+ const matrix=new T.Matrix4().compose(P,Q,S);const saved=native[mode]?.[p.id];assert(saved?.length===4&&saved.every(row=>row.length===4&&row.every(Number.isFinite)),p.id+' in '+mode+' has a whole matrix from Blender');let error=0;for(let i=0;i<4;i++)for(let j=0;j<4;j++)error=Math.max(error,Math.abs(matrix.elements[j*4+i]-native[mode][p.id][i][j]));max=Math.max(error,max);if(!(error<=.002))errors.push({part:p.id,mode,error});}
 const bins=(await import('node:zlib')).gunzipSync(await readFile('build/exports/model.bin.gz'));for(const p of model.parts)for(const m of p.meshes)for(const key of ['p','n','i',...(m.beltS?['beltS']:[])])assert(m[key][0]+m[key][1]*4<=bins.length);
 const {ownerIds}=assertInventoryCoverage(model);
 const report={passed:errors.length===0,source_sha256:model.source_sha256,native_pose_comparisons:ownerIds.length*3,maximum_matrix_error_mm:max,tolerance_mm:.002,errors,all_binary_ranges_valid:true,components:ownerIds.length,triangles:model.triangles};console.log(JSON.stringify(report));assert.equal(errors.length,0,'every part\'s pose in PLAY, FF and REW must match Blender\'s within 0.002 mm');
@@ -21,7 +21,7 @@ for(const row of dependencyMap.native_parenting)connect(row.parent,row.child);
 for(const row of dependencyMap.native_dependencies)for(const variable of row.variables)for(const target of variable.targets)connect(target.id,row.owner);
 for(const row of dependencyMap.native_constraints)for(const value of Object.values(row.properties))if(value?.snapshot_ref)connect(value,row.owner);
 for(const [controller,part] of [['CTRL-TRANSPORT','CAM-010'],['CTRL-OPERATING','CTL-05']]){
- if(![...nodes].some(([,n])=>n.part_id===part))continue;   // this part was removed from the model
+ if(!model.parts.some(p=>p.id===part))continue;   // this part was removed from the model
  const source=[...nodes].find(([,n])=>n.controller_id===controller)?.[0],target=[...nodes].find(([,n])=>n.part_id===part)?.[0];assert(source&&target);
  const visited=new Set([source]),pending=[source];while(pending.length){for(const next of edges.get(pending.pop())||[])if(!visited.has(next)){visited.add(next);pending.push(next);}}
  assert(visited.has(target),controller+' must reach '+part+' through the extracted native dependency graph');

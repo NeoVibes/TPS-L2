@@ -198,17 +198,21 @@ export function catalogStateProblems(catalog, rows) {
   return catalog.flatMap(e => Object.entries(e.partStates || {}).flatMap(([id, states]) => states.filter(s => !known.has(id + '/' + s)).map(s => 'service-manual-parts.csv: ' + e.id + ' names ' + id + '/' + s + ', which is not a row of the master list')));
 }
 
+/** The parts an assessment rests on: its own, and those its target and the target's checks involve, because a relation must be reviewed when either part moves. */
+function partsBehind(assessment, target, {checks, fingerprints}) {
+  const variant = assessment.variant || '', own = fingerprintKey(assessment.part, variant, fingerprints.parts);
+  const others = target ? [...(target.parts || []), ...targetOutcome(checks, target.id, variant).checks.flatMap(c => c.parts)] : [];
+  return [...new Set([own, ...others.map(id => id === assessment.part ? own : id)])].sort();
+}
+
 /** What an assessment is tied to at the moment it is accepted: the parts' fingerprints and the target's definition. */
 export function bindingFor(assessment, {targetFile, checks, fingerprints}) {
-  const variant = assessment.variant || '', own = fingerprintKey(assessment.part, variant, fingerprints.parts), keys = new Set([own]), bound = {parts: {}};
+  const target = assessment.target && comparisonTargets(targetFile).find(t => t.id === assessment.target), bound = {parts: {}};
   if (assessment.target) {
-    const target = comparisonTargets(targetFile).find(t => t.id === assessment.target);
     if (!target) throw Error('assessment ' + assessment.id + ': ' + assessment.target + ' must be a comparison in edit/targets.json');
     bound.target = targetDefinition(target);
-    // Other parts the target and its checks involve: a relation between parts must be reviewed when either moves.
-    for (const id of [...(target.parts || []), ...targetOutcome(checks, target.id, variant).checks.flatMap(c => c.parts)]) keys.add(id === assessment.part ? own : id);
   }
-  for (const key of [...keys].sort()) {
+  for (const key of partsBehind(assessment, target, {checks, fingerprints})) {
     const now = fingerprints.parts[key];
     if (!now) throw Error('assessment ' + assessment.id + ': ' + key + ' is not in the built model');
     bound.parts[key] = Object.fromEntries(BOUND.filter(k => k in now).map(k => [k, now[k]]));
@@ -236,9 +240,11 @@ export function assess({rows, file, targetFile, checks, fingerprints}) {
     const variant = a.variant || '', why = [];
     if (!a.bound_to) why.push('not yet accepted against the model: run npm run accept');
     else {
-      for (const [key, was] of Object.entries(a.bound_to.parts || {})) {
-        const now = fingerprints.parts[key];
+      const accepted = a.bound_to.parts || {};
+      for (const key of new Set([...partsBehind(a, targets.get(a.target), {checks, fingerprints}), ...Object.keys(accepted)])) {
+        const was = accepted[key], now = fingerprints.parts[key];
         if (!now) { why.push(key + ' is no longer in the model'); continue; }
+        if (!was) { why.push('its "bound_to" does not cover ' + key + ': delete the block, review it and run npm run accept'); continue; }
         const changed = BOUND.filter(k => (was[k] ?? null) !== (now[k] ?? null)).map(k => BOUND_WORDS[k]);
         if (changed.length) why.push(key + ' changed ' + changed.join(' and ') + ' since this was accepted; it needs assessing again');
       }
@@ -299,7 +305,22 @@ const csvField = v => { const s = v === null || v === undefined ? '' : String(v)
 
 export const MASTER_COLUMNS = ['row_id', 'status', 'piece', 'part_id', 'variant', 'name', 'group', 'category', 'geometry_file', 'manual_part_no', 'manual_ref_no', 'manual_catalog_id',
   'sony_view', 'sits_on', 'basis', 'note', 'confirmation_level', 'features_confirmed', 'feature_levels', 'level_notes', 'targets',
-  'model_width_mm', 'model_depth_mm', 'model_height_mm', 'model_longest_length_mm', 'model_volume_mm3', 'closed_solid', 'why_not_closed', 'blender_objects', 'vertices', 'faces', 'moves'];
+  'model_width_mm', 'model_depth_mm', 'model_height_mm', 'model_longest_length_mm', 'model_volume_mm3', 'closed_solid', 'why_not_closed', 'blender_objects', 'vertices', 'faces', 'moves', 'expected_shells', 'observed_shells'];
+
+// Include the finding in the note shown for this row by both parts views.
+// The original ledger note stays first. Never let a missing or contradictory result imply a pass.
+function topologyNote(m) {
+  const positive = n => Number.isSafeInteger(n) && n > 0;
+  if (m.closed_solid === false && typeof m.why_not_closed === 'string' && m.why_not_closed.trim()) {
+    return 'Mesh topology failed at a 0.001 mm weld. ' + m.why_not_closed + '.';
+  }
+  if (m.closed_solid !== true || m.why_not_closed !== '' || !positive(m.faces) || !positive(m.vertices) ||
+      !positive(m.expected_shells) || m.shells !== m.expected_shells) {
+    return 'Mesh topology has incomplete or inconsistent measurements.';
+  }
+  return 'Mesh topology passed at a 0.001 mm weld. Found ' + m.shells + (m.shells === 1 ? ' shell' : ' shells') +
+    ' as expected. Crossings and fit are separate checks.';
+}
 
 /**
  * view/master-parts.csv: every modelled part, every piece still to make, and every Sony entry that is not in
@@ -312,10 +333,11 @@ export function masterCsv(rows, levels, targetFile, checks) {
     const about = modelled ? comparisons.filter(t => (!t.variant || t.variant === row.variant) &&
       (t.parts?.includes(row.part_id) || t.measure?.size_of === row.part_id))
       .map(t => t.id + ' (' + targetOutcome(checks, t.id, row.variant).status + ')') : [];
+    const note = modelled ? [row.note, topologyNote(m)].filter(Boolean).join(' ') : row.note;
     return [row.row_id, row.status, row.piece, row.part_id, row.variant, row.name, row.group, row.category, row.geometry_file, row.manual_part_no, row.manual_ref_no, row.manual_catalog_id,
-      row.sony_view, row.sits_on, row.basis, row.note, l.level, modelled ? l.confirmed + ' of ' + l.required : '', l.features.map(f => f.name + ': ' + f.level + (f.level === 1 && !f.assessments.length ? ' (not assessed)' : '') + (f.required ? '' : ' (not required)')).join('; '),
+      row.sony_view, row.sits_on, row.basis, note, l.level, modelled ? l.confirmed + ' of ' + l.required : '', l.features.map(f => f.name + ': ' + f.level + (f.level === 1 && !f.assessments.length ? ' (not assessed)' : '') + (f.required ? '' : ' (not required)')).join('; '),
       l.features.flatMap(f => f.why.filter(w => !w.startsWith('not assessed')).map(w => f.name + ': ' + w)).join('; '), about.join('; '),
-      m.size_mm?.[0], m.size_mm?.[1], m.size_mm?.[2], m.longest_length_mm, m.volume_mm3, modelled ? (m.closed_solid ? 'yes' : 'no') : '', m.why_not_closed, m.blender_objects ?? m.solids, m.vertices, m.faces, row.moves];
+      m.size_mm?.[0], m.size_mm?.[1], m.size_mm?.[2], m.longest_length_mm, m.volume_mm3, modelled ? (m.closed_solid === true ? 'yes' : m.closed_solid === false ? 'no' : 'unknown') : '', m.why_not_closed, m.blender_objects ?? m.solids, m.vertices, m.faces, row.moves, m.expected_shells, m.shells];
   });
   // People open this list in a spreadsheet, which would run a cell that begins with =, + or @.
   for (const line of lines) { const formula = line.find(formulaCell); if (formula !== undefined) throw Error('master-parts.csv: the cell "' + formula.slice(0, 40) + '" of ' + line[0] + ' begins with =, + or @, which a spreadsheet would run as a formula; reword it where it comes from'); }
@@ -436,7 +458,7 @@ export async function confirmation(view, version) {
   const rows = listRows(view, catalog, ledger), ids = view.meta.parts.map(p => p.id);
   const problems = [...targetProblems(targetFile, ids), ...versionProblems(targetFile, view.meta), ...catalogStateProblems(catalog, rows), ...assessmentProblems(file, rows, targetFile), ...ledgerProblems(ledger, catalog, ids)];
   if (problems.length) throw Error('The lists in edit/ need fixing (' + problems.length + '):\n- ' + problems.join('\n- '));
-  const checks = runChecks(targetFile, view.measured), fingerprints = fingerprint(view);
+  const checks = runChecks(targetFile, view.measured, view.meta), fingerprints = fingerprint(view);
   const levels = assess({rows, file, targetFile, checks, fingerprints});
   // What these results were worked out from. A result whose inputs have since changed is out of date and must not be shipped.
   const boundTo = {model: view.meta.source_sha256, targets: await fileHash(TARGETS), assessments: await fileHash(ASSESSMENTS), service_list: await fileHash(SERVICE_PARTS_CSV), parts_ledger: await fileHash(PARTS_LEDGER)};

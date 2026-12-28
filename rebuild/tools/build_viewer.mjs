@@ -36,7 +36,7 @@ export async function geometryFiles() {
   validateServiceCatalog(await serviceCatalog(), (await json('config/part-ids.json')).records.map(r => r.id));
   const meta = await json('build/exports/model-packed.json'), release = await json('config/release.json'), motion = await json('build/exports/motion.json');
   if (meta.fictional_serial?.value !== release.fictionalSerial || meta.fictional_serial.fictional !== true)
-    throw Error('Fictional serial does not match native exports. Run npm run rebuild.');
+    throw Error('Fictional serial does not match native exports. Run npm run build.');
   const fullDetail = gunzipSync(await readFile(path.join(ROOT, 'build/exports/model.bin.gz')));
   const packed = gunzipSync(await readFile(path.join(ROOT, 'build/exports/model-packed.bin.gz')));
   meta.inspectionContexts = config.inspectionContexts;
@@ -78,7 +78,7 @@ export async function geometryFiles() {
   // The generated cassette has its own working files and its own geometry file.
   const cassette = await json('build/exports/cassette/manifest.json'), cassetteBytes = await readFile(path.join(ROOT, 'build/exports/cassette/geometry.bin.gz'));
   if (cassette.native.sha256 !== meta.source_sha256 || hash(cassetteBytes) !== cassette.geometry.sha256 || cassette.config_sha256 !== receipt.inputs['config/model.json'] || cassette.parameter_sha256 !== await fileHash('build/exports/cassette/parameters.json'))
-    throw Error('Cassette alternative has stale source bindings. Run npm run rebuild.');
+    throw Error('Cassette alternative has stale source bindings. Run npm run build.');
   meta.alternatives = {cassette: {id: cassette.alternate_id, label: cassette.label, status: cassette.classification, parts: cassette.parts, materials: cassette.materials, limitations: cassette.limitations, parameterSha256: cassette.parameter_sha256, baselineMetadataSha256: cassette.baseline_metadata_sha256}};
   packages.cassette = {kind: 'alternative', file: 'cassette/cassette.js', sha256: hash(cassetteBytes), bytes: cassetteBytes.length, rawBytes: cassette.geometry.uncompressed_bytes, components: cassette.parts.length, detail: 'Generic cassette visual alternative; original geometry stays selectable'};
   writes.push(['geometry/cassette/cassette.js', dataFile('cassette', cassetteBytes.toString('base64'))]);
@@ -94,7 +94,7 @@ export async function geometryFiles() {
   const strip = report => { const {native_sha256, ...rest} = report; return rest; };
   const partMeasurements = await json('build/exports/part-measurements.json');
   const measured = {parts: partMeasurements.parts, exterior: partMeasurements.exterior || {}, cassette_detailed: (await json('build/exports/cassette/part-measurements.json')).parts,
-    targets: strip(await json('build/exports/target-measurements.json')), accessories: meta.inventory.accessoryIds};
+    targets: strip(await json('build/exports/target-measurements.json'))};
   writes.push(['geometry/model.js', dataFile('model', {meta, packages, motion: {controls: motion.controls, active_owner_ids: motion.active_owner_ids}, measured})]);
 
   return {writes, meta, packages};

@@ -168,6 +168,15 @@ async function hintAt(page, p) { await mouse(page, 'mouseMoved', p); await frame
 async function offers(page, p, pattern, what, seconds = 90) {
   for (let i = 0, start = Date.now(); !pattern.test(await hintAt(page, {x: p.x + i % 2, y: p.y})); i++) if (Date.now() - start > seconds * 1000) throw Error(what);
 }
+/** A place where the player offers the open lid. The middle of its box can lie beside it when it stands edge-on. */
+async function lidSpot(page) {
+  const {x, y} = (await look(page)).controls['EXT-030'];
+  for (const dy of [0, 40, -40, 80, -80, 100]) for (const dx of [0, -4, 4, -8, 8, -12, 12]) {
+    const p = {x: x + dx, y: y + dy};
+    if (/Cassette cover/.test(await hintAt(page, p))) return p;
+  }
+  throw Error('no place on the open lid can be clicked');
+}
 async function drag(page, a, b) {
   await mouse(page, 'mouseMoved', a); await mouse(page, 'mousePressed', a, true);
   for (let i = 1; i <= 8; i++) await mouse(page, 'mouseMoved', {x: a.x + (b.x - a.x) * i / 8, y: a.y + (b.y - a.y) * i / 8}, true);
@@ -280,6 +289,12 @@ async function contrast(page, label) {
   const bad = await page.evaluate(`window.axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}}).then(r=>r.violations.flatMap(v=>v.nodes.map(n=>n.target.join(' ')+': '+n.failureSummary.split('\\n').pop().trim())))`);
   expect(!bad.length, label + ': text too faint to read: ' + bad.slice(0, 4).join('; '));
 }
+
+/** Pressed buttons whose text and own background are too close. axe cannot judge a button that lies over the 3D view. */
+const faintPressed = page => page.evaluate(`[...document.querySelectorAll('button[aria-pressed=true]')].filter(b=>b.getClientRects().length).flatMap(b=>{
+  const light=c=>c.match(/[\\d.]+/g).slice(0,3).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],.05);
+  const style=getComputedStyle(b),pair=[light(style.color),light(style.backgroundColor)],ratio=Math.max(...pair)/Math.min(...pair);
+  return ratio<4.5?[b.textContent.trim()+' '+ratio.toFixed(2)]:[];})`);
 
 // ---- the checks. Each opens its own page; file: true runs from disk, hosted: true from the web-style server.
 
@@ -584,7 +599,7 @@ const CHECKS = {
       }
       for (const closed of [true, false]) {
         if (closed) {
-          await clickAt(page, (await look(page)).controls['EXT-030']);
+          await clickAt(page, await lidSpot(page));
           await until(page, s => !s.state.door && !s.render.doorOpen && resting(s), 'closing the empty lid lost the cassette');
           if (!finger) await settle(page);
         }
@@ -1159,6 +1174,8 @@ const CHECKS = {
       await contrast(page, scheme + ', a part in Parts');
       await page.press('button[data-drawer=about]'); await page.press('#actionsButton');
       await contrast(page, scheme + ', About and the Actions menu');
+      await page.press('button[data-view=exploded]'); await waitFor(page, `document.getElementById('toggleLabels').getClientRects().length>0`, 'Exploded does not offer Labels');
+      expect(!(await faintPressed(page)).length, scheme + ', Exploded: a pressed button is too faint to read: ' + (await faintPressed(page)).join('; '));
       if (scheme === 'dark') await page.screenshot(path.join(out, 'dark.png'));
       await page.done();
     }

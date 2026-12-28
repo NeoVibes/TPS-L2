@@ -4,6 +4,10 @@ The ZIP tool packages the existing `view/` folder. The standalone builder embeds
 
 ## Before you share
 
+Test the mesh checker with known good and deliberately broken objects from the kit root. Run `blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python publish/test_solids.py`. Review the topology failures and counts in [the parts list](../view/master-parts.csv) separately from the software test results.
+
+For a separate surface inspection after a full build, run `blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python publish/inspect_surfaces.py -- ../surfaces.csv`. Choose a new CSV path outside the kit. The tool compares triangles without shared vertices inside each native mesh in the saved pose. The last column separately counts pairs of triangles that use the same three vertices in reverse order after welding at 0.001 mm and triangulating. These can arise when neighboring polygons share a diagonal in the triangulation. The tool omits printed surfaces and the generated cassette. Its depth estimates help rank possible crossings, including grazes. It cannot rule out intersections between objects or validate clearance through motion.
+
 1. Follow the [build guide](../rebuild/REBUILDING.md) for the pinned tools and locked packages. Use `npm run build` in `rebuild/` after native edits. Use `npm run build:viewer` for viewer, licence or list-only changes. Inspect every changed fingerprint against the intended edit and a supporting comparison before running `npm run accept`. Normal tests never update the reference files. The accepted model record covers part content, target definitions and outcomes, and assessment levels. Release checks are separate.
 2. Check the Blender layout, embedded file paths, custom properties and image names for private information. Keep a reviewed native file unchanged if it is already clean. To reset a layout that remembers private folders, run the following from the kit root on a working copy.
 
@@ -80,6 +84,7 @@ Validate the candidate before packaging. Use disposable copies for rebuild and e
   `B` reshapes a screw; `D` changes a speed and a travel; `C1-missing`, `C1-create`, `C1-attach`, `C1-rename`, `C1-remove` (in order, in one copy) add, extend, rename and remove a part; `C2-duplicate` must fail and `C2-roles` must change nothing.
 - `node publish/verify_build_rules.mjs "../Rules scratch"` proves the build's rules and the release tool on a throwaway copy, without Blender.
 - `node publish/walkthrough/picture.mjs` remakes the README's five pictures and the sharing image.
+- `publish/test_wires.py` (run inside Blender) moves a board and checks that its wires follow and come back.
 - `publish/test_authoring.py` (run inside Blender) checks the editing helpers; `publish/rig_probe.py` records where every object sits in each control state.
 
 ## A live copy on the web

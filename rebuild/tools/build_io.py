@@ -22,15 +22,17 @@ def bound_native():
  if not native.is_relative_to(KIT) or native.is_symlink():raise ValueError('Native input must be a regular kit-local file.')
  if not native.is_file():raise FileNotFoundError(f'Missing {CONFIG["native"]}; restore the editable native model.')
  expected=os.environ.get('PTP_EXPECTED_NATIVE_SHA256')
- if not expected:raise ValueError('Missing explicit native hash binding. Run npm run rebuild; do not invoke this export stage independently.')
+ if not expected:raise ValueError('Missing explicit native hash binding. Run npm run build; do not invoke this export stage independently.')
  actual=sha256(native)
- if actual!=expected:raise ValueError('Native file changed after the build selected it. Save your edits, then restart npm run rebuild.')
+ if actual!=expected:raise ValueError('Native file changed after the build selected it. Save your edits, then restart npm run build.')
  return native,actual
 
 # ---- exterior versions
-# One dropdown on the transport controller chooses which lettering is shown. An object that belongs
+# One dropdown on the transport controller chooses which version is shown. An object that belongs
 # to only some versions carries "exterior_versions" (for example "intermediate early") and two
 # visibility drivers. Untagged objects belong to every version.
+# A part whose own shape differs (the door) carries the tag itself, with the first version in it;
+# attached bodies carry the others, so that every version still has exactly one body.
 EXTERIOR_PROPERTY='Exterior version'
 def exterior_tags(obj):
  value=obj.get('exterior_versions')
@@ -51,7 +53,10 @@ def prepare_exterior(bpy,controller,check=False):
  for o in tagged:
   unknown=[t for t in exterior_tags(o) if t not in versions]
   if unknown:raise ValueError(f'{o.name}: exterior_versions names {unknown}; the choices are {versions}.')
-  if o.get('release_role')!='geometry':raise ValueError(f'{o.name}: only attached lettering may carry exterior_versions, not a part itself.')
+  if o.get('release_role')=='part':
+   others=[t for q in tagged if q is not o and q.get('owner_part_id')==o.get('part_id') and q.get('version_body') for t in exterior_tags(q)]
+   if versions[0] not in exterior_tags(o) or sorted(exterior_tags(o)+others)!=sorted(versions):raise ValueError(f'{o.name}: a part may carry exterior_versions only with the first version in it, and with attached bodies (version_body) for exactly the others.')
+  elif o.get('release_role')!='geometry':raise ValueError(f'{o.name}: only a part or a piece attached to one may carry exterior_versions.')
  if check:
   scene=bpy.context.scene
   for value,version in list(enumerate(versions))+[(0,versions[0])]:
