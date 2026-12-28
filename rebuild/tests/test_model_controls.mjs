@@ -3,12 +3,10 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { CONTROL_BINDINGS, MODEL_CONTROLS, actionForControl, controlVisualOffset, controlValue, projectedDragValue, pickModelControl } from '../viewer/model-controls.mjs';
 import { createOperatingState, dispatchOperating, advanceOperating } from '../viewer/operating-state.mjs';
 
 const read = async path => readFile(new URL(path, import.meta.url));
-const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const modelBytes = await read('../build/exports/model-packed.json');
 const model = JSON.parse(modelBytes), ids = new Set(model.parts.map(part => part.id));
 const motion=JSON.parse(await read('../build/exports/motion.json'));

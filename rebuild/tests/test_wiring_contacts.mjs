@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {Vector3 as V,Box3} from 'three';
 import {json,eps,overlaps,pair,openModel} from './wiring_geometry.mjs';
 const lands=json('tests/reference/wiring-lands.json');
-for(const packed of [false,true]){
+// One call per copy, so the first copy's shapes can be freed before the second is opened.
+function check(packed){
  const {tag,model,parts,get}=openModel(packed);
  let count=0;
  for(const [id,targets] of Object.entries(lands)){
@@ -110,3 +111,5 @@ for(const packed of [false,true]){
  }
  console.log(tag+': '+count+' original terminals plus stereo cables, board links, five AF joints, capacitor and switch states pass.');
 }
+check(false);
+check(true);

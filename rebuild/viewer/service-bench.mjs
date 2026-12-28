@@ -39,9 +39,10 @@ export function createServiceBench(env) {
     slider.value=Math.round(progress*1000);
     const motion=serviceMotion(selected,progress);
     const pct=Math.round(progress*100)+'%';
-    const read=selected.kind==='screw'?motion.turns.toFixed(1)+' / '+selected.spec.turns.toFixed(1)+' turns':
+    const read=selected.kind==='screw'&&!selected.slide?motion.turns.toFixed(1)+' / '+selected.spec.turns.toFixed(1)+' turns':
       selected.kind==='solder'&&reversing?(progress>.70?'Seat lead':progress>.48?'Feed solder':progress>.18?'Reflow':'Cool'):
       selected.kind==='solder'?progress===0?'Ready':progress<.18?'Approach':progress<.48?'Heat':progress<.7?'Wick':progress<.92?'Release':'Clear':
+      motion.park>0&&motion.park<1?(reversing===(selected.key==='lift:dc')?'Return leads':'Move leads aside'):
       motion.travel.toFixed(1)+' mm';
     $('benchReadout').textContent=read;
     slider.setAttribute('aria-valuetext',read+' · '+pct);
@@ -197,7 +198,7 @@ export function createServiceBench(env) {
     const item=step.items.find(x=>session.allowed(x)&&(x.ids.includes(id)||x.joint?.wire===id));
     if(item) {
       if(selected===item&&view.close)run();else select(item,true);
-    } else if(id && step.lift.ids.includes(id)) {
+    } else if(id && step.lift?.ids.includes(id)) {
       $('benchCaption').textContent='Still attached · Release the marked parts first';
     }
   }

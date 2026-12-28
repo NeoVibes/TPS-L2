@@ -10,6 +10,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {defaultExteriorMeta, exteriorStates} from '../viewer/exterior.mjs';
+import {startedHere} from './integrity.mjs';
 
 const exists = p => access(p).then(() => true, () => false);
 const readJson = async p => JSON.parse(await readFile(p, 'utf8'));
@@ -130,27 +131,30 @@ function describeParts(parts, bufferFor) {
 // how rig objects depend on one another. Order and numbering follow the file's object list.
 const RECORD_LISTS = {inventory: ['helper_geometry'], motion: ['native_dependencies', 'native_constraints', 'native_parenting']};
 const withoutRefs = o => Array.isArray(o) ? o.map(withoutRefs) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'snapshot_ref').map(([k, v]) => [k, withoutRefs(v)])) : o;
-function compareRecordList(before, after, where) {
+function compareRecordList(log, before, after, where) {
   const count = list => { const m = new Map(); for (const r of list) { const k = JSON.stringify(withoutRefs(r)); m.set(k, (m.get(k) || 0) + 1); } return m; };
   const a = count(before), b = count(after);
-  for (const [record, n] of b) if ((a.get(record) || 0) < n) note(where, 'new record: ' + record.slice(0, 100));
-  for (const [record, n] of a) if ((b.get(record) || 0) < n) note(where, 'record gone: ' + record.slice(0, 100));
+  for (const [record, n] of b) if ((a.get(record) || 0) < n) log.note(where, 'new record: ' + record.slice(0, 100));
+  for (const [record, n] of a) if ((b.get(record) || 0) < n) log.note(where, 'record gone: ' + record.slice(0, 100));
 }
 
-const differences = [];
-const note = (where, what) => { if (differences.length < 400) differences.push({where, what}); else differences.overflow = true; };
+// The differences found by one comparison. Two comparisons can run at once, so nothing is shared between them.
+const createLog = () => {
+  const log = {differences: [], truncated: false, note: (where, what) => { if (log.differences.length < 400) log.differences.push({where, what}); else log.truncated = true; }};
+  return log;
+};
 const expected = where => EXPECTED_TO_DIFFER.some(rule => rule.test(where) || rule.test(where.split('.').pop()));
 
-function deepCompare(a, b, where) {
+function deepCompare(log, a, b, where) {
   if (expected(where)) return;
   if (a === b) return;
   if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object' || Array.isArray(a) !== Array.isArray(b))
-    return note(where, JSON.stringify(a)?.slice(0, 80) + ' → ' + JSON.stringify(b)?.slice(0, 80));
-  if (Array.isArray(a) && a.length !== b.length) return note(where, 'length ' + a.length + ' → ' + b.length);
+    return log.note(where, JSON.stringify(a)?.slice(0, 80) + ' → ' + JSON.stringify(b)?.slice(0, 80));
+  if (Array.isArray(a) && a.length !== b.length) return log.note(where, 'length ' + a.length + ' → ' + b.length);
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (!(key in a)) { if (!expected(where + '.' + key)) note(where + '.' + key, 'added'); continue; }
-    if (!(key in b)) { if (!expected(where + '.' + key)) note(where + '.' + key, 'removed'); continue; }
-    deepCompare(a[key], b[key], where + '.' + key);
+    if (!(key in a)) { if (!expected(where + '.' + key)) log.note(where + '.' + key, 'added'); continue; }
+    if (!(key in b)) { if (!expected(where + '.' + key)) log.note(where + '.' + key, 'removed'); continue; }
+    deepCompare(log, a[key], b[key], where + '.' + key);
   }
 }
 
@@ -172,14 +176,14 @@ function geometryChange(a, b) {
   return change;
 }
 
-function compareParts(label, A, B) {
+function compareParts(log, label, A, B) {
   const ids = new Set([...Object.keys(A.described), ...Object.keys(B.described)]), changed = {};
   for (const id of ids) {
-    if (!A.described[id]) { note(label + '.' + id, 'part added'); continue; }
-    if (!B.described[id]) { note(label + '.' + id, 'part removed'); continue; }
-    const before = differences.length;
-    deepCompare(A.described[id], B.described[id], label + '.' + id);
-    if (differences.length > before && JSON.stringify(A.described[id].meshes.map(m => m.content)) !== JSON.stringify(B.described[id].meshes.map(m => m.content)))
+    if (!A.described[id]) { log.note(label + '.' + id, 'part added'); continue; }
+    if (!B.described[id]) { log.note(label + '.' + id, 'part removed'); continue; }
+    const before = log.differences.length;
+    deepCompare(log, A.described[id], B.described[id], label + '.' + id);
+    if ((log.differences.length > before || log.truncated) && JSON.stringify(A.described[id].meshes.map(m => m.content)) !== JSON.stringify(B.described[id].meshes.map(m => m.content)))
       changed[id] = geometryChange(A.decoded[id], B.decoded[id]);
   }
   return changed;
@@ -193,33 +197,35 @@ export function exteriorStateParts(meta) {
     lettering_materials: s.meshes.filter(m => m.versions).map(m => meta.materials[m.m] ?? null), meshes: s.meshes.map(strip)})));
 }
 
-// Compares what two pages load. Fills `differences`; returns per-part geometry changes.
-function comparePages(ref, cand, checked) {
+// Compares what two pages load. Fills the log; returns per-part geometry changes.
+function comparePages(log, ref, cand, checked) {
   const pagePackage = kit => part => kit.packages[part.package];
   // Kits are compared as their default exterior version shows them. Lettering that only other versions show is listed separately.
   // Materials are compared by name: their numbers follow the order parts are exported in, so one edit can renumber them all.
   const named = meta => ({...meta, materials: Object.fromEntries((meta.materials ?? []).map(m => [m.name, m])), parts: meta.parts.map(p => ({...p, meshes: p.meshes.map(mesh => ({...mesh, m: meta.materials?.[mesh.m]?.name ?? mesh.m}))}))});
   const {parts: refParts, alternatives: refAlt, ...refRest} = named(defaultExteriorMeta(ref.meta)), {parts: candParts, alternatives: candAlt, ...candRest} = named(defaultExteriorMeta(cand.meta));
-  deepCompare(refRest, candRest, 'meta');
-  const geometry = compareParts('page.part', describeParts(refParts, pagePackage(ref)), describeParts(candParts, pagePackage(cand)));
+  deepCompare(log, refRest, candRest, 'meta');
+  const geometry = compareParts(log, 'page.part', describeParts(refParts, pagePackage(ref)), describeParts(candParts, pagePackage(cand)));
   checked.push('page: ' + refParts.length + ' parts, their poses and geometry' + (cand.meta.exterior?.default ? ', as the ' + cand.meta.exterior.default + ' exterior shows them' : ''));
   const states = kit => describeParts(exteriorStateParts(kit.meta), pagePackage(kit));
-  if (ref.meta.exterior?.default && cand.meta.exterior?.default) Object.assign(geometry, compareParts('page.exterior', states(ref), states(cand)));
+  if (ref.meta.exterior?.default && cand.meta.exterior?.default) Object.assign(geometry, compareParts(log, 'page.exterior', states(ref), states(cand)));
   else if (cand.meta.exterior?.default) checked.push('new in the candidate: exterior versions ' + cand.meta.exterior.versions.join(', ') + ', with ' + exteriorStateParts(cand.meta).length + ' further states of ' + new Set(exteriorStateParts(cand.meta).map(p => p.id.split(' ').pop())).size + ' parts (not in the reference, so not compared)');
 
   // The generated cassette alternative: its own part list inside the page data, geometry in its own file.
   const cassette = kit => describeParts(kit.meta.alternatives.cassette.parts.map(p => ({...p, package: 'cassette'})), () => kit.packages.cassette);
   const {parts: _a, ...refAltRest} = refAlt.cassette, {parts: _b, ...candAltRest} = candAlt.cassette;
-  deepCompare(refAltRest, candAltRest, 'meta.alternatives.cassette');
-  Object.assign(geometry, compareParts('page.cassette', cassette(ref), cassette(cand)));
+  deepCompare(log, refAltRest, candAltRest, 'meta.alternatives.cassette');
+  Object.assign(geometry, compareParts(log, 'page.cassette', cassette(ref), cassette(cand)));
   checked.push('page: generated cassette, ' + refAlt.cassette.parts.length + ' parts');
 
   const stripPackage = ({url, file, element, bytes, rawBytes, sha256, ...rest}) => rest;   // sizes and checksums follow the content
-  deepCompare(Object.fromEntries(Object.entries(ref.packageTable).map(([k, v]) => [k, stripPackage(v)])),
+  deepCompare(log, Object.fromEntries(Object.entries(ref.packageTable).map(([k, v]) => [k, stripPackage(v)])),
     Object.fromEntries(Object.entries(cand.packageTable).map(([k, v]) => [k, stripPackage(v)])), 'packages');
 
   // The control ranges and moving parts the page uses.
-  if (ref.pageMotion && cand.pageMotion) { deepCompare(ref.pageMotion, cand.pageMotion, 'motion'); checked.push('page: control ranges and moving parts'); }
+  if (ref.pageMotion && cand.pageMotion) deepCompare(log, ref.pageMotion, cand.pageMotion, 'motion');
+  else if (ref.pageMotion || cand.pageMotion) log.note('motion', 'only the ' + (ref.pageMotion ? 'reference' : 'candidate') + ' has control ranges and moving parts');
+  checked.push(ref.pageMotion || cand.pageMotion ? 'page: control ranges and moving parts' : 'page: neither kit has control ranges or moving parts');
   return geometry;
 }
 
@@ -313,36 +319,38 @@ export function describeChanges(before, after) {
 
 /** Compares two view/ folders. Used by the build to say what a rebuild changed. */
 export async function compareViews(referenceView, candidateView) {
-  differences.length = 0; delete differences.overflow;
-  const checked = [], geometry = comparePages(await readView(referenceView), await readView(candidateView), checked);
-  return {equivalent: differences.length === 0, checked, geometry, differences: [...differences], truncated: !!differences.overflow};
+  const log = createLog(), checked = [], geometry = comparePages(log, await readView(referenceView), await readView(candidateView), checked);
+  return {equivalent: !log.differences.length, checked, geometry, differences: log.differences, truncated: log.truncated};
 }
 
 export async function compareKits(referenceDir, candidateDir) {
-  differences.length = 0; delete differences.overflow;
+  const log = createLog(), notCompared = [];
   const [ref, cand] = await Promise.all([readKit(referenceDir), readKit(candidateDir)]);
-  const checked = [], geometry = comparePages(ref, cand, checked);
+  const checked = [], geometry = comparePages(log, ref, cand, checked);
 
   // 3. The build's working files, when both kits still have them.
   if (ref.work && cand.work) {
     const full = async kit => { const model = await readJson(path.join(kit.work, 'model.json')), buffer = gunzipSync(await readFile(path.join(kit.work, 'model.bin.gz'))); return {model, parts: describeParts(model.parts, () => buffer)}; };
     const [a, b] = await Promise.all([full(ref), full(cand)]);
     const {parts: _p, ...aRest} = a.model, {parts: _q, ...bRest} = b.model;
-    deepCompare(aRest, bRest, 'meta');
-    const fullChange = compareParts('export.part', a.parts, b.parts);
+    deepCompare(log, aRest, bRest, 'meta');
+    const fullChange = compareParts(log, 'export.part', a.parts, b.parts);
     for (const [id, change] of Object.entries(fullChange)) geometry[id] = {...geometry[id], full_detail: change};
     for (const name of ['native-checks.json', 'inventory.json', 'motion.json']) {
       const before = await readJson(path.join(ref.work, name)), after = await readJson(path.join(cand.work, name)), label = name.replace('.json', '');
-      for (const key of RECORD_LISTS[label] || []) { compareRecordList(before[key], after[key], label + '.' + key); delete before[key]; delete after[key]; }
-      deepCompare(before, after, label);
+      for (const key of RECORD_LISTS[label] || []) {
+        if (!Array.isArray(before[key]) || !Array.isArray(after[key])) continue;   // left in place: the line below reports a list that only one kit has
+        compareRecordList(log, before[key], after[key], label + '.' + key); delete before[key]; delete after[key];
+      }
+      deepCompare(log, before, after, label);
     }
     checked.push('working files: full-detail export, motion samples, independent motion checks, inventory');
-  }
-  return {equivalent: differences.length === 0, checked, geometry, differences: [...differences], truncated: !!differences.overflow,
+  } else notCompared.push('working files (full-detail export, motion samples, inventory): ' + (ref.work || cand.work ? 'the ' + (ref.work ? 'candidate' : 'reference') + ' has none' : 'neither kit has them'));
+  return {equivalent: !log.differences.length, checked, notCompared, geometry, differences: log.differences, truncated: log.truncated,
     reference: ref.dir, candidate: cand.dir};
 }
 
-if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv[1]?.endsWith('compare.mjs')) {
+if (startedHere(import.meta.url)) {
   const flagValues = new Set(process.argv.filter((a, i) => process.argv[i - 1]?.startsWith('--')));
   const [referenceDir, candidateDir] = process.argv.slice(2).filter(a => !a.startsWith('--') && !flagValues.has(a));
   if (!referenceDir || !candidateDir) { console.error('usage: node compare.mjs <reference kit> <candidate kit> [--report file.json]'); process.exit(2); }
@@ -351,10 +359,12 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
   if (reportAt > 0) await writeFile(process.argv[reportAt + 1], JSON.stringify(result, null, 2) + '\n');
   console.log('Compared ' + path.basename(path.resolve(result.candidate)) + ' with the reference ' + path.basename(path.resolve(result.reference)));
   for (const line of result.checked) console.log('  checked ' + line);
-  if (result.equivalent) console.log('IDENTICAL: every part, pose and motion sample matches the reference.');
+  for (const line of result.notCompared) console.log('  NOT compared ' + line);
+  const change = c => c.topology ? 'vertex or triangle layout changed' : 'moved up to ' + c.position_mm.toFixed(4) + ' mm, normals up to ' + c.normal_deg.toFixed(3) + '°';
+  if (result.equivalent) console.log(result.notCompared.length ? 'IDENTICAL in everything the page loads. See above for what was not compared.' : 'IDENTICAL: every part, pose and motion sample matches the reference.');
   else {
     console.log('DIFFERENT: ' + result.differences.length + (result.truncated ? '+' : '') + ' differences');
-    for (const [id, c] of Object.entries(result.geometry).slice(0, 20)) console.log('  ' + id + ': ' + (c.topology ? 'vertex or triangle layout changed' : 'moved up to ' + c.position_mm.toFixed(4) + ' mm, normals up to ' + c.normal_deg.toFixed(3) + '°'));
+    for (const [id, c] of Object.entries(result.geometry).slice(0, 20)) console.log('  ' + id + ': ' + [...('topology' in c ? [change(c)] : []), ...(c.full_detail ? ['full detail ' + change(c.full_detail)] : [])].join('; '));
     for (const d of result.differences.slice(0, 25)) console.log('  ' + d.where + ': ' + d.what);
     process.exitCode = 1;
   }

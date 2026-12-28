@@ -1,12 +1,12 @@
 {
  "what": "Results of checking the model against edit/targets.json and edit/assessments.json. Written by \"npm run build\"; do not edit. Issue numbers refer to this project's GitHub issues.",
- "version": "0.3.6",
+ "version": "0.3.7",
  "bound_to": {
-  "model": "ca514c93051ad0106b1e9b56453f0b8dbdd15beb174d3048509e15a6634666ac",
-  "targets": "54bde5ab593a0a02635e606403f492a3e2cd09e3865ea0c7666a88736b030e0b",
+  "model": "c0520e7e3bf7dd5294a8e439e4532bd2b3e740ed7a34d2b02e930f77b20d5ac2",
+  "targets": "d00a9f89c379fe947448ba9a1239f39ddeb833c9ba0456c53513017f34fa76c7",
   "assessments": "799ed8053f15702312beb4049d62c17aad9190331f0a37970294c928c7568111",
-  "service_list": "96352c370b1f27430102c61d49346858d705525a49ecfaade9ff2cacbcd7119d",
-  "parts_ledger": "d27010ab4ddf42d564726ac3ad506a1fd3e3a196390aa55cc3a5cb3cf510d26e"
+  "service_list": "9acc3f3106e4bb719fa7f871be87560427484ee307f4ebdbf40927dd2c9e1804",
+  "parts_ledger": "ed8ed002de4dc203bf474cdaa45c7832be1c3aaf475caf04278ad69b1a6b1acb"
  },
  "levels": [
   "Not modelled",
@@ -18,8 +18,8 @@
   "Level 5 corroborated by at least two people using two different physical units"
  ],
  "rows_at_each_level": {
-  "0": 10,
-  "1": 577
+  "0": 7,
+  "1": 578
  },
  "check_totals": {
   "wiring": {
@@ -35,20 +35,20 @@
    "no data": 0
   },
   "envelope": {
-   "pass": 26,
-   "fail": 5,
+   "pass": 27,
+   "fail": 3,
    "info": 0,
    "no data": 0
   },
   "axes": {
-   "pass": 34,
-   "fail": 1,
+   "pass": 30,
+   "fail": 5,
    "info": 0,
    "no data": 0
   },
   "motion": {
-   "pass": 82,
-   "fail": 0,
+   "pass": 81,
+   "fail": 2,
    "info": 7,
    "no data": 0
   },
@@ -237,14 +237,14 @@
   },
   "body.front_width": {
    "definition": "7723433a1ce8b944",
-   "outcome": "fail",
+   "outcome": "pass",
    "checks": [
     "body.front_width"
    ]
   },
   "body.width": {
    "definition": "46b2677947d3392d",
-   "outcome": "pass",
+   "outcome": "fail",
    "checks": [
     "body.width"
    ]
@@ -285,14 +285,14 @@
    ]
   },
   "window.opening_width": {
-   "definition": "43c4a5ab8ae030b2",
+   "definition": "2efd63bbdc9c8766",
    "outcome": "pass",
    "checks": [
     "window.opening_width"
    ]
   },
   "window.opening_height": {
-   "definition": "291eacae2b83daea",
+   "definition": "505103cec1b01a3b",
    "outcome": "pass",
    "checks": [
     "window.opening_height"
@@ -376,7 +376,7 @@
    ]
   },
   "gear.fr_gear_b.teeth": {
-   "definition": "cd9ed6591f762e48",
+   "definition": "06b5ea344806bb58",
    "outcome": "pass",
    "checks": [
     "teeth.fr_gear_b"
@@ -471,7 +471,7 @@
    "checks": []
   },
   "pinch.spring.preload": {
-   "definition": "f03f985928436507",
+   "definition": "c36cb07f3d682890",
    "outcome": "no check",
    "checks": []
   },
@@ -486,12 +486,12 @@
    "checks": []
   },
   "lever_b.spring.free_length": {
-   "definition": "667c3cd17f33da83",
+   "definition": "eed2480bb8c15216",
    "outcome": "no check",
    "checks": []
   },
   "lever_b.spring.active_coils": {
-   "definition": "b4c0071f9c08025e",
+   "definition": "25bee1d1bf980967",
    "outcome": "no check",
    "checks": []
   },
@@ -616,7 +616,7 @@
   },
   "axis.fr_pulley_released": {
    "definition": "80bcb74a8d5da36c",
-   "outcome": "pass",
+   "outcome": "fail",
    "checks": [
     "fr_pulley_axis_play"
    ]
@@ -630,7 +630,7 @@
   },
   "contact.fr_pulley_travel": {
    "definition": "69c362b489725e97",
-   "outcome": "pass",
+   "outcome": "fail",
    "checks": [
     "contact.fr_pulley_travel"
    ]
@@ -658,13 +658,13 @@
   },
   "axis.fr_gear_a_play": {
    "definition": "370be0c6ad032fe5",
-   "outcome": "pass",
+   "outcome": "fail",
    "checks": [
     "fr_gear_a_axis_play"
    ]
   },
   "arm.fr_gear_a_about_fr_gear_b": {
-   "definition": "cc3a23b57039c067",
+   "definition": "d18cc778b0ae25cd",
    "outcome": "pass",
    "checks": [
     "fr_gear_a_arm_about_fr_gear_b"
@@ -756,20 +756,20 @@
   },
   "reel_table.cap_top_above_flange": {
    "definition": "606b18553436d350",
-   "outcome": "pass",
+   "outcome": "fail",
    "checks": [
     "reel_table.cap_top_above_flange"
    ]
   },
   "pin.locating_tip_above_reel_cap": {
-   "definition": "09bbe969e68873ba",
+   "definition": "0f835baa7725ae45",
    "outcome": "pass",
    "checks": [
     "pin.locating_tip_above_reel_cap"
    ]
   },
   "capstan.tip_above_reel_cap": {
-   "definition": "b3d6cc7cc88039ec",
+   "definition": "aa08cbb699996308",
    "outcome": "pass",
    "checks": [
     "capstan.tip_above_reel_cap"
@@ -777,7 +777,7 @@
   },
   "pin.locating_base_flange_below_reel_cap": {
    "definition": "07c2d202693026ca",
-   "outcome": "pass",
+   "outcome": "fail",
    "checks": [
     "pin.locating_base_flange_below_reel_cap"
    ]
@@ -847,7 +847,7 @@
    "checks": []
   },
   "bay.top_rail_outer_edge_beyond_cassette_end": {
-   "definition": "64c06933d161e132",
+   "definition": "78e5cba199f49d46",
    "outcome": "pass",
    "checks": [
     "bay.top_rail_outer_edge_beyond_cassette_end"
@@ -860,15 +860,8 @@
     "bay.top_rail_top_above_cassette_top_face"
    ]
   },
-  "bay.top_rail_inner_face_beyond_cassette_end": {
-   "definition": "7f73e756ae751400",
-   "outcome": "pass",
-   "checks": [
-    "bay.top_rail_inner_face_beyond_cassette_end"
-   ]
-  },
   "bay.battery_end_block_inner_face_beyond_cassette_end": {
-   "definition": "d541f81a718046e1",
+   "definition": "58c0fef497013f04",
    "outcome": "pass",
    "checks": [
     "bay.battery_end_block_inner_face_beyond_cassette_end"
@@ -890,7 +883,7 @@
   },
   "lid.height_over_width": {
    "definition": "5b367be125e0e6eb",
-   "outcome": "fail",
+   "outcome": "pass",
    "checks": [
     "lid.height_over_width"
    ]
@@ -954,6 +947,13 @@
    "definition": "d26c8ae3d061439b",
    "outcome": "no check",
    "checks": []
+  },
+  "lid.open_angle": {
+   "definition": "49b2af6833684da1",
+   "outcome": "pass",
+   "checks": [
+    "lid.open_angle"
+   ]
   }
  },
  "checks": [
@@ -1007,7 +1007,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 42,
+   "value": 11,
    "expected": 0,
    "allowed": [
     0,
@@ -1016,51 +1016,20 @@
    "unit": "parts",
    "class": "designed",
    "parts": [
-    "BAT-001",
-    "BAT-010",
-    "BAT-011",
-    "CAP-103",
-    "CAP-104",
-    "CAP-106",
-    "CAP-107",
-    "CAP-108",
-    "CAP-112",
-    "CAP-114",
-    "CAP-115",
-    "CAP-203",
-    "CAP-204",
-    "CAP-206",
-    "CAP-207",
-    "CAP-208",
-    "CAP-212",
-    "CAP-214",
-    "CAP-215",
-    "CTL-08",
+    "BAY-030",
+    "CTL-03",
+    "CTL-04",
+    "CTL-06",
+    "DRV-001",
     "EXT-010",
-    "EXT-020",
-    "EXT-042",
-    "EXT-061",
-    "GRL-001",
-    "GRL-717",
-    "HDC-005",
-    "JB-001",
     "MB-001",
-    "MB-101",
-    "MB-102",
-    "MB-201",
-    "MB-202",
-    "MEC-010",
-    "MEDIA-003",
-    "MEDIA-005",
-    "RES-103",
-    "RET-101",
-    "SB-001",
-    "STP-003",
-    "SWT-002",
-    "SWT-003"
+    "RES-203",
+    "VOL-010",
+    "VOL-020",
+    "WIR-MIC-01"
    ],
    "status": "fail",
-   "note": "526 parts: 484 are closed solids, 42 are not. A part is one closed shell, or as many as its object declares in closed_shells (a wire's core inside its jacket is two). Vertices closer than 0.001 mm are joined; lettering is left out. The 39 accessory parts are not held to this (24 are closed solids)."
+   "note": "555 of 566 parts pass the topology check in every version, including both cassettes and accessories. Check BAY-030, CTL-03, CTL-04, CTL-06, DRV-001, EXT-010, MB-001, RES-203, VOL-010, VOL-020, WIR-MIC-01 in master-parts.csv. Each object is welded at 0.001 mm. Printed artwork is excluded. Each declared shell must have faces connected by edges, manifold vertices and edges, nonzero face areas, consistent winding and positive volume. This does not test for intersections or verify the design counts."
   },
   {
    "group": "envelope",
@@ -1091,7 +1060,7 @@
    "target": "body.front_width",
    "uses": [],
    "variant": null,
-   "value": 87.802,
+   "value": 85.51,
    "expected": 85,
    "allowed": [
     84.4,
@@ -1105,7 +1074,7 @@
     "EXT-030",
     "GRL-001"
    ],
-   "status": "fail",
+   "status": "pass",
    "note": "From the plain side's outer wall to the control side's side face within 3 mm of the front plane, so the rounded edges count and the side keys, rail, MIC grille and trim do not."
   },
   {
@@ -1114,7 +1083,7 @@
    "target": "body.width",
    "uses": [],
    "variant": null,
-   "value": 87.802,
+   "value": 85.51,
    "expected": 88,
    "allowed": [
     87.4,
@@ -1128,7 +1097,7 @@
     "EXT-030",
     "GRL-001"
    ],
-   "status": "pass",
+   "status": "fail",
    "note": "Across the front face, as body.front_width is measured: the two targets are two sources for one width. The control-side panel bulges a further 1.2 mm, counted as projecting."
   },
   {
@@ -1160,7 +1129,7 @@
    "target": "front.silver_strip",
    "uses": [],
    "variant": null,
-   "value": 15.018,
+   "value": 15.306,
    "expected": 15.7,
    "allowed": [
     15,
@@ -1241,7 +1210,7 @@
    "target": "window.opening_width",
    "uses": [],
    "variant": null,
-   "value": 27.7,
+   "value": 27.5,
    "expected": 27.3,
    "allowed": [
     26.7,
@@ -1250,11 +1219,10 @@
    "unit": "mm",
    "class": "photo-measured",
    "parts": [
-    "EXT-031",
-    "EXT-032"
+    "EXT-030"
    ],
    "status": "pass",
-   "note": "The pane is measured across its full width. The stepped surround overlaps the pane edge."
+   "note": "Across the fine line pressed into the lid round the window. The photographs were read there. The opening is about 1.1 mm narrower."
   },
   {
    "group": "envelope",
@@ -1262,7 +1230,7 @@
    "target": "window.opening_height",
    "uses": [],
    "variant": null,
-   "value": 68.2,
+   "value": 68.4,
    "expected": 68.2,
    "allowed": [
     67.8,
@@ -1271,11 +1239,10 @@
    "unit": "mm",
    "class": "photo-measured",
    "parts": [
-    "EXT-031",
-    "EXT-032"
+    "EXT-030"
    ],
    "status": "pass",
-   "note": ""
+   "note": "Along the pressed line, as window.opening_width."
   },
   {
    "group": "envelope",
@@ -1283,7 +1250,7 @@
    "target": "window.right_edge_to_strip",
    "uses": [],
    "variant": null,
-   "value": 27.334,
+   "value": 26.134,
    "expected": 26.75,
    "allowed": [
     26.05,
@@ -1292,7 +1259,7 @@
    "unit": "mm",
    "class": "photo-measured",
    "parts": [
-    "EXT-031"
+    "EXT-030"
    ],
    "status": "pass",
    "note": ""
@@ -1303,7 +1270,7 @@
    "target": "window.bottom_to_body_bottom",
    "uses": [],
    "variant": null,
-   "value": 23.75,
+   "value": 23.65,
    "expected": 23.75,
    "allowed": [
     23.25,
@@ -1312,7 +1279,7 @@
    "unit": "mm",
    "class": "photo-measured",
    "parts": [
-    "EXT-031"
+    "EXT-030"
    ],
    "status": "pass",
    "note": ""
@@ -1323,7 +1290,7 @@
    "target": "body.depth_over_width",
    "uses": [],
    "variant": null,
-   "value": 0.338,
+   "value": 0.3471,
    "expected": 0.324,
    "allowed": [
     0.319,
@@ -1369,7 +1336,7 @@
    "target": "lid.height_over_width",
    "uses": [],
    "variant": null,
-   "value": 1.547,
+   "value": 1.6039,
    "expected": 1.62,
    "allowed": [
     1.57,
@@ -1380,7 +1347,7 @@
    "parts": [
     "EXT-030"
    ],
-   "status": "fail",
+   "status": "pass",
    "note": "The cassette lid's outline in the model."
   },
   {
@@ -1389,7 +1356,7 @@
    "target": "lid.flap_depth",
    "uses": [],
    "variant": null,
-   "value": 1.42,
+   "value": 1.4199,
    "expected": 1.42,
    "allowed": [
     1.4,
@@ -1409,7 +1376,7 @@
    "target": "lid.bottom_flap_depth",
    "uses": [],
    "variant": null,
-   "value": 6.4242,
+   "value": 6.4241,
    "expected": 6.42,
    "allowed": [
     6.4,
@@ -1429,7 +1396,7 @@
    "target": "lid.window_centre_fraction_of_lid_width",
    "uses": [],
    "variant": null,
-   "value": 0.4342,
+   "value": 0.4319,
    "expected": 0.426,
    "allowed": [
     0.416,
@@ -1438,11 +1405,10 @@
    "unit": "ratio",
    "class": "photo-measured",
    "parts": [
-    "EXT-030",
-    "EXT-031"
+    "EXT-030"
    ],
    "status": "pass",
-   "note": "From the lid's plain-side edge to the window pane's centre, over the lid's width."
+   "note": "From the lid's plain-side edge to the centre of the line pressed round the window, over the lid's width."
   },
   {
    "group": "envelope",
@@ -1450,7 +1416,7 @@
    "target": "window.left_margin",
    "uses": [],
    "variant": null,
-   "value": 17.75,
+   "value": 16.57,
    "expected": 14.9,
    "allowed": [
     14.1,
@@ -1459,11 +1425,10 @@
    "unit": "mm",
    "class": "photo-measured",
    "parts": [
-    "EXT-031",
     "EXT-030"
    ],
    "status": "fail",
-   "note": ""
+   "note": "From the lid's outermost point on the hinge side, its hinge loops, to the pressed line."
   },
   {
    "group": "envelope",
@@ -1492,7 +1457,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 0.1,
+   "value": 0.15,
    "expected": null,
    "allowed": [
     0.05,
@@ -1513,7 +1478,7 @@
    "target": "tape.plane_above_carriage_plate",
    "uses": [],
    "variant": null,
-   "value": 6.1,
+   "value": 6.15,
    "expected": 6,
    "allowed": [
     5,
@@ -1534,7 +1499,7 @@
    "target": "bay.cassette_to_chassis_end_battery",
    "uses": [],
    "variant": "original",
-   "value": 6.45,
+   "value": 6.3,
    "expected": 6.1,
    "allowed": [
     5.1,
@@ -1551,32 +1516,11 @@
   },
   {
    "group": "envelope",
-   "id": "bay.top_rail_outer_edge_beyond_cassette_end",
-   "target": "bay.top_rail_outer_edge_beyond_cassette_end",
-   "uses": [],
-   "variant": "original",
-   "value": 6.2,
-   "expected": 6.2,
-   "allowed": [
-    5.6,
-    6.8
-   ],
-   "unit": "mm",
-   "class": "photo-measured",
-   "parts": [
-    "MEDIA-001",
-    "BAY-073"
-   ],
-   "status": "pass",
-   "note": ""
-  },
-  {
-   "group": "envelope",
    "id": "bay.top_rail_top_above_cassette_top_face",
    "target": "bay.top_rail_top_above_cassette_top_face",
    "uses": [],
    "variant": "original",
-   "value": 1.5,
+   "value": 1.603,
    "expected": 1.5,
    "allowed": [
     0.9,
@@ -1586,31 +1530,31 @@
    "class": "photo-measured",
    "parts": [
     "MEDIA-001",
-    "BAY-073"
+    "BAS-001"
    ],
    "status": "pass",
-   "note": "Above the cassette's thin face, toward the lid."
+   "note": "Above the cassette's thin face, toward the lid. The control base's top edge is the rail here."
   },
   {
    "group": "envelope",
-   "id": "bay.top_rail_inner_face_beyond_cassette_end",
-   "target": "bay.top_rail_inner_face_beyond_cassette_end",
+   "id": "bay.top_rail_outer_edge_beyond_cassette_end",
+   "target": "bay.top_rail_outer_edge_beyond_cassette_end",
    "uses": [],
    "variant": "original",
-   "value": 1.65,
-   "expected": 1.65,
+   "value": 5.571,
+   "expected": 5.7,
    "allowed": [
-    1.63,
-    1.67
+    5.2,
+    6.2
    ],
    "unit": "mm",
-   "class": "designed",
+   "class": "photo-measured",
    "parts": [
     "MEDIA-001",
-    "BAY-073"
+    "BAS-001"
    ],
    "status": "pass",
-   "note": "From the cassette's top end to the rail's cassette-side face."
+   "note": "The control base's front edge is the rail here, measured beside the cassette, clear of the levers."
   },
   {
    "group": "envelope",
@@ -1618,11 +1562,11 @@
    "target": "bay.battery_end_block_inner_face_beyond_cassette_end",
    "uses": [],
    "variant": "original",
-   "value": 1,
-   "expected": 1,
+   "value": 0.85,
+   "expected": 0.85,
    "allowed": [
-    0.98,
-    1.02
+    0.83,
+    0.87
    ],
    "unit": "mm",
    "class": "designed",
@@ -1704,7 +1648,7 @@
     "body.front_width"
    ],
    "variant": "original",
-   "value": 1.398,
+   "value": 3.31,
    "expected": null,
    "allowed": [
     2,
@@ -1716,7 +1660,7 @@
     "MEDIA-001",
     "EXT-030"
    ],
-   "status": "fail",
+   "status": "pass",
    "note": "Room left of the cassette if the width surplus is removed from the left side. Needs a wall plus clearance; 2 mm is a working minimum."
   },
   {
@@ -1964,7 +1908,7 @@
    "target": "axis.fr_gear_b",
    "uses": [],
    "variant": null,
-   "value": 0.6475,
+   "value": 0.6995,
    "expected": 0,
    "allowed": [
     -0.8,
@@ -1976,7 +1920,7 @@
     "DRV-013"
    ],
    "status": "pass",
-   "note": "Model at u,v = (15.57, 11.00); target [15.03,10.64]."
+   "note": "Model at u,v = (14.43, 11.00); target [15.03,10.64]."
   },
   {
    "group": "axes",
@@ -2045,7 +1989,7 @@
    "target": "axis.fr_pulley_engaged",
    "uses": [],
    "variant": null,
-   "value": 0.6534,
+   "value": 0.6161,
    "expected": 0,
    "allowed": [
     -0.7,
@@ -2057,7 +2001,7 @@
     "DRV-023"
    ],
    "status": "pass",
-   "note": "FF: model at u,v = (6.91, 15.15); target [6.65,14.55]."
+   "note": "FF: model at u,v = (6.04, 14.66); target [6.65,14.55]."
   },
   {
    "group": "axes",
@@ -2065,7 +2009,7 @@
    "target": "axis.fr_pulley_engaged",
    "uses": [],
    "variant": null,
-   "value": 0.6534,
+   "value": 0.6161,
    "expected": 0,
    "allowed": [
     -0.7,
@@ -2077,7 +2021,7 @@
     "DRV-023"
    ],
    "status": "pass",
-   "note": "REW: model at u,v = (6.91, 15.15); target [6.65,14.55]."
+   "note": "REW: model at u,v = (6.04, 14.66); target [6.65,14.55]."
   },
   {
    "group": "axes",
@@ -2085,7 +2029,7 @@
    "target": "axis.fr_pulley_released",
    "uses": [],
    "variant": null,
-   "value": 0.6109,
+   "value": 1.3286,
    "expected": 0,
    "allowed": [
     -0.7,
@@ -2096,8 +2040,8 @@
    "parts": [
     "DRV-023"
    ],
-   "status": "pass",
-   "note": "PLAY: model at u,v = (6.21, 13.16); target [6.73,12.83]."
+   "status": "fail",
+   "note": "PLAY: model at u,v = (5.66, 13.62); target [6.73,12.83]."
   },
   {
    "group": "axes",
@@ -2105,7 +2049,7 @@
    "target": "axis.fr_gear_a_ff",
    "uses": [],
    "variant": null,
-   "value": 0.4456,
+   "value": 0.5462,
    "expected": 0,
    "allowed": [
     -0.7,
@@ -2117,7 +2061,7 @@
     "DRV-012"
    ],
    "status": "pass",
-   "note": "FF: model at u,v = (12.72, 2.15); target [13.15,2.03]."
+   "note": "FF: model at u,v = (12.69, 2.32); target [13.15,2.03]."
   },
   {
    "group": "axes",
@@ -2125,7 +2069,7 @@
    "target": "axis.fr_gear_a_rew",
    "uses": [],
    "variant": null,
-   "value": 0.5825,
+   "value": 0.3191,
    "expected": 0,
    "allowed": [
     -0.7,
@@ -2137,7 +2081,7 @@
     "DRV-012"
    ],
    "status": "pass",
-   "note": "REW: model at u,v = (16.39, 1.74); target [16.75,2.19]."
+   "note": "REW: model at u,v = (16.51, 2.40); target [16.75,2.19]."
   },
   {
    "group": "axes",
@@ -2145,7 +2089,7 @@
    "target": "axis.fr_gear_a_play",
    "uses": [],
    "variant": null,
-   "value": 0.4603,
+   "value": 1.7789,
    "expected": 0,
    "allowed": [
     -0.7,
@@ -2156,8 +2100,8 @@
    "parts": [
     "DRV-012"
    ],
-   "status": "pass",
-   "note": "PLAY: model at u,v = (15.37, 1.70); target [15.81,1.57]."
+   "status": "fail",
+   "note": "PLAY: model at u,v = (14.13, 2.16); target [15.81,1.57]."
   },
   {
    "group": "axes",
@@ -2247,11 +2191,11 @@
    "target": "arm.fr_gear_a_about_fr_gear_b",
    "uses": [],
    "variant": null,
-   "value": 9.3,
-   "expected": 9.3,
+   "value": 8.8499,
+   "expected": 8.85,
    "allowed": [
-    9.2,
-    9.4
+    8.75,
+    8.95
    ],
    "unit": "mm",
    "class": "designed",
@@ -2370,7 +2314,7 @@
    "uses": [],
    "variant": null,
    "value": true,
-   "expected": null,
+   "expected": true,
    "allowed": null,
    "unit": "",
    "class": "documented",
@@ -2704,7 +2648,7 @@
     "spring.steel_youngs_modulus"
    ],
    "variant": null,
-   "value": 252.6944,
+   "value": 240.9453,
    "expected": null,
    "allowed": [
     200,
@@ -2718,7 +2662,7 @@
     "BAY-061"
    ],
    "status": "pass",
-   "note": "Spring 0.45 mm wire, 2.32 mm mean coil, 1.36 turns, wound 24.8 degrees in PLAY; arm 7.20 mm; wire stress 2.01 GPa."
+   "note": "Spring 0.43 mm wire, 3.25 mm mean coil, 4.42 turns, wound 123.1 degrees in PLAY; arm 6.97 mm; wire stress 2.11 GPa."
   },
   {
    "group": "motion",
@@ -2881,7 +2825,7 @@
     "spring.steel_shear_modulus"
    ],
    "variant": null,
-   "value": 62.0194,
+   "value": 59.2766,
    "expected": null,
    "allowed": [
     55,
@@ -2896,7 +2840,7 @@
     "MEC-011"
    ],
    "status": "pass",
-   "note": "Spring 0.18 mm wire, 0.90 mm mean coil, 6.00 mm long in FF: 36 g pull, 60 g on the flywheel."
+   "note": "Spring 0.22 mm wire, 1.51 mm mean coil, 9.55 mm long in FF: 73 g pull, 58 g on the flywheel."
   },
   {
    "group": "motion",
@@ -3132,7 +3076,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 0.048,
+   "value": 0.9787,
    "expected": null,
    "allowed": [
     0,
@@ -3144,8 +3088,8 @@
     "STF-012",
     "RLC-001"
    ],
-   "status": "pass",
-   "note": "Gap between the toothed piece's tail and release lever C's input arm once the piece has been driven and release lever C turned: the tail must be what turns it."
+   "status": "fail",
+   "note": "Nearest vertices of the toothed piece and release lever C in the tripped pose. This estimate can exceed the actual surface gap. The animation alone cannot demonstrate contact."
   },
   {
    "group": "motion",
@@ -3153,7 +3097,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 2.4861,
+   "value": 1.3898,
    "expected": null,
    "allowed": [
     0.3,
@@ -3166,7 +3110,7 @@
     "RLC-001"
    ],
    "status": "pass",
-   "note": "Smallest gap between the toothed piece and release lever C at rest, held back, pushed out by the rib and in mesh."
+   "note": "Smallest vertex distance between the toothed piece and release lever C at rest, held back, pushed out by the rib and in mesh."
   },
   {
    "group": "motion",
@@ -3233,7 +3177,7 @@
     "FRL-002"
    ],
    "status": "pass",
-   "note": "Gap between the FF lever's cam and its post on Lever (A) with FF pressed: the cam must be what has slid the bar (0.02 designed)."
+   "note": "Gap between the FF lever's cam and its post on Lever (A) with FF pressed: the ramp must be what has slid the bar (0.02 designed)."
   },
   {
    "group": "motion",
@@ -3266,7 +3210,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 0.1298,
+   "value": 0.12,
    "expected": null,
    "allowed": [
     0.08,
@@ -3291,7 +3235,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 0.05,
+   "value": 0.0295,
    "expected": null,
    "allowed": [
     0.02,
@@ -3301,10 +3245,10 @@
    "class": "designed",
    "parts": [
     "FRL-011",
-    "FRL-002"
+    "FRL-010"
    ],
    "status": "pass",
-   "note": "Smallest gap between Lever (A)'s pin and the walls of the selector plate's slot, at rest, in FF and in REW: the pin stays in the slot as the bar slides and gear A's arm swings (0.05 a side designed)."
+   "note": "Smallest gap between the post on gear A's arm and the walls of Lever (A)'s fork, at rest, in FF and in REW: the post stays in the fork as the bar slides and the arm swings."
   },
   {
    "group": "motion",
@@ -3312,7 +3256,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 179.987,
+   "value": 179.9991,
    "expected": null,
    "allowed": [
     179,
@@ -3324,7 +3268,7 @@
     "FRL-010"
    ],
    "status": "pass",
-   "note": "FF slides it 0.835 mm, REW 0.307 mm, opposite ways along its length."
+   "note": "FF slides it 1.062 mm, REW 1.704 mm, opposite ways along its length."
   },
   {
    "group": "axes",
@@ -3332,7 +3276,7 @@
    "target": "reel_table.cap_top_above_flange",
    "uses": [],
    "variant": null,
-   "value": 8.86,
+   "value": 7.66,
    "expected": 8.86,
    "allowed": [
     8.71,
@@ -3349,7 +3293,7 @@
     "BAY-051",
     "BAY-052"
    ],
-   "status": "pass",
+   "status": "fail",
    "note": "Reel spindle cap above the brass reel flange's top face, both reels averaged."
   },
   {
@@ -3358,11 +3302,11 @@
    "target": "pin.locating_tip_above_reel_cap",
    "uses": [],
    "variant": null,
-   "value": 2.04,
-   "expected": 2.04,
+   "value": 0,
+   "expected": 0,
    "allowed": [
-    1.64,
-    2.44
+    -0.4,
+    0.4
    ],
    "unit": "mm",
    "class": "photo-measured",
@@ -3384,11 +3328,11 @@
    "target": "capstan.tip_above_reel_cap",
    "uses": [],
    "variant": null,
-   "value": 1.15,
-   "expected": 1.15,
+   "value": -0.55,
+   "expected": -0.45,
    "allowed": [
-    0.75,
-    1.55
+    -0.75,
+    -0.15
    ],
    "unit": "mm",
    "class": "photo-measured",
@@ -3410,7 +3354,7 @@
    "target": "pin.locating_base_flange_below_reel_cap",
    "uses": [],
    "variant": null,
-   "value": 9.27,
+   "value": 10.7,
    "expected": 9.25,
    "allowed": [
     8.75,
@@ -3427,7 +3371,7 @@
     "BAY-051",
     "BAY-052"
    ],
-   "status": "pass",
+   "status": "fail",
    "note": "The cassette's head band rests on these flanges."
   },
   {
@@ -3436,7 +3380,7 @@
    "target": null,
    "uses": [],
    "variant": "original",
-   "value": 0.01,
+   "value": 0,
    "expected": null,
    "allowed": [
     0,
@@ -3520,7 +3464,7 @@
    "target": "flywheel.front_face_behind_pin_flange",
    "uses": [],
    "variant": null,
-   "value": 4.43,
+   "value": 1.44,
    "expected": 3.34,
    "allowed": [
     2.84,
@@ -3535,6 +3479,27 @@
    ],
    "status": "fail",
    "note": "The chassis base lies between them in the model; bringing the flywheel nearer needs the chassis plate worked out first."
+  },
+  {
+   "group": "motion",
+   "id": "lid.open_angle",
+   "target": "lid.open_angle",
+   "uses": [],
+   "variant": null,
+   "value": 58.5,
+   "expected": 58.5,
+   "allowed": [
+    57,
+    60
+   ],
+   "unit": "deg",
+   "class": "photo-measured",
+   "parts": [
+    "EXT-030",
+    "DSA-010"
+   ],
+   "status": "pass",
+   "note": ""
   },
   {
    "group": "motion",
@@ -3564,7 +3529,7 @@
    "target": "cell.aa_diameter_max",
    "uses": [],
    "variant": null,
-   "value": 14.54,
+   "value": 14.532,
    "expected": null,
    "allowed": [
     14.5,
@@ -3589,7 +3554,7 @@
    "value": 48.783,
    "expected": null,
    "allowed": [
-    46.3965,
+    48.0915,
     49.2
    ],
    "unit": "mm",
@@ -3609,7 +3574,7 @@
    "target": null,
    "uses": [],
    "variant": "original",
-   "value": 0.1,
+   "value": 0.5,
    "expected": null,
    "allowed": [
     0.05,
@@ -3673,7 +3638,7 @@
    "target": "contact.fr_pulley_travel",
    "uses": [],
    "variant": null,
-   "value": 1.4167,
+   "value": 0.7574,
    "expected": 1.5,
    "allowed": [
     0.9,
@@ -3684,7 +3649,7 @@
    "parts": [
     "DRV-023"
    ],
-   "status": "pass",
+   "status": "fail",
    "note": "How much nearer the capstan axis the FF/REW tyre stands in FF than in PLAY."
   },
   {
@@ -3693,7 +3658,7 @@
    "target": "shaft.pulleys_third_gear",
    "uses": [],
    "variant": null,
-   "value": 1.6004,
+   "value": 1.6012,
    "expected": 1.6,
    "allowed": [
     1.58,
@@ -3715,7 +3680,7 @@
    "target": "shaft.levers",
    "uses": [],
    "variant": null,
-   "value": 2,
+   "value": 2.0008,
    "expected": 2,
    "allowed": [
     1.98,
@@ -3960,11 +3925,11 @@
    "target": "gear.fr_gear_b.teeth",
    "uses": [],
    "variant": null,
-   "value": 36,
-   "expected": 36,
+   "value": 33,
+   "expected": 33,
    "allowed": [
-    36,
-    36
+    33,
+    33
    ],
    "unit": "teeth",
    "class": "photo-measured",
@@ -4224,7 +4189,7 @@
     "gear.s_gear_b.teeth"
    ],
    "variant": null,
-   "value": 11.2498,
+   "value": 11.2505,
    "expected": 11.25,
    "allowed": [
     11.2,
@@ -4440,7 +4405,7 @@
     "tyre.fr_pulley.od"
    ],
    "variant": null,
-   "value": -0.0801,
+   "value": -0.08,
    "expected": null,
    "allowed": [
     -0.3,
@@ -4463,7 +4428,7 @@
     "tyre.fr_pulley.od"
    ],
    "variant": null,
-   "value": -0.0801,
+   "value": -0.08,
    "expected": null,
    "allowed": [
     -0.3,
@@ -4505,7 +4470,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 2.1104,
+   "value": 1.1054,
    "expected": null,
    "allowed": [
     0.2,
@@ -4517,7 +4482,7 @@
     "DRV-023"
    ],
    "status": "pass",
-   "note": "Largest shift from STOP in FF/REW; this axis is carried on a lever and has to move."
+   "note": "Largest shift from STOP in PLAY; this axis is carried on a lever and has to move."
   },
   {
    "group": "motion",
@@ -4525,7 +4490,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 2.6861,
+   "value": 2.3904,
    "expected": null,
    "allowed": [
     0.2,
@@ -4565,7 +4530,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 2.2,
+   "value": 3.1029,
    "expected": null,
    "allowed": [
     0.2,
@@ -4585,7 +4550,7 @@
    "target": null,
    "uses": [],
    "variant": null,
-   "value": 3.688,
+   "value": 3.8197,
    "expected": null,
    "allowed": [
     0.5,
@@ -4608,7 +4573,7 @@
     "capstan.diameter"
    ],
    "variant": null,
-   "value": -0.1,
+   "value": -0.0995,
    "expected": null,
    "allowed": [
     -0.5,
@@ -5190,21 +5155,6 @@
     }
    ]
   },
-  "BAY-012": {
-   "level": 1,
-   "checklist": "placeholder",
-   "features": [
-    {
-     "name": "overall geometry",
-     "required": true,
-     "level": 1,
-     "why": [
-      "not assessed: this part has no reviewed feature checklist yet"
-     ],
-     "assessments": []
-    }
-   ]
-  },
   "BAY-020": {
    "level": 1,
    "checklist": "placeholder",
@@ -5415,21 +5365,6 @@
     }
    ]
   },
-  "BAY-070": {
-   "level": 1,
-   "checklist": "placeholder",
-   "features": [
-    {
-     "name": "overall geometry",
-     "required": true,
-     "level": 1,
-     "why": [
-      "not assessed: this part has no reviewed feature checklist yet"
-     ],
-     "assessments": []
-    }
-   ]
-  },
   "BAY-071": {
    "level": 1,
    "checklist": "placeholder",
@@ -5445,7 +5380,7 @@
     }
    ]
   },
-  "BAY-072": {
+  "BAY-074": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -5460,7 +5395,7 @@
     }
    ]
   },
-  "BAY-073": {
+  "BAY-075": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -7155,6 +7090,66 @@
     }
    ]
   },
+  "DSA-010": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "DSA-020": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "DSA-030": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "DSA-040": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
   "EXT-010/later+intermediate": {
    "level": 1,
    "checklist": "placeholder",
@@ -7276,6 +7271,21 @@
    ]
   },
   "EXT-032": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "EXT-033": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -7485,6 +7495,21 @@
     }
    ]
   },
+  "FCR-012": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
   "FCR-020": {
    "level": 1,
    "checklist": "placeholder",
@@ -7531,6 +7556,21 @@
    ]
   },
   "FCR-030": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "FCR-031": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -7635,21 +7675,6 @@
     }
    ]
   },
-  "FRL-013": {
-   "level": 1,
-   "checklist": "placeholder",
-   "features": [
-    {
-     "name": "overall geometry",
-     "required": true,
-     "level": 1,
-     "why": [
-      "not assessed: this part has no reviewed feature checklist yet"
-     ],
-     "assessments": []
-    }
-   ]
-  },
   "FRL-014": {
    "level": 1,
    "checklist": "placeholder",
@@ -7681,21 +7706,6 @@
    ]
   },
   "FRL-021": {
-   "level": 1,
-   "checklist": "placeholder",
-   "features": [
-    {
-     "name": "overall geometry",
-     "required": true,
-     "level": 1,
-     "why": [
-      "not assessed: this part has no reviewed feature checklist yet"
-     ],
-     "assessments": []
-    }
-   ]
-  },
-  "FRL-022": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -8805,6 +8815,21 @@
     }
    ]
   },
+  "JCK-41": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
   "JNT-001": {
    "level": 1,
    "checklist": "placeholder",
@@ -9030,7 +9055,7 @@
     }
    ]
   },
-  "MB-010": {
+  "MB-012": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -9045,7 +9070,7 @@
     }
    ]
   },
-  "MB-011": {
+  "MB-013": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -9496,6 +9521,21 @@
    ]
   },
   "MEC-001": {
+   "level": 1,
+   "checklist": "placeholder",
+   "features": [
+    {
+     "name": "overall geometry",
+     "required": true,
+     "level": 1,
+     "why": [
+      "not assessed: this part has no reviewed feature checklist yet"
+     ],
+     "assessments": []
+    }
+   ]
+  },
+  "MEC-002": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -11250,21 +11290,6 @@
     }
    ]
   },
-  "RET-104": {
-   "level": 1,
-   "checklist": "placeholder",
-   "features": [
-    {
-     "name": "overall geometry",
-     "required": true,
-     "level": 1,
-     "why": [
-      "not assessed: this part has no reviewed feature checklist yet"
-     ],
-     "assessments": []
-    }
-   ]
-  },
   "RET-105": {
    "level": 1,
    "checklist": "placeholder",
@@ -11956,21 +11981,6 @@
    ]
   },
   "STP-030": {
-   "level": 1,
-   "checklist": "placeholder",
-   "features": [
-    {
-     "name": "overall geometry",
-     "required": true,
-     "level": 1,
-     "why": [
-      "not assessed: this part has no reviewed feature checklist yet"
-     ],
-     "assessments": []
-    }
-   ]
-  },
-  "STP-031": {
    "level": 1,
    "checklist": "placeholder",
    "features": [
@@ -12825,36 +12835,6 @@
     }
    ]
   },
-  "VOL-041": {
-   "level": 1,
-   "checklist": "placeholder",
-   "features": [
-    {
-     "name": "overall geometry",
-     "required": true,
-     "level": 1,
-     "why": [
-      "not assessed: this part has no reviewed feature checklist yet"
-     ],
-     "assessments": []
-    }
-   ]
-  },
-  "VOL-051": {
-   "level": 1,
-   "checklist": "placeholder",
-   "features": [
-    {
-     "name": "overall geometry",
-     "required": true,
-     "level": 1,
-     "why": [
-      "not assessed: this part has no reviewed feature checklist yet"
-     ],
-     "assessments": []
-    }
-   ]
-  },
   "VOL-060": {
    "level": 1,
    "checklist": "placeholder",
@@ -13382,13 +13362,10 @@
   }
  },
  "to_make": [
-  "P-0561",
   "P-0562",
   "P-0565",
   "P-0566",
   "P-0567",
-  "P-0568",
-  "P-0569",
   "P-0571",
   "P-0572",
   "P-0578"

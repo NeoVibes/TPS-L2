@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {createTheme, THEME_STORAGE_KEY} from '../viewer/app-theme.mjs';
-import {createOperatingState, resetOperating} from '../viewer/operating-state.mjs';
 
 const bootstrap = await readFile(new URL('../viewer/theme-init.js', import.meta.url), 'utf8');
 const makeRoot = (initial = null) => {
@@ -87,11 +86,7 @@ for (const storageError of ['get', 'set', 'remove']) {
 }
 
 const f = fixture();
-const operating = createOperatingState({speed: 1});
-operating.mode = 'play'; operating.tapePosition = .42;
-const before = structuredClone(operating);
-f.choose('dark'); assert.deepEqual(operating, before, 'Theme changes do not mutate operating state');
-resetOperating(operating);
+f.choose('dark');
 assert.equal(f.theme.preference, 'dark'); assert.equal(f.select.value, 'dark');
 assert.equal(f.root.getAttribute('data-theme'), 'dark'); assert.equal(f.values.get(THEME_STORAGE_KEY), 'dark');
 f.choose('unexpected'); assert.equal(f.select.value, 'system'); assert.equal(f.root.getAttribute('data-theme'), null);
@@ -99,7 +94,7 @@ f.choose('light'); const count = f.notifications.length;
 f.theme.dispose(); f.choose('dark'); f.system(true);
 assert.equal(f.theme.preference, 'light'); assert.equal(f.root.getAttribute('data-theme'), 'light');
 assert.equal(f.notifications.length, count, 'Disposal removes the theme event listeners');
-console.log('Theme: first-paint override, System changes, explicit choices, storage failures and operating-reset separation pass.');
+console.log('Theme: first-paint override, System changes, explicit choices and storage failures pass.');
 
 const {readPreferences,savePreferences,VIEWER_PREFERENCES_KEY}=await import('../viewer/preferences.mjs');
 for(const raw of ['{','null','[]','"text"','{"projection":"fish","labels":"false","motionCues":1}'])

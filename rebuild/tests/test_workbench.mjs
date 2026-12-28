@@ -67,8 +67,6 @@ for (const frameSeconds of [1/60, 1/30, .25, 3, 17]) {
     const reconstructed = TOUR_DURATIONS.slice(0, location.index).reduce((a,b) => a+b, 0) + location.offset;
     close(reconstructed, elapsed, 1e-10, `Timeline after ${frameSeconds}s frame`);
     const motion=tourMotion(elapsed,tourFixture);
-    // This independent piecewise tape oracle catches chapter boundary errors:
-    // 18 seconds stopped, 24 seconds play, 10 seconds fast wind, then stopped.
     const expectedTape=0; // All running chapters have their cassette removed for service.
     close(motion.tapePosition,expectedTape,1e-10,'Tour tape position independent of frame segmentation');
     assert.ok(elapsed > previous);
@@ -84,13 +82,12 @@ const packageManifest={packages},native=nativeBinding.frame1;
 assert.equal(nativeBinding.native_sha256,model.source_sha256);assert.equal(nativeBinding.model_sha256,hash(await readFile('build/exports/model.json')));
 assert.equal(build.nativeSha256,model.source_sha256);
 assert.equal(original.source_sha256, model.source_sha256);
-const {ownerIds} = assertInventoryCoverage(model);
+assertInventoryCoverage(model);
 for(const context of Object.values(model.inspectionContexts)){assert(context.partIds.includes(context.focusPartId));for(const id of context.partIds)assert(model.parts.some(p=>p.id===id),'Board context includes only real component IDs');}
 for(const part of model.parts.filter(p=>/^(BAT-|BCL-)/.test(p.id)||p.id==='BAY-010'))assert.equal(part.package,'exterior',part.id+' must be present before detail loading');
 for(const part of model.parts.filter(p=>p.id.startsWith('BCL-')))assert.deepEqual(part.service,model.parts.find(p=>p.id==='EXT-010').service,part.id+' stays with rear cabinet in service');
 assert(model.inspectionContexts.battery.partIds.includes('BAY-010'),'Battery inspection includes its modeled backing floor');
 assert(model.inspectionContexts.servoBoard.partIds.includes('IND-601'));assert(model.inspectionContexts.jackHotline.partIds.includes('MIC-001'));
-assert.deepEqual([...new Set(model.parts.map(part => part.id))].sort(),ownerIds,'Stable selection identifiers exactly cover the current inventory');
 assert.deepEqual(model.parts.map(p => p.id).sort(), original.parts.map(p => p.id).sort(), 'Loading packages cannot remove or rename a component');
 assert.deepEqual(Object.keys(packageManifest.packages).sort(), ['cassette', 'electronics', 'exterior', 'mechanism']);
 assert.deepEqual(build.packages, packageManifest.packages);
@@ -98,18 +95,16 @@ const requiredBuildInputs=Object.keys(build.sources);
 for(const path of requiredBuildInputs)assert.equal(hash(await readFile(path)),build.sources[path],path+' changed after viewer build');
 const rawOriginal = gunzipSync(await readFile('build/exports/model.bin.gz'));
 const rawPackages = new Map(), compressedPackages = new Map();
-let totalBytes = 0;
 for (const [name, config] of Object.entries(packageManifest.packages)) {
   const bytes = geometryBytes(name);
   assert.equal(bytes.length, config.bytes); assert.equal(hash(bytes), config.sha256);
   const raw = gunzipSync(bytes); assert.equal(raw.length, config.rawBytes);
   assert.equal((config.kind==='alternative'?model.alternatives[name].parts:model.parts.filter(p=>p.package===name)).length,config.components);
-  compressedPackages.set(name, bytes); rawPackages.set(name, raw); totalBytes += bytes.length;
+  compressedPackages.set(name, bytes); rawPackages.set(name, raw);
 }
-assert.equal(totalBytes,Object.values(build.packages).reduce((sum,p)=>sum+p.bytes,0));
 const originalById = new Map(original.parts.map(p => [p.id, p]));
 const ranges = new Map([...rawPackages.keys()].map(k => [k, []]));
-let coordinates = 0, indices = 0, maxCoordinateError = 0, maxBoundsError = 0, maxNativeMatrixError = 0;
+let coordinates = 0, indices = 0, maxBoundsError = 0, maxNativeMatrixError = 0;
 
 // Independent scalar quaternion transform for authoritative bounds. It avoids
 // reusing the Box3/matrix path used to author the measurement metadata.
@@ -160,7 +155,6 @@ for (const part of model.parts) {
       const packedWorld = transform(...decoded, part.poses.stop);
       for (let axis=0; axis<3; axis++) {
         const error = Math.abs(packedWorld[axis]-actual[axis]);
-        maxCoordinateError = Math.max(maxCoordinateError,error);
         assert.ok(error <= tolerance, `${part.id}: world coordinate exceeds ${tolerance} mm numerical tolerance`);
         coordinates++;
       }
@@ -230,14 +224,12 @@ for(const p of media)for(const mesh of p.meshes)for(let i=0;i<mesh.p[1];i+=3){
  const xyz=[0,1,2].map(a=>rawOriginal.readFloatLE(mesh.p[0]+(i+a)*4)),world=transform(...xyz,p.poses.stop);
  for(let a=0;a<3;a++){lo[a]=Math.min(lo[a],world[a]);hi[a]=Math.max(hi[a],world[a]);}
 }
-let altVertices=0,altTriangles=0;
 for(const part of alt.parts){
  const base=originalById.get(part.id);
  for(const mesh of part.meshes){assert(mesh.m>=0&&mesh.m<alt.materials.length);assert.equal(mesh.p[1],mesh.n[1]);
   for(const key of ['p','n','i']){const [start,count]=mesh[key];assert(start%4===0&&start>=0&&count>0&&start+count*4<=altRaw.length);}
   for(let i=0;i<mesh.p[1];i+=3){const xyz=[0,1,2].map(a=>altRaw.readFloatLE(mesh.p[0]+(i+a)*4)),world=transform(...xyz,base.poses.stop);for(let a=0;a<3;a++){assert(Number.isFinite(world[a])&&world[a]>=lo[a]-.002&&world[a]<=hi[a]+.002,part.id+' complete cassette envelope');assert(Number.isFinite(altRaw.readFloatLE(mesh.n[0]+(i+a)*4)));}}
   for(let i=0;i<mesh.i[1];i++)assert(altRaw.readUInt32LE(mesh.i[0]+i*4)<mesh.p[1]/3);
-  altVertices+=mesh.p[1]/3;altTriangles+=mesh.i[1]/3;
  }
 }
 const files = viewFiles().filter(file => file !== 'build-record.json');

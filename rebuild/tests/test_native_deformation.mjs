@@ -11,7 +11,16 @@ const model=read('build/exports/model.json'),native=read('build/exports/native-c
 assert.equal(native.native_sha256,model.source_sha256);assert.equal(native.model_sha256,createHash('sha256').update(readFileSync('build/exports/model.json')).digest('hex'));assert(native.native_unchanged);
 const raw=gunzipSync(readFileSync('build/exports/model.bin.gz')),compressed=gunzipSync(readFileSync('build/exports/model-packed.bin.gz'));
 const parts=model.parts.filter(p=>p.meshes.some(m=>m.deformation));
-assert.deepEqual(parts.map(p=>p.id).sort(),['AC31-008','BAT-010','BAT-011','BCL-030','FCR-030','FRL-020','FRL-021','JCK-21','JCK-22','JCK-23','JCK-24','JCK-36','JNT-010','JNT-020','MDR-021','MEDIA-004','MEDIA-006','STF-030','STP-020','SWT-002','SWT-004','SWT-007','TNE-040','WIR-PB-01']);
+assert.deepEqual(parts.map(p=>p.id).sort(),['AC31-008','BAT-010','BAT-011','BAY-074','BCL-030','DSA-020','FCR-030','FCR-031','FRL-020','FRL-021','HDC-024','JCK-21','JCK-22','JCK-23','JCK-24','JCK-36','JNT-010','JNT-020','MDR-021','MEDIA-004','MEDIA-006','STF-030','STP-020','SWT-002','SWT-004','SWT-007','TNE-040','WIR-PB-01']);
+// Every pose, tone, stop, catch and plug position that tools/native_regression.py samples must be here, once each:
+// comparing only what the file holds would pass with nearly all of it missing.
+const {sampling,accessories}=read('config/model.json'),key=(...v)=>v.join('|');
+const tones=[...new Set([...sampling.toneRequired,.0075,.013,.014,.02,.035,.042,.043,.957,.958,.965,.98,.986,.987,.9925])];
+const samples=[...['stop','play','ff','rew'].flatMap(mode=>tones.map(tone=>key(mode,tone,'',''))),...sampling.ordinary.flatMap(v=>[key('stop',.5,v,''),key('stop',.5,'',v)])];
+assert.deepEqual(native.deformations.map(s=>key(s.mode,s.tone,s.stop??'',s.batteryRelease??'')).sort(),samples.sort(),'the native samples are incomplete');
+const insertions=[...Array.from({length:51},(_,i)=>i/50),.0137,.3333,.6667,.917,.953,.981];
+const plugSamples=Object.entries(accessories.plugs).flatMap(([id,plug])=>Object.keys(plug.states).flatMap(state=>insertions.map(t=>key(id,state,t))));
+assert.deepEqual(native.plugs.map(s=>key(s.accessory,s.state,s.insertion)).sort(),plugSamples.sort(),'the plug samples are incomplete');
 let scalarComparisons=0,weightComparisons=0,maximumPackingAndMorphErrorMm=0,maximumWeightError=0;
 for(const sample of native.deformations)for(const part of parts){
  const data=part.meshes.find(m=>m.deformation).deformation;
@@ -51,7 +60,6 @@ for(const sample of native.deformations)for(const part of parts){
 // The plug-in states: each sample's shape keys from the exported curves, and each accessory part's place from the
 // exported mouth and seated places, against fresh native evaluations along the insertion.
 const C=new Matrix4(),mm=new Matrix4(),rest=new Vector3(),pos=new Vector3(),q=new Quaternion(),scale=new Vector3();let plugComparisons=0,maximumPlugPositionErrorMm=0;
-assert(native.plugs.length>=3*57,'plug samples');
 for(const sample of native.plugs){
  const plugs={[sample.accessory]:{shown:sample.state,insertion:sample.insertion}};
  for(const part of parts){
@@ -67,5 +75,6 @@ for(const sample of native.plugs){
   for(let i=0;i<16;i++){const error=Math.abs(mm.elements[i]-C.elements[i]);if(i>=12)maximumPlugPositionErrorMm=Math.max(maximumPlugPositionErrorMm,error);assert(error<(i>=12?.002:1e-6*size),id+'/'+sample.state+'/'+sample.insertion+': plug pose mismatch '+error);}
  }
 }
+assert(native.deformations.length&&scalarComparisons>0&&weightComparisons>0&&plugComparisons>0,'samples were compared');
 assert(maximumPackingAndMorphErrorMm<.002);assert.throws(()=>applyDeformationPositions(new Float32Array(3),[{positions:[0]}],[1]),/topology/);
 console.log('NATIVE DEFORMATION PASS',weightComparisons,maximumWeightError,maximumPackingAndMorphErrorMm);

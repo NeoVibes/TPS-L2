@@ -26,6 +26,8 @@ for(const key of ['beltDrive','motorCutaway']){
  }
 }
 // Use the real owner bounds, including the three lid pieces at full travel.
+const shutLid=Math.max(...model.parts.filter(p=>createDoorMotion(p)).map(p=>p.authoritativeBounds.max[2]));
+const tapeBack=Math.min(...model.parts.filter(p=>p.is_cassette).map(p=>p.authoritativeBounds.min[2]));
 const parts=model.parts.map(data=>{
  const poses={};
  for(const key of ['stop','open','stop_removed_open','battery_open']){
@@ -89,7 +91,7 @@ for(const projection of ['perspective','orthographic']){
   if(direction)cam.fitCassette(direction);
   else cam.preset('assembled');
   const rest=stage.cassette.rest.clone();
-  if(direction?.[2]===340)assert(rest.z>=20,'frontal drag needs clearance ahead of the lid');
+  if(direction?.[2]===340)assert(tapeBack+rest.z-shutLid>6.3,'frontal drag needs clearance ahead of the lid');
   for(const aspect of [.48,1.6,2.5]){
    const camera=stage.camera;
    camera.aspect=aspect;

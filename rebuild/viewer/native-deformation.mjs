@@ -4,7 +4,7 @@ import {tapeKeyWeights} from './tape.mjs';
 // Native shape-key displacements in owner coordinates. These are reconstructed
 // spring paths; they do not simulate force, compliance or contact pressure.
 const clamp = value => Math.max(0, Math.min(1, value));
-export function deformationWeights(deformation,{pose='stop',stretch=0,playTravel=0,tone='high',toneTouched=false,view='assembled',batteryRelease=0,stopTravel=0,shutoff=null,tapePosition=0,accessories=false,cells=accessories,plugs=null}={}){
+export function deformationWeights(deformation,{pose='stop',stretch=0,playTravel=0,tone='high',toneTouched=false,view='assembled',batteryRelease=0,stopTravel=0,shutoff=null,tapePosition=0,accessories=false,cells=accessories,plugs=null,cassetteTab=0,doorArm}={}){
  const disconnected=['exploded','catalog','service'].includes(view);
  // Tape keys (the packs, the ribbon's runs) follow the tape position in every view.
  const tape=deformation.targets.some(t=>t.tape)?tapeKeyWeights(deformation.targets,tapePosition):null;
@@ -21,6 +21,10 @@ export function deformationWeights(deformation,{pose='stop',stretch=0,playTravel
   // A spring on the shut-off lever takes the lever's own mix of poses (its rock on the cam and its shut-off stages).
   else if(config.deformation.channels.shutoff.includes(deformation.owner))weight=['exploded','catalog'].includes(view)?target.weights.stop:(shutoff||[[pose,1]]).reduce((sum,[name,w])=>sum+w*target.weights[name],0);
   else if(deformation.owner===config.deformation.channels.stretch)weight=stretch;
+  // The spring behind the door's stop arm follows its head (door-arm.mjs).
+  else if(deformation.owner===config.deformation.channels.door)weight=doorArm??target.initial;
+  // The spring tab behind the cassette leans back as the cassette turns against it.
+  else if(deformation.owner===config.deformation.channels.cassette)weight=cassetteTab;
   else throw Error('Missing native deformation curve for '+deformation.owner);
   if(!Number.isFinite(weight))throw Error('Missing native deformation weight for '+deformation.owner+'/'+target.name);
   return weight-target.initial;

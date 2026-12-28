@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "Append-only issued/reserved identities. Missing native owners remain reserved; never reuse or mutate an existing identity. Rebuilds are read-only. last_piece is the highest parts-ledger piece number ever issued; it only rises.",
-  "last_piece": "P-0578",
+  "last_piece": "P-0588",
   "records": [
     {
       "id": "BAS-001",
@@ -2945,6 +2945,71 @@
     },
     {
       "id": "MTR-051",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "BAY-074",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "BAY-075",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "FCR-012",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "FCR-031",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "EXT-033",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "DSA-010",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "DSA-020",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "DSA-030",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "DSA-040",
+      "origin": "manual-reconciliation",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "MB-012",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "MB-013",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "MEC-002",
+      "origin": "authoring-helper",
+      "state_at_registration": "active"
+    },
+    {
+      "id": "JCK-41",
       "origin": "authoring-helper",
       "state_at_registration": "active"
     }

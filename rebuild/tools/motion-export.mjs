@@ -17,7 +17,7 @@ import {createOperatingState, dispatchOperating, advanceOperating, autoStopProgr
 import {beginStroke} from '../viewer/engagement.mjs';
 import {switchClosed, switchTravel} from '../viewer/flywheel.mjs';
 import {driveFrame} from '../viewer/motion-rules.mjs';
-import {ejectTravel, cassetteLift} from '../viewer/eject-motion.mjs';
+import {ejectTravel, cassetteLift, releaseCassette} from '../viewer/eject-motion.mjs';
 import {createCassetteHandling} from '../viewer/cassette-handling.mjs';
 import {controlVisualOffset} from '../viewer/model-controls.mjs';
 import {installContact} from '../viewer/tape-contact.mjs';
@@ -98,11 +98,12 @@ export function createSampler({tapePosition=0, speed=1, variant='original', allG
     const axial = ['lifting','seating'].includes(cassette.phase);
     if (axial || cassette.phase==='moving') clear = Math.max(clear,cassette.offset.z);
     for (const p of initial ? parts : moving) {
+      const loose = cassette.active && p.data.is_cassette;
+      if (loose) cassette.seat(p);
       solver.place(p);
-      if (cassette.active && p.data.is_cassette) {
-        p.group.position.sub(p.baseP).add(p.poses.stop.p);
-        if (displayPaths) p.group.position.add(cassette.offset);
-        else p.group.position.z += axial ? cassette.offset.z : clear;
+      if (loose) {
+        if (displayPaths || axial) cassette.carry(p);
+        else releaseCassette(p.group.position, p.group.quaternion, clear);
       } else p.group.position.add(new T.Vector3(...controlVisualOffset(p.data.id,state)));
       for (const mesh of p.group.children) {
         solver.deform(p,mesh);

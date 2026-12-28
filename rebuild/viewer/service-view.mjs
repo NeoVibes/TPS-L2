@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {fitBoxDistance} from './fit-camera.mjs';
 import {createServiceTools} from './service-tools.mjs';
-import {createServiceSolder} from './service-solder.mjs';
+import {createServiceSolder,serviceLeadClearance} from './service-solder.mjs';
 import {serviceMotion} from './service-session.mjs';
 
 const point = () => new T.Vector3();
@@ -19,6 +19,7 @@ export function serviceView({$,stage,cam,parts,plan,session,select}) {
   const removed=new Set(), rotation=new T.Quaternion(), displacement=point();
   let pins=[], isolated, inspected, close=false;
   const byId=plan.byId;
+  const routeLeads=serviceLeadClearance(byId);
   const boxFor=item=>item.box??plan.bounds(item.ids);
   const chassis=plan.bounds(['MEC-001','EXT-010','EXT-020','BAY-010']);
   function updateRemoved() {
@@ -38,7 +39,7 @@ export function serviceView({$,stage,cam,parts,plan,session,select}) {
     const direction=step?.camera??new T.Vector3(.2,.12,-1).normalize();
     // Small groups fit together. Include the surrounding chassis for the
     // first stages so the initial view keeps a recognisable orientation.
-    const box=step && step.index>=6?step.lift.box.clone().expandByScalar(8):chassis.clone();
+    const box=step && step.index>=6?step.workpiece.box.clone().expandByScalar(8):chassis.clone();
     for (const op of step?.items??[]) box.expandByPoint(op.target);
     fitBox(box,direction);
   }
@@ -60,7 +61,7 @@ export function serviceView({$,stage,cam,parts,plan,session,select}) {
     camera.up.copy(up);
     // Keep the screwdriver flank, head and thread visible at the same
     // time. Looking straight down the shaft would hide the screw.
-    const recess=item.key==='JCK-34'||item.key==='LCK-011';
+    const recess=item.key==='JCK-34'||item.key==='JCK-41'||item.key==='LCK-011';
     const dir=axis.clone().addScaledVector(right,recess?.22:-.69).addScaledVector(up,recess?-.60:-.29).normalize();
     const span=item.kind==='screw'?Math.max(14,item.spec.length*1.6+6):item.kind==='solder'?15:16;
     if(item.kind==='screw') target.addScaledVector(axis,item.spec.length*.39);
@@ -158,15 +159,22 @@ export function serviceView({$,stage,cam,parts,plan,session,select}) {
     restoreGroups();
     const motion=item && serviceMotion(item,p);
     tools(isolated?null:item,p,motion,back);
+    const held=session.done.has('lift:dc')&&!session.done.has('lift:dc-bracket');
+    const park=motion?.park??(held?1:0);
+    // Restore any parked buffers before the solder operator adjusts an end.
+    if(!park)routeLeads(0);
     solder(id=>session.done.has('pad:'+id)?1:item?.joint?.id===id?p:0);
+    if(park)routeLeads(park);
+    const board=session.current()?.onBench;
     for(const part of parts) {
       const id=part.data.id;
       if(part.serviceSpec) {
-        if(part.support)part.support.visible=true;
         part.group.position.set(0,0,0);
         part.group.quaternion.identity();
       }
-      part.group.visible=isolated?isolated.has(id):(!part.accessory && !part.data.is_cassette && !removed.has(id));
+      part.group.visible=isolated?isolated.has(id):
+        board ? board.has(id) && !session.done.has(id) :
+        !part.accessory && !part.data.is_cassette && !removed.has(id);
     }
     if(!item || p===0 || isolated)return;
     displacement.copy(item.axis).multiplyScalar(motion.travel);
@@ -195,8 +203,8 @@ export function serviceView({$,stage,cam,parts,plan,session,select}) {
     tools(null,0);
     for(const p of parts)if(p.serviceSpec) {
       p.group.visible=false;
-      if(p.support)p.support.visible=false;
     }
+    routeLeads(0);
     solder(null);
     isolated=inspected=null;
     markers.replaceChildren();

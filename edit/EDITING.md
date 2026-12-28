@@ -15,6 +15,10 @@ Save your edits, then follow the [rebuild guide](../rebuild/REBUILDING.md) to se
 
 Every part is one object with a `part_id` (for example `CTL-04`). Extra pieces of the same part carry `owner_part_id`. Lettering is ordinary mesh.
 
+The topology check expects one shell per part unless you specify the intended total in `closed_shells` on the main object. For example, count a capacitor and its two separate leads as three. Choose the count from the design. The check cannot tell whether the design is complete. Use `surface_artwork` or the prefix `ART ` (including the space) only for printed or painted surfaces.
+
+The check welds at 0.001 mm within each object, counts shells connected across edges and checks manifold edges and vertices, nonzero face areas, winding and positive volume. Separate objects can touch. The check does not detect general intersections. [master-parts.csv](../view/master-parts.csv) gives the counts and any faults for each part and variant. [TARGETS.md](../view/TARGETS.md) counts a failing part once across all variants. A successful build can report failed checks.
+
 ## What moves where
 
 The *Motion rig* controllers and their drivers set the native poses, pivots and nominal speeds. To adjust a driver, find the part by `part_id` and follow its driver to the controller. Keep expressions simple so they work with scripts off. Use arithmetic, comparisons and `a if b else c`.
@@ -27,25 +31,45 @@ The native check intersects the rib and blade sections 5.15 mm behind the refere
 
 The profile, engagement teeth and three-pitch stroke are design estimates. The working edge and first engaged tooth are hidden. Two filmed releases on a faulty player show about 95–96° from the finger's halfway point to its return. The simulated slide lasts 120°. These landmarks may represent different events. Shifting both endpoints leaves the duration in degrees unchanged. Recheck both entries through release after any change to the foot, rib, post or rack.
 
-The temporary secondary belt fit is still in the viewer. Blender shows pitch radii of 2.220 and 7.965 mm. The viewer uses 2.729 and 7.525 mm, and the replay turns both pulleys at those fitted rates. Leave BLT-002, MEC-011, DRV-020 and THR-002 together for the planned drive revision.
+The temporary secondary belt fit is still in the viewer. Blender shows pitch radii of 2.220 and 7.965 mm. The viewer uses 2.729 and 7.525 mm, and the replay turns both pulleys at those fitted rates. Leave BLT-002, MEC-011 and DRV-020 together for the planned drive revision.
 
 The viewer uses those exports to simulate the running mechanism. Check the relevant files in [the viewer source](../rebuild/viewer/) when changing a pulley, gear, key or wire.
 
 | Viewer source | What it controls |
 |---|---|
-| `belt-fit.mjs` | In the viewer, fits BLT-002 and both grooves to a 3.08 s cam revolution while preserving loop length. Relieves the belt side of the original THR-002 post by about 0.08 mm. Recheck the running clearance if you replace these meshes. |
+| `belt-fit.mjs` | In the viewer, fits BLT-002 and both grooves to a 3.08 s cam revolution while preserving loop length. The belt passes behind the thin end of THR-002. Recheck that clearance if you replace these meshes. |
 | `transmission.mjs`, `gear-mesh.mjs`, `spring-motion.mjs` | Motor speed, belt ratios, tooth indexing and winding spring motion |
 | `engagement.mjs`, `flywheel.mjs`, `shutoff.mjs` | Key travel, switch timing, acceleration, coast and cam release |
 | `tape.mjs`, `tape-path.mjs`, `tape-contact.mjs` | Pack radii, moving tape, guide rollers and pressure pad on the detailed cassette |
-| `service-order.mjs`, `service-mounts.mjs`, `service-solder.mjs` | Teardown order, estimated bench fixtures and individual lead releases |
+| `service-order.mjs`, `service-mounts.mjs`, `service-solder.mjs` | Teardown order, estimated bench fixtures and individual lead releases (places from `terminal-ports.json`) |
 
-The detailed cassette is generated from `../rebuild/config/model.json`. The Blender file contains the original cassette. The four extra screws in `service-mounts.mjs` illustrate possible mounting positions on the bench only. Leave those ledger rows marked to make until the corresponding parts are modelled in Blender.
+The detailed cassette is generated from `../rebuild/config/model.json`. The Blender file contains the original cassette. The two extra screws (P-0565 and P-0566) in `service-mounts.mjs` illustrate possible mounting positions on the bench only. Leave those ledger rows marked to make until the corresponding parts are modelled in Blender.
 
-After editing a connection, check the [wiring map and test guide](WIRING.md). Update the map separately when routing changes. The build does not regenerate the map.
+### Hardware included in the model
+
+MB-013 clamps the split pad at the tone end. MB-012 sits by the volume fixing. H1 is the projecting battery-end post. MB-011 stays reserved. Keep VOL-060 and its nut with the main board during removal. The two DC foot screws JCK-34 and JCK-41 are separate from the two socket ear screws. Both main-board screws and both foot screws have native threads.
+
+MEC-001 includes the restored slot at the board support and two DC mounting regions. Preserve both areas if you edit the chassis. Check the installed bend in WIR-PWR-06 near the main-board screw and its separate lead motion during jack withdrawal. For STOP and EJECT check both bodies of STP-003, their relation to STP-002 and STP-004, and the cassette and spring motion together.
+
+## Move a board or a part with wires
+
+[terminal-ports.json](terminal-ports.json) lists the 84 wire ends. Each is placed in the coordinates of the part it is soldered to, so it moves with that part. The bench takes its 27 solder places from the same file.
+
+1. Move the board together with the parts mounted on it. To move a terminal on its part, change `at` in the file. Save the Blender file.
+2. Let the wires follow. This writes a new file and leaves the open one alone. Replace the old file with it.
+
+   ```sh
+   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+     "edit/Portable Tape Player.blend" --python rebuild/tools/wires.py -- "$PWD/moved.blend"
+   ```
+
+3. Build. From `rebuild/`, run `node tools/wiring-map.mjs` to write the [wiring map](WIRING.md), then `npm test -- terminal_ports wiring`.
+
+Each wire keeps its drawn shape, and the move fades out along it. Put the part back and run step 2 again to get the drawn wire back exactly. The tool does not steer round other parts, so look at the route and check its clearance. Use it for corrections of a millimetre or two. Redraw the wire for more.
 
 ## Play the transport in Blender
 
-The file opens in **authoring mode**. The original action and 3,575 object drivers still operate the rig. Eight more actions hold the viewer's sampled motion. The disc and index turn on the rocking wing, the contact strip pivots on its support, and the wire stretches as its hook moves. The actions include switch and latch events. Camera moves, shell opacity, audio and evidence colours stay in the viewer.
+The file opens in **authoring mode**. The original action and 3,569 object drivers still operate the rig. Eight more actions hold the viewer's sampled motion. The disc and index turn on the rocking wing, the contact strip pivots on its support, and the wire stretches as its hook moves. The actions include switch and latch events. Camera moves, shell opacity, audio and evidence colours stay in the viewer.
 
 1. Install the [locked packages](../rebuild/REBUILDING.md). From `rebuild/`, generate the recording from the supplied viewer with `node tools/motion-export.mjs ../../transport.ndjson`. Use the tested Node version and an unused destination. The command writes beside the kit. Keep the complete recording, including all twelve runs.
 2. Open the supplied Blender file with automatic scripts disabled. In the Python Console (Shift F4), run these lines. The helper checks the saved scene and recording against the bake before applying temporary constraints.
@@ -89,10 +113,10 @@ Check the connected parts in the [ledger](parts-ledger.csv). After rebuilding, r
 
 | Dimension | Register entries | Parts to check together | Tests to rerun |
 |---|---|---|---|
-| Body width | [`body.width`](targets.json#L94), [`body.front_width`](targets.json#L93) | EXT-010, EXT-020, EXT-030, GRL-001 | `owner_geometry`, `door_motion`, `fit_camera` |
-| Body depth | [`body.depth`](targets.json#L95), [`body.depth_minimum_from_stack`](targets.json#L179) | EXT-010, EXT-020, EXT-030, EXT-040, MEC-001, MEDIA-001, MEDIA-002, BAT-001 | `door_motion`, `eject_motion`, `battery_attachments`, `fit_camera` |
-| Pulleys and belts | [`flywheel.rim_diameter`](targets.json#L148), [`belt.main.inner_diameter`](targets.json#L136), [`tyre.fr_pulley.od`](targets.json#L142), [`capstan.diameter`](targets.json#L105), [`axis.middle_pulley`](targets.json#L160) | MTR-005, MEC-011, BAY-052, DRV-020, DRV-021, DRV-023, BLT-001, BLT-002 | `powered_drive`, `drive_motion`, `cam_shutoff` |
-| Battery bay | [`cell.aa_diameter_max`](targets.json#L80), [`bay.cassette_to_chassis_end_battery`](targets.json#L182), [`dc_jack.battery_preload`](targets.json#L216), [`battery_cover.open_angle`](targets.json#L82) | AA-001, AA-002, BAT-001, BAT-010, BAT-011, BAT-020, BAT-021, BAT-060, BAT-061, MEDIA-001, BCL-010, EXT-040, EXT-041, EXT-042, JCK-35, JCK-36 | `battery_attachments`, `battery_handling`, `cell_clearance`, `plug_fit` |
+| Body width | [`body.width`](targets.json#L95), [`body.front_width`](targets.json#L94) | EXT-010, EXT-020, EXT-030, GRL-001 | `owner_geometry`, `door_motion`, `fit_camera` |
+| Body depth | [`body.depth`](targets.json#L96), [`body.depth_minimum_from_stack`](targets.json#L180) | EXT-010, EXT-020, EXT-030, EXT-040, MEC-001, MEDIA-001, MEDIA-002, BAT-001 | `door_motion`, `eject_motion`, `battery_attachments`, `fit_camera` |
+| Pulleys and belts | [`flywheel.rim_diameter`](targets.json#L149), [`belt.main.inner_diameter`](targets.json#L137), [`tyre.fr_pulley.od`](targets.json#L143), [`capstan.diameter`](targets.json#L106), [`axis.middle_pulley`](targets.json#L161) | MTR-005, MEC-011, BAY-052, DRV-020, DRV-021, DRV-023, BLT-001, BLT-002 | `powered_drive`, `drive_motion`, `cam_shutoff` |
+| Battery bay | [`cell.aa_diameter_max`](targets.json#L81), [`bay.cassette_to_chassis_end_battery`](targets.json#L183), [`dc_jack.battery_preload`](targets.json#L216), [`battery_cover.open_angle`](targets.json#L83) | AA-001, AA-002, BAT-001, BAT-010, BAT-011, BAT-020, BAT-021, BAT-060, BAT-061, MEDIA-001, BCL-010, EXT-040, EXT-041, EXT-042, JCK-35, JCK-36 | `battery_attachments`, `battery_handling`, `cell_clearance`, `plug_fit` |
 | Switch S901 | [`switch.s901.make_fraction`](targets.json#L211), [`switch.s901.full_throw_fraction`](targets.json#L212) | SWT-002, SWT-003, SWT-004, SWT-005, SWT-007 | `native_deformation`, `wiring_contacts`, `powered_drive` |
 | Socket-end depth | Add an entry with evidence before changing this dimension. | JCK-01, JCK-03, JCK-11, JCK-12, JCK-13, JCK-21, JCK-22, JCK-23, JCK-24, JCK-35, JCK-36 | `plug_fit`, `native_deformation`, `wiring_contacts` |
 | Motor can diameter | Add an entry with evidence before changing this dimension. | MTR-001, MTR-002, MTR-003, MTR-006, MTR-010, MTR-040, MTR-042, RET-105, RET-106 | `owner_geometry`, `drive_motion` |
@@ -104,7 +128,7 @@ The headphones' and the adapter's *Move assembly* objects are controllers too. `
 
 ## Exterior versions
 
-The *Exterior version* choice on the transport controller switches between Later, Intermediate and Early. Only lettering differs. A piece that only some versions show carries `exterior_versions` and two visibility drivers, both set by `show_in_versions` (below); an untagged piece shows in all three. Save with Later selected. `targets.json` holds the table of what each version shows, and the build stops if the model disagrees with it.
+The *Exterior version* choice on the transport controller switches between Later, Intermediate and Early. Only lettering differs, and with it the door, whose lettering is pressed through the sheet: `EXT-030` is the Later door, and an attached body marked `version_body` is the STEREO door. A piece that only some versions show carries `exterior_versions` and two visibility drivers, both set by `show_in_versions` (below); an untagged piece shows in all three. Save with Later selected. `targets.json` holds the table of what each version shows, and the build stops if the model disagrees with it.
 
 ## Part IDs
 
@@ -117,7 +141,7 @@ In Blender's Python console, load `../rebuild/tools/authoring.py` and use:
 | Give a new object an ID | `assign_part(object, registry_path, prefix='PRT')` |
 | Add a piece to an existing part | `attach_geometry(piece, part)` |
 | Mark an object or collection as not part of the model | `mark_helper(object_or_collection)` |
-| Show a lettering piece only in some exterior versions | `show_in_versions(piece, ['intermediate', 'early'])` |
+| Show an attached piece only in some exterior versions | `show_in_versions(piece, ['intermediate', 'early'])` |
 | Fill in missing viewer settings | `complete_defaults(part)` |
 | Give a new part its ledger row | `add_ledger_row(part_id, ledger_path, registry_path)` |
 
@@ -129,12 +153,13 @@ Keep the fictional number 12345 on the battery label BAT-062 and chassis sticker
 
 `music/canon-in-d.mp3` is the recording on the tape, from the start of side A. To use another, replace that file with an MPEG-1 Layer III file that starts with an Info frame and carries no tags (no title, artist or cover art: the build refuses them, since they can hold names). Then run a full build in `../rebuild/`.
 
-## The four lists
+## The five lists
 
 For list-only changes, run `npm run build:viewer` in `../rebuild/`. Changes to the native parts or ID registry require a full build.
 
 - `service-manual-parts.csv`: what Sony's manual says exists. `model_part_ids` names the model parts that represent an entry. An entry with none must be for the earlier model, servicing or packing, or be named by a piece still to make. Write `EXT-030/later` when only one state of a part is the manual's part.
 - In `targets.json`, omit `role` for a comparison that can support an assessment, use `source` for an active input only, and use `planned` for a proposed value that leaves the model and its checks unchanged.
+- `terminal-ports.json`: every wire end, its land, net and direction, and the bench's solder places.
 - `assessments.json`: accepted confirmations. This is what raises a part's level.
 - `parts-ledger.csv`: one row per physical piece. A row naming model parts in `part_ids` is modelled; a row naming none is still to make and needs a `name`, a `basis`, and a Sony entry, a photograph or Sony's view and grid cell. Piece numbers are never reused: `last_piece` in `../rebuild/config/part-ids.json` is the highest issued, and only rises.
 
@@ -158,7 +183,7 @@ A part's level (see `../README.md`) is the lowest level among its required featu
 
 The build then enforces:
 
-- If a tied part or target changes, the assessment stops counting: review it, delete its `bound_to` block, accept again.
+- If a tied part or target changes, the assessment stops counting: review it, delete its `bound_to` block, accept again. If accepting fails, the assessments, `view/` and the accepted state stay as they were.
 - If the model fails the check, the measurement stays on record and the feature stays at level 1. Fix the model, not the target.
 - Two measurements of one feature that cannot both be right stay as two targets; neither counts until one is withdrawn.
 - Level 6 needs a `corroborations` entry naming two level 5 assessments from different issues, with `"distinct_people_and_units_verified": true`.

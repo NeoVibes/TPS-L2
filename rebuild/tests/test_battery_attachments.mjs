@@ -1,11 +1,10 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createHash} from 'node:crypto';
 import {Matrix4,Vector3,Quaternion} from 'three';
 import {createDoorMotion,applyHingePose} from '../viewer/door-motion.mjs';
 import {explodedAssemblyId} from '../viewer/exploded-layout.mjs';
-const read=p=>JSON.parse(fs.readFileSync(p)),sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const read=p=>JSON.parse(fs.readFileSync(p));
 const model=read('build/viewer-data/model.json'),attachmentPath='build/exports/native-checks.json',native=read(attachmentPath);
 assert(native.native_unchanged);assert.equal(native.native_sha256,model.source_sha256);
 const ids=['EXT-040','EXT-041','EXT-042'],parts=Object.fromEntries(model.parts.map(p=>[p.id,p])),hinges=Object.fromEntries(ids.map(id=>[id,createDoorMotion(parts[id],{battery:true})]));
@@ -21,6 +20,7 @@ for(const id of ids) {
 }
 const scaled=structuredClone(parts['EXT-042']);scaled.poses.battery_open[2][1]+=0.01;assert.throws(()=>createDoorMotion(scaled,{battery:true}),/scale changes/);
 let maxPointError=0,comparisons=0;
+assert.deepEqual(native.battery.map(s=>s.progress),[0,.01,.05,.1,.15,.2,.25,.3,.4,.5,.6,.7,.75,.8,.9,.95,1,.8,.5,.2,0],'the battery lid samples are incomplete');
 for(const sample of native.battery){
  for(const id of ids){
   const h=hinges[id],q=h.closedQuaternion.clone().slerp(h.openQuaternion,sample.progress),position=applyHingePose(h,q),m=new Matrix4().compose(position,q,new Vector3(...parts[id].poses.stop[2]));

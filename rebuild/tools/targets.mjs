@@ -75,8 +75,45 @@ export function targetProblems(file, partIds = null) {
   return problems;
 }
 
+// Get the expected owners and variants from the geometry, independently of the measurements.
+// A missing entry is "no data". Repeated versions of the same bad part count only once.
+function solidResult(measured, meta) {
+  const ids = meta?.parts?.map(p => p.id), versions = meta?.exterior?.versions;
+  if (!ids?.length || !ids.every(text) || new Set(ids).size !== ids.length) throw Error('missing or duplicate model parts');
+  const affected = new Set();
+  const whole = v => Number.isSafeInteger(v) && v >= 0;
+  function exactSet(table, expected, label) {
+    if (!record(table) || new Set(expected).size !== expected.length || Object.keys(table).length !== expected.length ||
+        expected.some(id => !Object.hasOwn(table, id))) throw Error('incomplete or extra ' + label + ' measurements');
+  }
+  function inspect(table, expected, label) {
+    exactSet(table, expected, label);
+    for (const id of expected) {
+      const m = table[id];
+      if (!ids.includes(id) || typeof m?.closed_solid !== 'boolean' || !whole(m.shells) ||
+          !whole(m.expected_shells) || !m.expected_shells || !whole(m.vertices) || !whole(m.faces) ||
+          (m.closed_solid && (!m.faces || !m.vertices || m.shells !== m.expected_shells || m.why_not_closed !== ''))) throw Error('invalid topology result for ' + label + ' ' + id);
+      if (!m.closed_solid) affected.add(id);
+    }
+  }
+  inspect(measured.parts, ids, 'base');
+  const detailed = meta.alternatives?.cassette?.parts?.map(p => p.id);
+  if (!detailed?.length) throw Error('missing detailed cassette inventory');
+  inspect(measured.cassette_detailed, detailed, 'detailed cassette');
+  if (!versions?.includes(meta.exterior.default)) throw Error('missing exterior inventory');
+  const others = versions.filter(v => v !== meta.exterior.default);
+  const varied = meta.parts.filter(p => p.meshes.some(m => m.versions?.length)).map(p => p.id);
+  exactSet(measured.exterior, others, 'exterior');
+  for (const v of others) inspect(measured.exterior[v], varied, v);
+  const bad = [...affected].sort();
+  return {value: bad.length, target: 0, tol: 0, parts: bad,
+    note: (ids.length - bad.length) + ' of ' + ids.length + ' parts pass the topology check in every version, including both cassettes and accessories. ' +
+      (bad.length ? 'Check ' + bad.join(', ') + ' in master-parts.csv. ' : '') +
+      'Each object is welded at 0.001 mm. Printed artwork is excluded. Each declared shell must have faces connected by edges, manifold vertices and edges, nonzero face areas, consistent winding and positive volume. This does not test for intersections or verify the design counts.'};
+}
+
 /** Runs every check. Returns one record per check, in a fixed order. */
-export function runChecks(file, measured) {
+export function runChecks(file, measured, meta) {
   const comparisons = comparisonTargets(file);
   const byId = new Map(comparisons.map(t => [t.id, t])), g = measured.targets, checks = [];
   const T = id => { const t = byId.get(id); if (!t) throw Error('target ' + id + ' is not in edit/targets.json'); return t; };
@@ -114,15 +151,10 @@ export function runChecks(file, measured) {
       {parts: ids, note: 'Counts corresponding native part owners. The wiring contact regression checks the conductive connections separately.'});
   }
   // ---------- solids
-  add('solids', 'solids.single_closed_shell', {unit: 'parts', cls: 'designed'}, () => {
-    const extra = new Set(measured.accessories || []), every = Object.entries(measured.parts);
-    const all = every.filter(([id]) => !extra.has(id)), bad = all.filter(([, p]) => !p.closed_solid).map(([id]) => id).sort();
-    const accessories = every.filter(([id]) => extra.has(id)), shut = accessories.filter(([, p]) => p.closed_solid).length;
-    return {value: bad.length, target: 0, tol: 0, parts: bad, note: all.length + ' parts: ' + (all.length - bad.length) + ' are closed solids, ' + bad.length + ' are not. A part is one closed shell, or as many as its object declares in closed_shells (a wire\'s core inside its jacket is two). Vertices closer than 0.001 mm are joined; lettering is left out.' + (accessories.length ? ' The ' + accessories.length + ' accessory parts are not held to this (' + shut + ' are closed solids).' : '')};
-  });
+  add('solids', 'solids.single_closed_shell', {unit: 'parts', cls: 'designed'}, () => solidResult(measured, meta));
 
   // ---------- envelope
-  const ex = g.exterior, P = ex?.parts, pane = () => P['EXT-031'], front = () => ex.front_face_x, blueRight = () => P['EXT-030'][1][0];
+  const ex = g.exterior, P = ex?.parts, line = () => ex.window_line, front = () => ex.front_face_x, blueRight = () => P['EXT-030'][1][0];
   direct('envelope', 'body.height', 'body.height', () => ex.union[1][2] - ex.union[0][2]);
   direct('envelope', 'body.front_width', 'body.front_width', () => front()[1] - front()[0], {note: 'From the plain side\'s outer wall to the control side\'s side face within 3 mm of the front plane, so the rounded edges count and the side keys, rail, MIC grille and trim do not.'});
   direct('envelope', 'body.width', 'body.width', () => front()[1] - front()[0], {note: 'Across the front face, as body.front_width is measured: the two targets are two sources for one width. The control-side panel bulges a further 1.2 mm, counted as projecting.'});
@@ -131,10 +163,10 @@ export function runChecks(file, measured) {
   direct('envelope', 'front.top_band', 'front.top_band', () => P['EXT-020'][1][2] - P['EXT-020'][0][2]);
   direct('envelope', 'cover.control_side_face_width', 'cover.control_side_face_width', () => g.controls.side_face_y[1] - g.controls.side_face_y[0], {parts: ['GRL-001'], note: 'The grille\'s control-side face across the body, between where its two rounded long edges begin, as the bare cover was measured lying flat.'});
   direct('envelope', 'control.listen_key_proud_of_side', 'control.listen_key_proud_of_side', () => g.controls.listen_key_x - g.controls.side_face_x, {parts: ['CTL-03', 'GRL-001'], note: 'The LISTEN key at rest, from its face to the grille\'s outer side face beside the volume slot.'});
-  direct('envelope', 'window.opening_width', 'window.opening_width', () => pane()[1][0] - pane()[0][0], {note: 'The pane is measured across its full width. The stepped surround overlaps the pane edge.'});
-  direct('envelope', 'window.opening_height', 'window.opening_height', () => pane()[1][2] - pane()[0][2]);
-  direct('envelope', 'window.right_edge_to_strip', 'window.right_edge_to_strip', () => blueRight() - pane()[1][0], {parts: ['EXT-031']});
-  direct('envelope', 'window.bottom_to_body_bottom', 'window.bottom_to_body_bottom', () => pane()[0][2] - ex.union[0][2], {parts: ['EXT-031']});
+  direct('envelope', 'window.opening_width', 'window.opening_width', () => line()[1][0] - line()[0][0], {parts: ['EXT-030'], note: 'Across the fine line pressed into the lid round the window. The photographs were read there. The opening is about 1.1 mm narrower.'});
+  direct('envelope', 'window.opening_height', 'window.opening_height', () => line()[1][2] - line()[0][2], {parts: ['EXT-030'], note: 'Along the pressed line, as window.opening_width.'});
+  direct('envelope', 'window.right_edge_to_strip', 'window.right_edge_to_strip', () => blueRight() - line()[1][0], {parts: ['EXT-030']});
+  direct('envelope', 'window.bottom_to_body_bottom', 'window.bottom_to_body_bottom', () => line()[0][2] - ex.union[0][2], {parts: ['EXT-030']});
   // Proportions read from photographs, which do not depend on any one scale.
   const bodyDepth = () => Math.max(...['EXT-010', 'EXT-020', 'EXT-040'].map(p => P[p][1][1])) - Math.min(...['EXT-020', 'EXT-030'].map(p => P[p][0][1]));
   const lidW = () => P['EXT-030'][1][0] - P['EXT-030'][0][0], lidH = () => P['EXT-030'][1][2] - P['EXT-030'][0][2];
@@ -144,8 +176,8 @@ export function runChecks(file, measured) {
   direct('envelope', 'lid.height_over_width', 'lid.height_over_width', () => lidH() / lidW(), {parts: ['EXT-030'], note: 'The cassette lid\'s outline in the model.'});
   direct('envelope', 'lid.flap_depth', 'lid.flap_depth', () => ex.lid_flaps.top, {parts: ['EXT-030'], note: 'How far the lid\'s top flap folds in from its front face, to rest above the top-end rail.'});
   direct('envelope', 'lid.bottom_flap_depth', 'lid.bottom_flap_depth', () => ex.lid_flaps.bottom, {parts: ['EXT-030'], note: 'The bottom flap retains its original fold to close the bottom against the rear cabinet return.'});
-  direct('envelope', 'lid.window_centre_fraction_of_lid_width', 'lid.window_centre_fraction_of_lid_width', () => ((pane()[0][0] + pane()[1][0]) / 2 - P['EXT-030'][0][0]) / lidW(), {parts: ['EXT-030', 'EXT-031'], note: 'From the lid\'s plain-side edge to the window pane\'s centre, over the lid\'s width.'});
-  direct('envelope', 'window.left_margin', 'window.left_margin', () => pane()[0][0] - P['EXT-030'][0][0], {parts: ['EXT-031', 'EXT-030']});
+  direct('envelope', 'lid.window_centre_fraction_of_lid_width', 'lid.window_centre_fraction_of_lid_width', () => ((line()[0][0] + line()[1][0]) / 2 - P['EXT-030'][0][0]) / lidW(), {parts: ['EXT-030'], note: 'From the lid\'s plain-side edge to the centre of the line pressed round the window, over the lid\'s width.'});
+  direct('envelope', 'window.left_margin', 'window.left_margin', () => line()[0][0] - P['EXT-030'][0][0], {parts: ['EXT-030'], note: 'From the lid\'s outermost point on the hinge side, its hinge loops, to the pressed line.'});
   // The cassette measured here is the one in the Blender file (the "original" variant).
   const cassette = () => { const shells = [ex['MEDIA-001'], ex['MEDIA-002']]; return {lo: [0, 1, 2].map(i => Math.min(...shells.map(c => c[0][i]))), hi: [0, 1, 2].map(i => Math.max(...shells.map(c => c[1][i])))}; };
   direct('envelope', 'cassette.thickness_body', 'cassette.thickness_body', () => g.cassette_fit.body_depth[1] - g.cassette_fit.body_depth[0], {variant: 'original', parts: ['MEDIA-001', 'MEDIA-002'], note: 'Thickness of the cassette shells away from the head band (X below 5 mm).'});
@@ -153,9 +185,8 @@ export function runChecks(file, measured) {
     () => ({value: g.cassette_fit.band_to_plate, lo: 0.05}));
   direct('envelope', 'tape.plane_above_carriage_plate', 'tape.plane_above_carriage_plate', () => g.cassette_fit.tape_plane_above_plate, {parts: ['MEDIA-004', 'HDC-001'], note: 'From the head-carriage plate to the middle of the tape pack.'});
   direct('envelope', 'bay.cassette_to_chassis_end_battery', 'bay.cassette_to_chassis_end_battery', () => cassette().lo[2] - ex['BAY-071'][0][2], {variant: 'original', parts: ['MEDIA-001', 'BAY-071'], note: 'From the cassette\'s battery end to the outer edge of the bay\'s battery-end support.'});
-  direct('envelope', 'bay.top_rail_outer_edge_beyond_cassette_end', 'bay.top_rail_outer_edge_beyond_cassette_end', () => ex['BAY-073'][1][2] - cassette().hi[2], {variant: 'original', parts: ['MEDIA-001', 'BAY-073']});
-  direct('envelope', 'bay.top_rail_top_above_cassette_top_face', 'bay.top_rail_top_above_cassette_top_face', () => g.cassette_fit.body_depth[0] - ex['BAY-073'][0][1], {variant: 'original', parts: ['MEDIA-001', 'BAY-073'], note: 'Above the cassette\'s thin face, toward the lid.'});
-  direct('envelope', 'bay.top_rail_inner_face_beyond_cassette_end', 'bay.top_rail_inner_face_beyond_cassette_end', () => ex['BAY-073'][0][2] - cassette().hi[2], {variant: 'original', parts: ['MEDIA-001', 'BAY-073'], note: 'From the cassette\'s top end to the rail\'s cassette-side face.'});
+  direct('envelope', 'bay.top_rail_top_above_cassette_top_face', 'bay.top_rail_top_above_cassette_top_face', () => g.cassette_fit.body_depth[0] - ex['BAS-001'][0][1], {variant: 'original', parts: ['MEDIA-001', 'BAS-001'], note: 'Above the cassette\'s thin face, toward the lid. The control base\'s top edge is the rail here.'});
+  direct('envelope', 'bay.top_rail_outer_edge_beyond_cassette_end', 'bay.top_rail_outer_edge_beyond_cassette_end', () => ex.top_rail_outer_z - cassette().hi[2], {variant: 'original', parts: ['MEDIA-001', 'BAS-001'], note: 'The control base\'s front edge is the rail here, measured beside the cassette, clear of the levers.'});
   direct('envelope', 'bay.battery_end_block_inner_face_beyond_cassette_end', 'bay.battery_end_block_inner_face_beyond_cassette_end', () => cassette().lo[2] - ex['BAY-071'][1][2], {variant: 'original', parts: ['MEDIA-001', 'BAY-071'], note: 'From the cassette\'s battery end to the battery-end block\'s cassette-side face.'});
   direct('envelope', 'cassette.thickness_head_end', 'cassette.thickness_head_end', () => cassette().hi[1] - cassette().lo[1], {variant: 'original', note: 'Overall thickness of the cassette shells in the model.'});
   direct('envelope', 'cassette.width', 'cassette.width', () => cassette().hi[2] - cassette().lo[2], {variant: 'original', parts: ['MEDIA-001', 'MEDIA-002']});
@@ -202,7 +233,7 @@ export function runChecks(file, measured) {
   direct('motion', 'flywheel.rate_play', 'flywheel.rate_play', () => Math.abs(fly().play) / (2 * Math.PI));
   add('motion', 'motor.never_reverses', {target: 'motor.never_reverses', parts: ['MTR-005', 'MEC-011']}, () => {
     const all = [fly().play, fly().ff, fly().rew], same = Math.min(...all) * Math.max(...all) > 0;
-    return {value: same, ok: same, note: 'Flywheel rate (rad/s) PLAY ' + all[0].toFixed(2) + ', FF ' + all[1].toFixed(2) + ', REW ' + all[2].toFixed(2) + '; the motor ratio is fixed, so a sign change is a reversed motor.'};
+    return {value: same, target: T('motor.never_reverses').value, ok: same === T('motor.never_reverses').value, note: 'Flywheel rate (rad/s) PLAY ' + all[0].toFixed(2) + ', FF ' + all[1].toFixed(2) + ', REW ' + all[2].toFixed(2) + '; the motor ratio is fixed, so a sign change is a reversed motor.'};
   });
   for (const [id, reel] of [['reel.takeup_rate_matches_tape', 'takeup'], ['reel.supply_rate_matches_tape', 'supply']])
     add('motion', id, {uses: ['tape.speed'], unit: 'rad/s', cls: 'standard', parts: ['DRV-014', 'DRV-010'], note: 'A reel must turn at tape speed over its pack radius, between an empty hub (about 11 mm) and a full C-90 pack (about 25.5 mm).'},
@@ -238,7 +269,7 @@ export function runChecks(file, measured) {
   const st = () => g.takeup_stack, GCM = 10.197;      // g.cm per N.mm
   // Pinch pressure from the pinch lever's torsion spring as modelled: its rate (E d^4 / 64 D n) times its wind-up in PLAY (the designed
   // preload plus the lever's swing as the roller meets the capstan), over the lever's arm to the roller's axle.
-  add('motion', 'pinch.pressure', {target: 'pinch.pressure', uses: ['pinch.spring.preload', 'spring.steel_youngs_modulus'], unit: 'g', cls: 'designed', parts: ['HDC-024', 'HDC-020', 'BAY-061'], note: 'Force of the pinch roller on the capstan in PLAY from the torsion spring as modelled; the preload is a design figure.'},
+  add('motion', 'pinch.pressure', {target: 'pinch.pressure', uses: ['pinch.spring.preload', 'spring.steel_youngs_modulus'], unit: 'g', cls: 'designed', parts: ['HDC-024', 'HDC-020', 'BAY-061'], note: 'Force of the pinch roller on the capstan in PLAY from the torsion spring as modelled; the preload is read from photos.'},
     () => { const sp = g.pinch_spring, d = sp.wire, D = sp.mean_coil, n = (sp.height - d) / d, pivot = m => g.modes[m].parts['HDC-022'].centre_xz, axle = m => g.modes[m].parts['HDC-021'].centre_xz;
       const angle = m => Math.atan2(axle(m)[1] - pivot(m)[1], axle(m)[0] - pivot(m)[0]), swing = Math.abs(angle('play') - angle('stop')), arm = dist(axle('play'), pivot('play'));
       const wind = T('pinch.spring.preload').value * Math.PI / 180 + swing, torque = T('spring.steel_youngs_modulus').value * d ** 4 * wind / (64 * D * n), [lo, hi] = T('pinch.pressure').range;
@@ -309,24 +340,24 @@ export function runChecks(file, measured) {
     () => ({value: dist(so().tripped.centre_xz, so().meshed.centre_xz) / (Math.PI * pinModule()), lo: 2, hi: 4}));
   add('motion', 'shutoff.release_lever_turns_only_when_tripped', {unit: 'deg', cls: 'documented', parts: SHUT, note: 'Turn of release lever C when the toothed piece has been driven along; it must not move at any earlier stage.'},
     () => ({value: ['rest', 'held', 'out', 'meshed'].every(k => Math.abs(so()[k].release_deg) < 0.01) ? Math.abs(so().tripped.release_deg) : 0, lo: 3}));
-  add('motion', 'shutoff.piece_pushes_release_lever', {unit: 'mm', cls: 'designed', parts: ['STF-012', 'RLC-001'], note: 'Gap between the toothed piece\'s tail and release lever C\'s input arm once the piece has been driven and release lever C turned: the tail must be what turns it.'},
+  add('motion', 'shutoff.piece_pushes_release_lever', {unit: 'mm', cls: 'designed', parts: ['STF-012', 'RLC-001'], note: 'Nearest vertices of the toothed piece and release lever C in the tripped pose. This estimate can exceed the actual surface gap. The animation alone cannot demonstrate contact.'},
     () => ({value: so().tripped.to_release, lo: 0, hi: 0.15}));
-  add('motion', 'shutoff.release_lever_untouched_before_the_drive', {unit: 'mm', cls: 'designed', parts: ['STF-012', 'RLC-001'], note: 'Smallest gap between the toothed piece and release lever C at rest, held back, pushed out by the rib and in mesh.'},
+  add('motion', 'shutoff.release_lever_untouched_before_the_drive', {unit: 'mm', cls: 'designed', parts: ['STF-012', 'RLC-001'], note: 'Smallest vertex distance between the toothed piece and release lever C at rest, held back, pushed out by the rib and in mesh.'},
     () => ({value: Math.min(...['rest', 'held', 'out', 'meshed'].map(k => so()[k].to_release)), lo: 0.3}));
   add('motion', 'shutoff.rib_rocks_the_lever', {unit: '%', cls: 'photo-measured', parts: ['STF-010', 'CAM-010'], note: 'Share of one turn that the rib holds the blade off rest.'},
     () => ({value: so().off_rest_pct, lo: 34, hi: 40,
       note: `Share of a turn off rest, measured at the common depth of the blade and rib. Running footage gives 34–40%. Stroke is ${round4(so().rib_reach - so().held.blade)} mm. The spring eye moves ${so().block_travel} mm against 0.86 mm at the filmed block.`}));
   add('motion', 'shutoff.pushed_out_by_the_rib', {unit: 'mm', cls: 'designed', parts: ['STF-010', 'CAM-010'], note: 'The lever\'s pushed-out stage against the rib\'s reach: the blade\'s foot should just meet the rib there.'},
     () => ({value: Math.abs(so().out.blade - so().rib_reach), lo: 0, hi: 0.05}));
-  // FF and REW: the buttons' levers slide Lever (A) by cams on its follower posts, and its pin in the selector plate's slot swings FR gear A.
+  // FF and REW: the buttons' levers slide Lever (A) by cams on its follower posts, and its fork swings the post on FR gear A's arm.
   const fr = () => g.ff_rew, FFREW = ['FCR-001', 'FCR-002', 'FRL-014', 'FRL-010', 'FRL-011', 'FRL-002'];
-  add('motion', 'ffrew.ff_lever_drives_lever_a', {unit: 'mm', cls: 'designed', parts: FFREW, note: 'Gap between the FF lever\'s cam and its post on Lever (A) with FF pressed: the cam must be what has slid the bar (0.02 designed).'},
+  add('motion', 'ffrew.ff_lever_drives_lever_a', {unit: 'mm', cls: 'designed', parts: FFREW, note: 'Gap between the FF lever\'s cam and its post on Lever (A) with FF pressed: the ramp must be what has slid the bar (0.02 designed).'},
     () => ({value: fr().ff.ff_cam_to_posts[0], lo: 0, hi: 0.05}));
   add('motion', 'ffrew.rew_lever_drives_lever_a', {unit: 'mm', cls: 'designed', parts: FFREW, note: 'Gap between the REW lever\'s cam and its post on Lever (A) with REW pressed (0.02 designed).'},
     () => ({value: fr().rew.rew_cam_to_posts[0], lo: 0, hi: 0.05}));
   add('motion', 'ffrew.cams_clear_otherwise', {unit: 'mm', cls: 'designed', parts: FFREW, note: 'Smallest gap between either cam and either post at rest and with the other button pressed: a lever must not move the bar unless its own button is pressed.'},
     () => ({value: Math.min(...fr().rest.ff_cam_to_posts, ...fr().rest.rew_cam_to_posts, ...fr().rew.ff_cam_to_posts, ...fr().ff.rew_cam_to_posts, fr().ff.ff_cam_to_posts[1], fr().rew.rew_cam_to_posts[1]), lo: 0.08}));
-  add('motion', 'ffrew.selector_pin_rides_in_its_slot', {unit: 'mm', cls: 'designed', parts: ['FRL-011', 'FRL-002'], note: 'Smallest gap between Lever (A)\'s pin and the walls of the selector plate\'s slot, at rest, in FF and in REW: the pin stays in the slot as the bar slides and gear A\'s arm swings (0.05 a side designed).'},
+  add('motion', 'ffrew.selector_pin_rides_in_its_slot', {unit: 'mm', cls: 'designed', parts: ['FRL-011', 'FRL-010'], note: 'Smallest gap between the post on gear A\'s arm and the walls of Lever (A)\'s fork, at rest, in FF and in REW: the post stays in the fork as the bar slides and the arm swings.'},
     () => ({value: Math.min(...['rest', 'ff', 'rew'].map(k => fr()[k].pin_to_slot_wall)), lo: 0.02, hi: 0.08}));
   add('motion', 'ffrew.lever_a_slides_opposite_ways', {unit: 'deg', cls: 'designed', parts: ['FRL-010'], note: 'Angle between the bar\'s movement for FF and for REW: FF and REW must drive it opposite ways along its length.'},
     () => { const d = k => [fr()[k].bar_centre_xz[0] - fr().rest.bar_centre_xz[0], fr()[k].bar_centre_xz[1] - fr().rest.bar_centre_xz[1]], a = d('ff'), b = d('rew');
@@ -347,11 +378,16 @@ export function runChecks(file, measured) {
   direct('axes', 'cassette.capstan_pitch', 'cassette.capstan_pitch', () => 2 * Math.abs(cap()[1] - (tu()[1] + su()[1]) / 2), {parts: ['BAY-052'], note: 'Twice the capstan\'s distance from the cassette\'s centre line between the reels; the player has one capstan.'});
   direct('axes', 'flywheel.front_face_behind_pin_flange', 'flywheel.front_face_behind_pin_flange', () => ds().flywheel_front - mean(ds().pin_flanges), {parts: ['MEC-011', 'BAY-050', 'BAY-051'], note: 'The chassis base lies between them in the model; bringing the flywheel nearer needs the chassis plate worked out first.'});
   // Battery bay (g.battery): two R6 cells side by side.
+  direct('motion', 'lid.open_angle', 'lid.open_angle', () => g.lid_open_deg, {parts: ['EXT-030', 'DSA-010']});
   direct('motion', 'battery_cover.open_angle', 'battery_cover.open_angle', () => g.battery_open_deg,
     {note: 'Outward rotation of the battery cover from the closed pose to the exported open pose.'});
   const bat = () => g.battery;
   add('parts', 'cell.aa_diameter_max', {target: 'cell.aa_diameter_max', unit: 'mm', parts: ['BAT-001', 'EXT-040', 'MEC-001'], note: 'Room across each cell\'s channel along the cell\'s body: twice the least distance from a cell\'s axis to anything rigid round it, sections every 1 mm. It must take the largest cell. The wires are left out; the pull ribbon, lying under the cells, is counted.'},
-    () => ({value: 2 * Math.min(...bat().free_radius), lo: T('cell.aa_diameter_max').value}));
+    () => {
+      const radii = bat().free_radius;
+      if (radii.length !== 2 || !radii.every(r => Number.isFinite(r) && r > 0)) throw Error('a battery channel has no measured width');
+      return {value: 2 * Math.min(...radii), lo: T('cell.aa_diameter_max').value};
+    });
   add('parts', 'cell.aa_length_max', {target: 'cell.aa_length_max', unit: 'mm', parts: ['BAT-010', 'BAT-011', 'BAT-020', 'BAT-021'], note: 'Free length from the positive terminal to the conical spring\'s tip. It must be shorter than the shortest cell (49.2), so that every cell presses the spring, and long enough that the longest cell (50.5) compresses the spring by no more than half its height.'},
     () => { const free = bat().positive_face - Math.max(...bat().spring_tips), height = Math.min(...bat().spring_tips.map((t, i) => t - bat().spring_bases[i]));
       return {value: free, lo: T('cell.aa_length_max').value - height / 2, hi: 49.2}; });
@@ -420,7 +456,7 @@ export function runChecks(file, measured) {
       () => ({value: dist(centre(mode, 'DRV-023'), centre(mode, 'MEC-011')) - flyR() - T('tyre.fr_pulley.od').value / 2, lo: -0.3, hi: 0.0}));
   add('motion', 'fr_pulley.flywheel_plus_tyre_radius', {target: 'contact.fr_pulley_to_capstan_axis_engaged', unit: 'mm', note: 'Model flywheel rim radius plus model tyre radius, against the axle-to-capstan distance Sony shows at engagement.'},
     () => { const p = T('contact.fr_pulley_to_capstan_axis_engaged'); return {value: flyR() + rp['DRV-023'].diameter_x / 2, target: p.value, tol: p.tol}; });
-  for (const [part, label, modes] of [['DRV-023', 'fr_pulley', ['ff', 'rew']], ['DRV-012', 'fr_gear_a', ['ff', 'rew']], ['FWD-021', 'fwd_pulley', ['play']], ['BAY-061', 'pinch_roller', ['play']]])
+  for (const [part, label, modes] of [['DRV-023', 'fr_pulley', ['play']], ['DRV-012', 'fr_gear_a', ['ff', 'rew']], ['FWD-021', 'fwd_pulley', ['play']], ['BAY-061', 'pinch_roller', ['play']]])
     add('motion', label + '.moves_between_modes', {unit: 'mm', cls: 'documented', parts: [part], note: 'Largest shift from STOP in ' + modes.join('/').toUpperCase() + '; this axis is carried on a lever and has to move.'},
       () => ({value: Math.max(...modes.map(m => dist(centre(m, part), centre('stop', part)))), lo: 0.2}));
   add('motion', 'fr_gear_a.swings_between_ff_and_rew', {unit: 'mm', cls: 'documented', parts: ['DRV-012'], note: 'FF sends drive to the take-up side, REW to the supply side, by swinging this gear.'},

@@ -1,8 +1,11 @@
 // The six media owners keep their local animation. The loose cassette has
 // just one extra translation in world space, relative to the seated pose.
+// While it leaves or enters the bay that height runs along the way past the
+// liner's hooks (eject-motion.mjs).
 import {Box3, Plane, Vector3} from "three";
 import {DOOR_PART_IDS} from "./door-motion.mjs";
 import {cancelStopCycle} from "./operating-state.mjs";
+import {ejectTravel, cassetteLift, cassetteRelease, releaseCassette} from "./eject-motion.mjs";
 import {createRestGlide} from "./loose-item-glide.mjs";
 
 export const OPEN_TOLERANCE = 0.0001;   // radians
@@ -31,7 +34,8 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
         open.union(bounds(p).applyMatrix4(matrix));
       }
       const stroke = shell.poses.stop_removed_open.p.z - shell.poses.stop.p.z;
-      const clear = new Vector3(0, 0, Math.max(stroke, open.max.z - seat.min.z + 2));
+      // The cassette slides out along the open door, so its place above the door is off to one side.
+      const clear = new Vector3(cassetteRelease(stroke).slide, 0, Math.max(stroke, open.max.z - seat.min.z + 2));
       const body = open.clone();
       for (const p of parts) if (!p.accessory && !p.data.is_cassette && p.data.authoritativeBounds) body.union(bounds(p));
       const crossZ = Math.max(clear.z, body.max.z - seat.min.z + 2);
@@ -120,14 +124,15 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
     if (phase === "resting") return glide.step(dt);
     if (phase === "dragging") return;
     if (!state.door && (phase === "opening" || phase === "aligning" || phase === "seating")) return cancel();
-    const {shell, clear} = layout();
+    const {clear} = layout();
     if (phase === "opening") {
       if (!doorOpen()) return;
       if (inserting) {
         enter("aligning", "Aligning the cassette above the spindles.");
       } else {
         // An ejected cassette already has part of its lift behind it.
-        offset.subVectors(shell.baseP, shell.poses.stop.p);
+        const contact = parts.find(p => p.data.ejectContact)?.data.ejectContact;
+        offset.set(0, 0, cassetteLift(contact, ejectTravel(state)));
         enter("lifting", "Lifting the cassette off the spindles.");
         dispatch({type:"cassette", inserted:false});
         fit();
@@ -146,7 +151,7 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
         if (slide(start.clone().setZ(Math.max(start.z, clear.z)), .16)) openDoor();
         break;
       case "lifting":
-        if (slide(clear, .24)) enter("moving", "Moving the cassette beside the player.");
+        if (slide(clear, .5)) enter("moving", "Moving the cassette beside the player.");
         break;
       case "moving":
       case "aligning": {
@@ -168,7 +173,7 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
       }
       case "seating":
         if (!doorOpen()) return cancel();
-        if (slide(zero, .24)) {
+        if (slide(zero, .5)) {
           // A slow or paused eject belongs to the previous load. Retire it
           // only on successful seating, leaving any ordinary STOP intact.
           if (state.stopCycle?.kind === "eject") cancelStopCycle(state);
@@ -224,8 +229,16 @@ export function createCassetteHandling({$, state, stage, parts, reducedMotion, i
     phase = "resting";
     request(true);
   }
-  return {rest, offset, placeRest, step, sync, request, grab, move, release, cancel,
+  const passing = () => phase === "lifting" || phase === "seating";
+  // Start from the seated pose, not from an EJECT that this very frame ended.
+  function seat(p) { p.baseP.copy(p.poses.stop.p); p.baseQ.copy(p.poses.stop.q); }
+  function carry(p) {
+    if (passing()) releaseCassette(p.group.position, p.group.quaternion, offset.z);
+    else p.group.position.add(offset);
+  }
+  return {rest, offset, placeRest, step, seat, carry, sync, request, grab, move, release, cancel,
     get moving() { return busy() || glide.moving; },
     get active() { return active(); }, get eligible() { return eligible(); }, get busy() { return busy(); },
+    get lift() { return passing() ? offset.z : 0; },
     get phase() { return phase; }, get target() { return target; }, get doorOpen() { return doorOpen(); }};
 }

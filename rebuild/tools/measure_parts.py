@@ -1,4 +1,4 @@
-"""Measures every part of the model as built: size, longest length, volume, and whether it is one closed solid.
+"""Measures every part of the model as built: size, longest length, volume, and topology of its declared shells.
 
 A Blender stage of "npm run build". Reads the part list the export stage wrote (inventory.json) and
 never saves the Blender file. Lengths are in mm along the model's own axes:
@@ -10,7 +10,7 @@ import sys, json
 import bpy, bmesh
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_io import OUT, CONFIG, bound_native, write_json, prepare_exterior, exterior_tags
-from solid_measure import measure_solid
+from solid_measure import declared_shells, measure_solid
 
 MM = 1000.0          # the Blender file is in metres
 WELD = 1e-6          # 0.001 mm: joins vertices that were split only for shading
@@ -34,16 +34,16 @@ depsgraph = bpy.context.evaluated_depsgraph_get()
 
 def measure(names):
     objects = [bpy.data.objects[n] for n in names if n in bpy.data.objects and bpy.data.objects[n].type == 'MESH']
-    solid = [o for o in objects if not o.name.startswith('ART ')]          # lettering is surface artwork, not a solid
+    solid = [o for o in objects if not o.name.startswith('ART ') and not o.get('surface_artwork')]   # print and paint, not a solid
     report = {'blender_objects': len(objects), 'lettering_objects': len(objects) - len(solid)}
-    if not solid: return {**report, 'closed_solid': False, 'why_not_closed': 'no solid geometry'}
-    bm = bmesh.new()
+    if len(objects) != len(names): raise ValueError('Missing mesh in part inventory')
+    pieces = []
     for obj in solid:
         evaluated = obj.evaluated_get(depsgraph); mesh = evaluated.to_mesh()
-        mesh.transform(evaluated.matrix_world); bm.from_mesh(mesh); evaluated.to_mesh_clear()
-    bodies = max((int(o.get('closed_shells', 1)) for o in solid), default=1)   # several closed bodies by design
-    report.update(measure_solid(bm, MM, WELD, bodies))
-    bm.free()
+        mesh.transform(evaluated.matrix_world); piece = bmesh.new(); piece.from_mesh(mesh); pieces.append(piece); evaluated.to_mesh_clear()
+    bodies = declared_shells(solid)
+    report.update(measure_solid(pieces, MM, WELD, bodies))
+    for piece in pieces: piece.free()
     return report
 
 # A part is measured as the default exterior version shows it. A part whose lettering differs between
@@ -63,4 +63,4 @@ for owner in inventory['owners']:
             by_version[version][owner['part_id']] = cache[shown]
 write_json(OUT / 'part-measurements.json', {'native_sha256': digest, 'units': 'mm', 'axes': 'X across the front, Y front to back, Z along the body', 'parts': parts, 'exterior': by_version})
 closed = sum(1 for p in parts.values() if p['closed_solid'])
-print('MEASURED', len(parts), 'parts;', closed, 'are one closed solid,', len(parts) - closed, 'are not')
+print('MEASURED', len(parts), 'parts;', closed, 'pass the default topology check,', len(parts) - closed, 'fail')

@@ -6,16 +6,18 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {KIT, ROOT, hash} from '../tools/integrity.mjs';
 
-if (!process.env.PTP_INTEGRITY_FIXTURE) {
+// Only the copy made below may be changed. An argument selects it, since an environment variable can be inherited by accident.
+if (process.argv[2] !== '--fixture') {
   const fixture = await mkdtemp(path.join(await realpath(tmpdir()), 'ptp-integrity-'));
   try {
     await cp(KIT, fixture, {recursive: true, filter: p => !['.git', 'node_modules', 'build', '.ptp-build.lock'].includes(path.basename(p)) && !path.basename(p).startsWith('.view.')});
     await cp(path.join(ROOT, 'node_modules'), path.join(fixture, 'rebuild/node_modules'), {recursive: true});
-    const result = spawnSync(process.execPath, [path.join(fixture, 'rebuild/tests/test_build_integrity.mjs')], {env: {...process.env, PTP_INTEGRITY_FIXTURE: '1'}, encoding: 'utf8', maxBuffer: 4 * 1024 ** 2});
+    const result = spawnSync(process.execPath, [path.join(fixture, 'rebuild/tests/test_build_integrity.mjs'), '--fixture'], {encoding: 'utf8', maxBuffer: 4 * 1024 ** 2});
     assert.equal(result.status, 0, result.stdout + result.stderr);
     process.stdout.write(result.stdout);
   } finally { await rm(fixture, {recursive: true, force: true}); }
 } else {
+  assert(path.dirname(KIT) === await realpath(tmpdir()) && path.basename(KIT).startsWith('ptp-integrity-'), 'This half changes the kit it runs in, so it runs only in the temporary copy');
   const {buildView} = await import('../tools/build.mjs');
   const {checkKit} = await import('../tools/check.mjs');
   const {fingerprintView, describeChanges} = await import('../tools/compare.mjs');

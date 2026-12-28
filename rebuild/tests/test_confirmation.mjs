@@ -57,7 +57,9 @@ const waiting = copy(diameter); delete waiting.bound_to;
 result = levelsOf({checklists: {SHAFT: {features: ['diameter'], reviewed: 'maintainer'}}, assessments: [waiting]});
 assert.equal(result.get('SHAFT').level, 1); assert.match(feature(result, 'SHAFT', 'diameter').why.join(' '), /not yet accepted/);
 // The accepted measurement is kept when the model disagrees: the record is untouched, only the level drops.
-assert.equal(made('A-3', 'WHEEL', 'diameter', 4, 'wheel.diameter', [13]).bound_to.target, targetDefinition(targetFile.targets[4]));
+const kept = {checklists: wheel, assessments: [made('A-3', 'WHEEL', 'diameter', 4, 'wheel.diameter', [13])]}, asWritten = copy(kept);
+assert.equal(levelsOf(kept).get('WHEEL').level, 1); assert.deepEqual(kept, asWritten, 'working out the levels changes no record');
+assert.equal(kept.assessments[0].bound_to.target, targetDefinition(targetFile.targets[4]));
 
 // Fingerprints: a change of shape, position or motion means reassessment; a change of name or grouping does not.
 const one = {checklists: {SHAFT: {features: ['diameter'], reviewed: 'maintainer'}}, assessments: [diameter]};
@@ -71,6 +73,12 @@ const renamed = copy(fingerprints); renamed.parts.SHAFT.other = 'renamed';
 assert.equal(levelsOf(one, renamed).get('SHAFT').level, 4, 'a name or grouping change does not invalidate');
 const removed = copy(fingerprints); delete removed.parts.SHAFT;
 assert.match(feature(levelsOf(one, removed), 'SHAFT', 'diameter').why.join(' '), /no longer in the model/);
+// An acceptance counts only if it holds a fingerprint of every part it rests on.
+for (const level of [2, 4]) for (const [what, bound] of [['empty', {}], ['no fingerprints', {parts: {}}], ['nothing but the target', {parts: {}, target: diameter.bound_to.target}], ['another part', {...diameter.bound_to, parts: {WHEEL: print(2)}}], ['an empty fingerprint', {...diameter.bound_to, parts: {SHAFT: {}}}], ['a word', 'yes']]) {
+  const claim = {...diameter, level, bound_to: bound}; if (level === 2) delete claim.target;
+  result = levelsOf({...one, assessments: [claim]});
+  assert.equal(result.get('SHAFT').level, 1, 'level ' + level + ' with ' + what); assert.match(feature(result, 'SHAFT', 'diameter').why.join(' '), /does not cover SHAFT|since this was accepted/);
+}
 // A redefined target means reassessment, even if the model still passes; a reworded basis does not.
 const redefined = copy(targetFile); redefined.targets[0].tol = 0.1;
 assert.equal(levelsOf(one, fingerprints, redefined, runChecks(redefined, measured)).get('SHAFT').level, 1);
@@ -78,6 +86,7 @@ const reworded = copy(targetFile); reworded.targets[0].basis = 'said differently
 assert.equal(levelsOf(one, fingerprints, reworded, runChecks(reworded, measured)).get('SHAFT').level, 4);
 // A relation between parts is tied to both of them.
 const relation = copy(targetFile); relation.targets[0].parts = ['SHAFT', 'WHEEL'];
+assert.match(feature(levelsOf(one, fingerprints, relation, runChecks(relation, measured)), 'SHAFT', 'diameter').why.join(' '), /does not cover WHEEL/, 'an acceptance from before the target named a second part');
 assert.deepEqual(Object.keys(bindingFor({id: 'A-9', part: 'SHAFT', feature: 'diameter', level: 4, target: 'shaft.diameter', issues: [1]}, {...state, targetFile: relation}).parts), ['SHAFT', 'WHEEL']);
 
 // Conflicting measurements of one feature stay separate and neither counts; agreeing ones both count.

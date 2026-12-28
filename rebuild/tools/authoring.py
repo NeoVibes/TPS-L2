@@ -49,7 +49,6 @@ def assign_part(obj,registry_path,part_id=None,*,prefix="PRT"):
   if not re.fullmatch(r'[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*',prefix):raise ValueError('Prefix must use uppercase letters, digits and optional hyphen-separated labels.')
   suffixes=[i[len(prefix)+1:] for i in reserved if isinstance(i,str) and i.startswith(prefix+'-') and i[len(prefix)+1:].isdigit()]
   width=max([len(x) for x in suffixes],default=6);n=max([int(x) for x in suffixes],default=0)+1
-  while f'{prefix}-{n:0{width}}' in reserved:n+=1
   part_id=f'{prefix}-{n:0{width}}'
  if not ID_PATTERN.fullmatch(part_id):raise ValueError('Use an uppercase hyphen-separated permanent identity, for example PRT-000001.')
  if part_id in reserved:raise ValueError(f'{part_id} was already issued or reserved. Choose a new permanent identity.')
@@ -110,10 +109,12 @@ def add_ledger_row(part_id,ledger_path,registry_path,basis='model only',note='')
  edit_ledger(ledger_path,add);return added[0]
 
 def show_in_versions(obj,versions):
- """Show an attached lettering piece only in the named exterior versions (for example ['early']).
- Sets its exterior_versions tag and the two visibility drivers that follow the controller's choice."""
+ """Show an attached piece only in the named exterior versions (for example ['early']).
+ Sets its exterior_versions tag and the two visibility drivers that follow the controller's choice.
+ A part itself may belong to some versions only when attached bodies, marked version_body, stand in for it in the others."""
  from build_io import EXTERIOR_PROPERTY,CONFIG
- if obj.get('release_role')!='geometry' or not obj.get('owner_part_id'):raise ValueError(f'{obj.name}: attach it to a part first (attach_geometry); a part itself cannot belong to a version.')
+ bodies=[o for o in bpy.data.objects if o.get('version_body') and o.get('owner_part_id')==obj.get('part_id')] if obj.get('release_role')=='part' else []
+ if not bodies and (obj.get('release_role')!='geometry' or not obj.get('owner_part_id')):raise ValueError(f'{obj.name}: attach it to a part first (attach_geometry); a part itself cannot belong to a version.')
  controller=next((o for o in bpy.data.objects if o.get('controller_id')==CONFIG['controllers']['transport']),None)
  if controller is None or EXTERIOR_PROPERTY not in controller.keys():raise ValueError(f'The transport controller has no "{EXTERIOR_PROPERTY}" choice.')
  offered=[item[0].lower() for item in sorted(controller.id_properties_ui(EXTERIOR_PROPERTY).as_dict()['items'],key=lambda item:item[-1])]

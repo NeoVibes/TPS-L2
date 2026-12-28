@@ -22,7 +22,7 @@ class Context {
 class Media {
   static block = false; static made = [];
   constructor(url) { this.src = url; this.paused = true; this.currentTime = 0; this.duration = NaN; this.playbackRate = 1; this.seeking = false; this.preservesPitch = true; Media.made.push(this); }
-  play() { if (Media.block) return Promise.reject(new Error('NotAllowedError')); this.paused = false; this.plays = (this.plays || 0) + 1; return Promise.resolve(); }
+  play() { this.attempts = (this.attempts || 0) + 1; if (Media.block) return Promise.reject(new Error('NotAllowedError')); this.paused = false; this.plays = (this.plays || 0) + 1; return Promise.resolve(); }
   pause() { this.paused = true; }
   set playbackRate(v) { if (v < MUSIC_MIN_RATE) throw new Error('NotSupportedError'); this._rate = v; } get playbackRate() { return this._rate; }
   removeAttribute() { this.src = ''; } load() {}
@@ -138,7 +138,7 @@ for (const [name, after] of [['STOP', s => act(s, 'transport', {mode: 'stop'})],
 { const {audio} = setup(), s = playing(); Media.block = true;
   await audio.enable(s); await tick(); audio.sync(s); await tick(); await tick();
   assert.equal(audio.status.state, 'blocked'); assert.match(audio.status.message, /choose Mute, then the music again/); assert.equal(s.mode, 'play');
-  const el = element(); audio.sync(s); audio.sync(s); await tick(); assert.equal(el.plays || 0, 0, 'no retry by itself');
+  const el = element(), attempts = el.attempts; assert(attempts > 0, 'the start was tried'); audio.sync(s); audio.sync(s); await tick(); assert.equal(el.attempts, attempts, 'no retry by itself');
   Media.block = false; await audio.enable(s); await tick(); audio.sync(s); await tick(); assert.equal(el.paused, false); await audio.dispose(); }
 
 // A missing file: a clear error with its two ways out; the tone still plays.

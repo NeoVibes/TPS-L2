@@ -27,7 +27,7 @@ const SPRINGS = ['JCK-21', 'JCK-22', 'JCK-23', 'JCK-24'], STEPS = Array.from({le
 function chunks(id, place, plugs) {
   const p = parts.get(id), [t, q, s] = place || p.poses.stop, m = new Matrix4().compose(new V(...t), new Quaternion(...q), new V(...s)), out = [];
   for (const chunk of p.meshes) {
-    if (chunk.versions) continue;   // lettering that only some exterior versions show
+    if (chunk.versions && !chunk.versions.includes(model.exterior.default)) continue;   // what only other exterior versions show
     const pos = new Float32Array(raw.buffer, raw.byteOffset + chunk.p[0], chunk.p[1]), ids = new Uint32Array(raw.buffer, raw.byteOffset + chunk.i[0], chunk.i[1]);
     const targets = chunk.deformation?.targets || [];
     const weights = targets.map(target => { const plug = target.plug, motion = plug && plugs?.[plug.accessory];
@@ -90,7 +90,7 @@ for(const {value:t} of curve.samples) {
   assert(!(normal && supplied) && !pair(leaf,barrel) && !pair(pin,barrel),'DC polarity or backfeed at '+t);
 }
 console.log('DC changeover:',curve.samples.length,'positions, battery opens at',release.toFixed(4));
-const failures = [], cords = {}; let checks = 0, deepest = 0;
+const failures = []; let checks = 0, deepest = 0;
 const fail = (...what) => failures.push(what.join(' '));
 
 for (const [key, plug] of Object.entries(PLUGS)) {
@@ -118,7 +118,6 @@ for (const [key, plug] of Object.entries(PLUGS)) {
       const bend = Math.min(...radii(C.slice(1)));
       if (Math.abs(length - restTail) > .005 * cord.lengthMm) fail(key, state, t, 'cord length changes', (length - restTail).toFixed(3));
       if (bend < 3 * width) fail(key, state, t, 'cord bends', bend.toFixed(2), 'tighter than', (3 * width).toFixed(2));
-      (cords[key + '/' + state] ||= []).push({t, lengthChangeMm: +(length - restTail).toFixed(3), tightestBendMm: +bend.toFixed(2)});
       // what the moving parts may meet: the player nearby, the socket springs as the plug deflects them, the
       // accessory's own resting parts, and the rest of the cord (not where the end joins it)
       const bodies = [...plugChunks.map(c => ({name: c.id, c, tree: treeOf([c])})), {name: cord.part + ' end', c: end, tree: treeOf([end], (a, b, c) => [a, b, c].every(i => ringOf(i) >= 2))}];

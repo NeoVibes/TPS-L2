@@ -79,7 +79,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       /^(?:MTR|BLT|DRV|CAM|CLT|FWD|LVB|FCL|FCR|FRL|HDC|JNT|RLC|STF|STP|SWT|SBT|LCK)-/.test(id) ||
       /^MEDIA-00[3-6]$/.test(id) || /^CTL-0[1-4]$/.test(id) || /^BAY-0[2356]/.test(id) || /^MEC-/.test(id) || ['RET-105','RET-106','THR-020'].includes(id));
     if (!ids.includes("MEC-011")) return null;
-    if (state.tapeSide) return {partIds:[...ids, "MEDIA-002", "BAY-010", "BAY-011", "BAY-012"],
+    if (state.tapeSide) return {partIds:[...ids, "MEDIA-002", "BAY-010", "BAY-011"],
       focusPartId:"BAY-060", label:"Tape path",
       description:"The cassette shell is hidden. Follow the tape from the left reel, past the head and capstan, to the right reel."};
     if (state.boardsFitted) {
@@ -122,8 +122,7 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
   async function focusContext(key, partId = null, preset = null) {
     if (state.graphicsUnavailable) return;
     const { scene } = stage;
-    let context = contextFor(key);
-    if (!context) return;
+    if (!contextFor(key)) return;
     const live = key === "transport";
     if (!live || state.view !== "assembled" || state.tour >= 0) reset(true);
     else {
@@ -132,10 +131,8 @@ export function createInspect({ $, state, parts, stage, packages, cam, views, cl
       state.subsystem = $("subsystem").value = "all";
       select(null);
     }
-    if (live && preset) {
-      for (const k of ["tapeSide","driveClose","boardsFitted"]) state[k] = preset[k];
-      context = transportContext();
-    }
+    if (live && preset) for (const k of ["tapeSide","driveClose","boardsFitted"]) state[k] = preset[k];
+    const context = contextFor(key);   // only now: the steps above change which parts the transport shows
     views.setUIMode(live || key === "ejectMechanism" ? "operate" : "inspect");
     state.contextIds = context.partIds;
     state.contextKey = key;

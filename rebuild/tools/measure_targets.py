@@ -10,6 +10,7 @@ the front-to-back axis, which every part in ROUND_PARTS does.
 """
 from pathlib import Path
 import ast, json, math, sys
+from collections import Counter
 import bpy, bmesh
 from mathutils import Quaternion, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -49,11 +50,21 @@ def meshes_of(part_id):
         if obj is not None and obj.type == 'MESH' and (not exterior['default'] or shown_by_default(obj, exterior)):
             yield name, obj
 
+def flatten_letters(me):
+    """The lid's pressed letters stand proud of its face. The body is measured to the face itself."""
+    level = Counter()
+    for f in me.polygons:
+        if f.normal.y < -0.999: level[round(f.center.y * MM, 1)] += f.area
+    face = max(level, key=level.get); flat = min(f.center.y for f in me.polygons if f.normal.y < -0.999 and abs(f.center.y * MM - face) < 0.06)
+    for v in me.vertices: v.co.y = max(v.co.y, flat)
+
 def world_bmesh(objs):
     bm = bmesh.new()
     for obj in objs:
         ev = obj.evaluated_get(dg); me = ev.to_mesh()
-        me.transform(ev.matrix_world); bm.from_mesh(me); ev.to_mesh_clear()
+        me.transform(ev.matrix_world)
+        if obj.get('part_id') == 'EXT-030': flatten_letters(me)
+        bm.from_mesh(me); ev.to_mesh_clear()
     return bm
 
 def bounds(bm):
@@ -76,13 +87,20 @@ if bm.verts:
     result['exterior'] = {'parts': ext, 'union': bounds(bm), 'front_face_x': [round(min(v.co.x for v in bm.verts) * MM, 3), round(max(c.x for c in face) * MM, 3)]}
 else: result['exterior'] = {'parts': ext, 'union': None, 'front_face_x': None}
 bm.free()
-for part_id in ('BAY-010', 'MEDIA-001', 'MEDIA-002', 'BAY-071', 'BAY-073'):
+for part_id in ('BAY-010', 'MEDIA-001', 'MEDIA-002', 'BAY-071', 'BAS-001'):
     bm = world_bmesh([o for n, o in meshes_of(part_id)]); result['exterior'][part_id] = bounds(bm); bm.free()
+# The control base's front rail, left of the levers: how far its outer edge reaches toward the headphone end.
+if 'BAS-001' in owners:
+    bm = world_bmesh([o for n, o in meshes_of('BAS-001')]); pts = [v.co * MM for v in bm.verts]; bm.free()
+    front = min(q.y for q in pts); result['exterior']['top_rail_outer_z'] = round(max(q.z for q in pts if q.y < front + 0.5 and q.x < 10.0), 3)
 # The lid's end flaps: how far each folds in from the lid's front face (away from the hinge side, whose curl reaches further).
 if 'EXT-030' in owners:
     bm = world_bmesh([o for n, o in meshes_of('EXT-030') if not n.startswith('ART ')]); pts = [v.co * MM for v in bm.verts]; bm.free()
     front, x0, z0, z1 = min(q.y for q in pts), min(q.x for q in pts), min(q.z for q in pts), max(q.z for q in pts)
     reach = lambda inside: round(max(q.y for q in pts if inside(q) and q.x > x0 + 3.0) - front, 4)
+    # The fine line pressed round the window: the floor of its groove, clear of the lid's rounded edges.
+    x1 = max(q.x for q in pts); groove = [q for q in pts if 0.10 < q.y - front < 0.20 and x0 + 5 < q.x < x1 - 5 and z0 + 5 < q.z < z1 - 5]
+    result['exterior']['window_line'] = [[round(min(q[i] for q in groove), 3) for i in range(3)], [round(max(q[i] for q in groove), 3) for i in range(3)]] if groove else None
     result['exterior']['lid_flaps'] = {'top': reach(lambda q: q.z > z1 - 0.7), 'bottom': reach(lambda q: q.z < z0 + 0.7)}
 
 # The pivots the motion rig turns things on, and the centres and sizes of the round parts.
@@ -150,18 +168,17 @@ if 'SBT-010' in owners and 'SBT-011' in owners and result['pivots'].get('s_gear_
     med = lambda xs: sorted(xs)[len(xs) // 2]; inner, outer = med([min(r) for r in sectors.values()]), med([max(r) for r in sectors.values()])
     felt = [math.hypot(q[0] - ax[0], q[2] - ax[2]) for q in points_of('SBT-011')[0]]
     result['back_tension'] = {'wire': round(outer - inner, 4), 'mean_coil': round(outer + inner, 4), 'height': round(max(q[1] for q in pts) - min(q[1] for q in pts), 4), 'felt_radius': [round(min(felt), 4), round(max(felt), 4)]}
-# Lever (B)'s spring at rest: its two ends (the hook in lever (B) is the one nearer FR gear B's axis) and, over its coiled middle, the wire
-# and mean coil from the least and greatest distance to its axis.
+# Lever (B)'s spring at rest: the two places its hooks hold, as the viewer uses them, and, over the middle of its coils, the wire and
+# mean coil from the least and greatest distance to the line between them.
 if 'FRL-021' in owners and result['pivots'].get('fr_gear_b'):
-    pts = points_of('FRL-021')[0]; bx = result['pivots']['fr_gear_b']; n_ = len(pts)
-    mx, mz, my = sum(q[0] for q in pts) / n_, sum(q[2] for q in pts) / n_, sum(q[1] for q in pts) / n_      # the axis: through the centroid along the principal direction
-    sxx = sum((q[0] - mx) ** 2 for q in pts); szz = sum((q[2] - mz) ** 2 for q in pts); sxz = sum((q[0] - mx) * (q[2] - mz) for q in pts)
-    th = 0.5 * math.atan2(2 * sxz, sxx - szz); ux, uz = math.cos(th), math.sin(th)
-    along = [(q[0] - mx) * ux + (q[2] - mz) * uz for q in pts]; s0, s1 = min(along), max(along); radial = []
-    for q, s_ in zip(pts, along):
-        if s0 + 1.2 < s_ < s1 - 1.2: radial.append(math.hypot(-(q[0] - mx) * uz + (q[2] - mz) * ux, q[1] - my))
-    ends = sorted([(mx + ux * s0, mz + uz * s0), (mx + ux * s1, mz + uz * s1)], key=lambda q: math.hypot(q[0] - bx[0], q[1] - bx[2]))
-    result['lever_b_spring'] = {'hook': [round(c, 4) for c in ends[0]], 'post': [round(c, 4) for c in ends[1]], 'wire': round(max(radial) - min(radial), 4), 'mean_coil': round(max(radial) + min(radial), 4)}
+    obj = next(o for _, o in meshes_of('FRL-021') if o.get('motion_articulation')); held = json.loads(obj['motion_articulation'])
+    post, hook = [obj.matrix_world @ Vector(held[k]) * MM for k in ('post', 'hook')]; run = hook - post; length = run.length; run = run / length
+    mid = [p for p in (Vector(q) for q in points_of('FRL-021')[0]) if 0.3 < (p - post).dot(run) / length < 0.7]; off = [(p - post) - run * (p - post).dot(run) for p in mid]
+    centre = Vector([(min(p[i] for p in off) + max(p[i] for p in off)) / 2 for i in range(3)])
+    bands = {}
+    for p in off: bands.setdefault(int(math.degrees(math.atan2((p - centre).y, (p - centre).x)) // 10), []).append((p - centre).length)
+    middle = lambda xs: sorted(xs)[len(xs) // 2]; inner, outer = middle([min(r) for r in bands.values()]), middle([max(r) for r in bands.values()])
+    result['lever_b_spring'] = {'hook': [round(hook.x, 4), round(hook.z, 4)], 'post': [round(post.x, 4), round(post.z, 4)], 'depth': round(post.y, 4), 'wire': round(outer - inner, 4), 'mean_coil': round(outer + inner, 4)}
 for part_id in ('STP-010', 'STP-011', 'RLC-030'):                      # posts measured about their own centres
     if part_id not in owners: continue
     pts = points_of(part_id)[0]; cx, cz = (min(q[0] for q in pts) + max(q[0] for q in pts)) / 2, (min(q[2] for q in pts) + max(q[2] for q in pts)) / 2; levels = {}
@@ -214,7 +231,7 @@ if all(p in owners for p in ('BAT-001', 'BAT-010', 'BAT-011', 'BAT-020', 'BAT-02
             ev.to_mesh_clear()
     T = np.concatenate(tris); room = []
     for c in axes:
-        best = 99.0
+        best = float('inf')
         for x0 in np.arange(lo_x, hi_x + 1e-9, 1.0):
             s_ = T[:, :, 0] - x0; cross = ~((s_ > 0).all(1) | (s_ < 0).all(1)); P, S = T[cross], s_[cross]; pts = []
             for i, j in ((0, 1), (1, 2), (2, 0)):
@@ -226,7 +243,7 @@ if all(p in owners for p in ('BAT-001', 'BAT-010', 'BAT-011', 'BAT-020', 'BAT-02
                 if not len(A): continue
                 D = B - A; L = (D * D).sum(1); t_ = np.clip(((np.array(c) - A) * D).sum(1) / np.where(L == 0, 1, L), 0, 1); near = A + D * t_[:, None]
                 best = min(best, float(np.sqrt(((near - np.array(c)) ** 2).sum(1)).min()))
-        room.append(round(best, 4))
+        room.append(round(best, 4) if math.isfinite(best) else None)                               # None: no section met anything, so nothing was measured
     result['battery'] = {'axes_yz': [[round(a, 3) for a in c] for c in axes], 'positive_face': round(face, 4), 'free_radius': room,
                          'spring_tips': [round(max(q[0] for q in sp), 4) for sp in springs], 'spring_bases': [round(min(q[0] for q in sp), 4) for sp in springs]}
 
@@ -235,14 +252,17 @@ if all(p in owners for p in ('BAT-001', 'BAT-010', 'BAT-011', 'BAT-020', 'BAT-02
 exported = json.loads((OUT / 'model.json').read_text())
 if exported['source_sha256'] != digest:
     raise RuntimeError('The exported poses belong to a different Blender file.')
-cover = next((p for p in exported['parts'] if p['id'] == 'EXT-040'), None)
-if cover:
-    def cover_rotation(pose):
-        x, y, z, w = cover['poses'][pose][1]
-        return Quaternion((w, x, y, z)).normalized()
-    travel = cover_rotation('battery_open') @ cover_rotation('stop').inverted()
-    edge = travel @ Vector((0, 1, 0))
-    result['battery_open_deg'] = round(math.degrees(math.atan2(-edge.z, edge.y)), 4)
+def opening(part_id, pose):
+    cover = next((p for p in exported['parts'] if p['id'] == part_id), None)
+    if cover is None: return None
+    turned, shut = (Quaternion((q[3], q[0], q[1], q[2])).normalized() for q in (cover['poses'][k][1] for k in (pose, 'stop')))
+    return turned @ shut.inverted()
+travel = opening('EXT-040', 'battery_open')
+if travel:
+    edge = travel @ Vector((0, 1, 0)); result['battery_open_deg'] = round(math.degrees(math.atan2(-edge.z, edge.y)), 4)
+travel = opening('EXT-030', 'open')                    # the lid turns about the player's height, outward
+if travel:
+    edge = travel @ Vector((1, 0, 0)); result['lid_open_deg'] = round(math.degrees(math.atan2(edge.z, edge.x)), 4)
 
 # The tape's band across its width (the cassette's tape pack) and the bands of what it runs over at the head end: pinch roller, capstan,
 # head face, tape guide (along Y, at rest; nothing here moves along Y).
@@ -426,8 +446,8 @@ if ctrl is not None and all(p in owners for p in ('FCR-001', 'FCR-002', 'FRL-014
         ctrl['Transport'] = mode; ctrl.update_tag(); bpy.context.scene.frame_set(0); bpy.context.view_layer.update(); dgm = bpy.context.evaluated_depsgraph_get()
         def verts(part_id, keep=lambda name: True):
             return [obj.evaluated_get(dgm).matrix_world @ v.co * MM for name, obj in meshes_of(part_id) if keep(name) for v in obj.data.vertices]
-        def section(part_id, y0=5.8):                                                                 # the lever cut at mid-lug height, as segments in (X, Z)
-            segs = []
+        def section(part_id):                                                                         # the lever cut 0.4 below the tips of the posts, at mid-lug height, as segments in (X, Z)
+            segs = []; y0 = max(q.y for q in verts('FRL-014')) - 0.4
             for name, obj in meshes_of(part_id):
                 ev = obj.evaluated_get(dgm); me = ev.to_mesh(); me.calc_loop_triangles(); W = [ev.matrix_world @ v.co * MM for v in me.vertices]
                 for t in me.loop_triangles:
@@ -444,11 +464,11 @@ if ctrl is not None and all(p in owners for p in ('FCR-001', 'FCR-002', 'FRL-014
         for ring in (tops[:half], tops[half:]):
             c = (sum(q.x for q in ring) / len(ring), sum(q.z for q in ring) / len(ring)); posts.append((c, max(math.hypot(q.x - c[0], q.z - c[1]) for q in ring)))
         gaps = lambda pid: [round(min(seg_dist(c, a_, b_) for a_, b_ in levers[pid]) - r, 4) for c, r in posts]
-        pin = [q for q in verts('FRL-011') if q.y < 2.12]; pc = (sum(q.x for q in pin) / len(pin), sum(q.z for q in pin) / len(pin)); pr = max(math.hypot(q.x - pc[0], q.z - pc[1]) for q in pin)
+        pin = [q for q in verts('FRL-011') if q.y > 3.2]; pc = ((min(q.x for q in pin) + max(q.x for q in pin)) / 2, (min(q.z for q in pin) + max(q.z for q in pin)) / 2); pr = max(math.hypot(q.x - pc[0], q.z - pc[1]) for q in pin)
         walls = []
-        for name, obj in meshes_of('FRL-002'):
+        for name, obj in meshes_of('FRL-010'):
             ev = obj.evaluated_get(dgm); w = [ev.matrix_world @ v.co * MM for v in obj.data.vertices]; top = max(q.y for q in w)
-            walls += [((w[a].x, w[a].z), (w[b].x, w[b].z)) for a, b in (e.vertices for e in obj.data.edges) if w[a].y > top - 0.01 and w[b].y > top - 0.01]
+            walls += [((w[a].x, w[a].z), (w[b].x, w[b].z)) for a, b in (e.vertices for e in obj.data.edges) if w[a].y > top - 0.01 and w[b].y > top - 0.01 and math.hypot(w[a].x - pc[0], w[a].z - pc[1]) < 6]
         bar = verts('FRL-010')
         result['ff_rew'][label] = {'ff_cam_to_posts': gaps('FCR-001')[::-1], 'rew_cam_to_posts': gaps('FCR-002'),
                                    'pin_to_slot_wall': round(min(seg_dist(pc, a, b) for a, b in walls) - pr, 4),

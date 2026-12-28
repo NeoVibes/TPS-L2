@@ -1,6 +1,6 @@
 piece,part_ids,name,sony_entry,sony_view,sits_on,shape_from,basis,note
-P-0001,AA-001,,,,,,,
-P-0002,AA-002,,,,,,,
+P-0001,AA-001,,,,,,,"Sits 1.6 mm further in, clear of the cassette. An estimate."
+P-0002,AA-002,,,,,,,"Sits 1.6 mm further in, clear of the cassette. An estimate."
 P-0003,AC31-001,,,,,,model only,"Part of the AC-31 adapter, an accessory sold separately; the TPS-L2 manual does not list it."
 P-0004,AC31-002,,,,,,model only,"Part of the AC-31 adapter, an accessory sold separately; the TPS-L2 manual does not list it."
 P-0005,AC31-003,,,,,,model only,"Part of the AC-31 adapter, an accessory sold separately; the TPS-L2 manual does not list it."
@@ -13,44 +13,40 @@ P-0011,AC31-009,,,,,,model only,"Part of the AC-31 adapter, an accessory sold se
 P-0012,AC31-010,,,,,,model only,"Part of the AC-31 adapter, an accessory sold separately; the TPS-L2 manual does not list it."
 P-0013,AC31-011,,,,,,model only,"Part of the AC-31 adapter, an accessory sold separately; the TPS-L2 manual does not list it."
 P-0014,AC31-012,,,,,,model only,"Part of the AC-31 adapter, an accessory sold separately; the TPS-L2 manual does not list it."
-P-0015,BAS-001,,,,,,,"The hole under SCR-F01 and a 1.7 mm hole at X -39.4, Z 62.0 have nothing in them, and the chassis beneath has no hole; see also P-0565. The rail steps around the switch and has a local relief for the stop spring. Both contours are estimates."
-P-0016,BAS-013,,,6-1 C3,"holds BAS-001, into its side",,,"The control base's other screw, the vertical one (6-1 C2), is to make."
-P-0017,BAT-001,,,,,,,
-P-0018,BAT-010,,,,,,,
-P-0019,BAT-011,,,,,,,
-P-0020,BAT-020,,,,,,,
-P-0021,BAT-021,,,,,,,
-P-0022,BAT-022,,,,,,,
-P-0023,BAT-030,,,,,,,
+P-0015,BAS-001,,,,,,,"One moulding, read from five photos of two loose bases and placed from nine views of four players. The well for its silver screw is 2.85 mm wide. Hidden ribs and depths are estimates. A second loose player reads 0.55 mm lower at this end. The foot at the far end stands on the chassis and is 1.45 mm thick, from two readings of installed players. Its raised ring is from a loose base."
+P-0016,BAS-013,,,6-1 C3,"holds BAS-001, into its side",,,"The control base's other screw, the vertical one (6-1 C2), is to make. Placed at the tapped hole in the control bracket's fold-down tab, read from one player."
+P-0017,BAT-001,,,,,,,"Trimmed to clear the liner, the cassette's raised part and the head carriage. Its contact slots follow the cells."
+P-0018,BAT-010,,,,,,,Moved in 1.6 mm with the cells. An estimate.
+P-0019,BAT-011,,,,,,,Moved in 1.6 mm with the cells. An estimate.
+P-0020,BAT-020,,,,,,,Moved in 1.6 mm with the cells. An estimate.
+P-0021,BAT-021,,,,,,,Moved in 1.6 mm with the cells. An estimate.
+P-0022,BAT-022,,,,,,,Moved in 1.6 mm with the cells. An estimate.
+P-0023,BAT-030,,,,,,,Moved with the cells. An estimate.
 P-0024,BAT-050,,,6-1 A2,"holds BAT-001, over BAT-052",,,
 P-0025,BAT-051,,,6-1 A2,holds BAT-001,,,
 P-0026,BAT-052,,,6-1 A2,under BAT-050,,,
-P-0027,BAT-060,,,,,,,
-P-0028,BAT-061,,,,,,,
-P-0029,BAY-010,,,,,,,"A 2.1 mm hole runs straight through BAY-010, BAT-001 and MEC-001 at X -39.0, Z -50.5 (model frame, mm, rest pose) with nothing in it; Sony's views do not show what goes there."
+P-0027,BAT-060,,,,,,,Moved in 1.6 mm with the cells. An estimate.
+P-0028,BAT-061,,,,,,,Moved in 1.6 mm with the cells. An estimate.
+P-0029,BAY-010,,,,,,photo: two units,"A 2.1 mm hole runs straight through BAY-010, BAT-001 and MEC-001 at X -39.0, Z -50.5 (model frame, mm, rest pose) with nothing in it; Sony's views do not show what goes there. End edge trimmed 0.15 to meet the control base. One pressed sheet with nine pads, a folded front opening and two hooks that hold the cassette's edge. Read from two installed players and one loose liner. Sheet 0.45 +/- 0.20 and pads 0.20 +/- 0.15 from a second reader."
 P-0030,BAY-011,,,,,,,
-P-0031,BAY-012,,,,,,model only,Sony lists no such plate; it may belong to the reel panel or the head board. Whether the real player has it as a separate plate is not settled.
-P-0032,BAY-020,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it. Stands for two pieces, the reel retainer and the reel table."
-P-0033,BAY-021,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
-P-0034,BAY-030,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
-P-0035,BAY-031,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
-P-0036,BAY-040,,,6-1 B2,holds BAY-010,,,Sony draws one here and its disassembly page (printed 6) names two; the model has four. Model length 2.9 to 4.3 mm against Sony's 1.6.
-P-0037,BAY-041,,,6-1 B2,holds BAY-010,,,Sony draws one here and its disassembly page (printed 6) names two; the model has four. Model length 2.9 to 4.3 mm against Sony's 1.6.
-P-0038,BAY-042,,,6-1 B2,holds BAY-010,,,Sony draws one here and its disassembly page (printed 6) names two; the model has four. Model length 2.9 to 4.3 mm against Sony's 1.6.
-P-0039,BAY-043,,,6-1 B2,holds BAY-010,,,Sony draws one here and its disassembly page (printed 6) names two; the model has four. Model length 2.9 to 4.3 mm against Sony's 1.6.
-P-0040,BAY-050,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
-P-0041,BAY-051,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
-P-0042,BAY-052,,,,,,,Taken as part of the flywheel 3-557-403-00: the capstan shaft is fixed in it.
-P-0043,BAY-053,,,,,,,Taken as part of the capstan sleeve ass'y X-3557-413-0.
-P-0044,BAY-060,,,,,,,
-P-0045,BAY-061,,,,,,,
-P-0046,BAY-070,,,,,,model only,"Sony lists no such piece. Probably moulded into the panel ass'y or the rear cabinet, which the model makes as separate parts."
-P-0047,BAY-071,,,,,,model only,"Sony lists no such piece. Probably moulded into the panel ass'y or the rear cabinet, which the model makes as separate parts."
-P-0048,BAY-072,,,,,,model only,"Sony lists no such piece. Probably moulded into the panel ass'y or the rear cabinet, which the model makes as separate parts."
-P-0049,BAY-073,,,,,,model only,"Sony lists no such piece. Probably moulded into the panel ass'y or the rear cabinet, which the model makes as separate parts."
-P-0050,BCL-010,,,6-1 A3,,,,"Sony draws a slotted arm here; the model's catch is a block. Same job and place, different shape."
-P-0051,BCL-020,,,6-1 A3,,,,Sony draws a hooked retainer held by a TA P2 x 5 screw; the model's is a slotted plate with no screw.
-P-0052,BCL-030,,,6-1 A3,,,,Sony draws a coil spring here; the model's is a one-turn torsion spring.
+P-0032,BAY-020,,,,,,photo: two units,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it. Stands for two pieces, the reel retainer and the reel table. Rim size and height read from photos."
+P-0033,BAY-021,,,,,,photo: two units,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it. Rim size and height read from photos."
+P-0034,BAY-030,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it. Tip height read from photos."
+P-0035,BAY-031,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it. Tip height read from photos."
+P-0036,BAY-040,,,6-1 B2,holds BAY-010,,,Sony draws one here and its disassembly page (printed 6) names two. Photos of two players and a loose liner show four and give the position. Length under the head is Sony's 1.6 mm. The well's depth is an estimate.
+P-0037,BAY-041,,,6-1 B2,holds BAY-010,,,Sony draws one here and its disassembly page (printed 6) names two. Photos of two players and a loose liner show four and give the position. Length under the head is Sony's 1.6 mm. The well's depth is an estimate.
+P-0038,BAY-042,,,6-1 B2,holds BAY-010,,,Sony draws one here and its disassembly page (printed 6) names two. Photos of two players and a loose liner show four and give the position. Length under the head is Sony's 1.6 mm. The well's depth is an estimate.
+P-0039,BAY-043,,,6-1 B2,holds BAY-010,,,Sony draws one here and its disassembly page (printed 6) names two. Photos of two players and a loose liner show four and give the position. Length under the head is Sony's 1.6 mm. The well's depth is an estimate.
+P-0040,BAY-050,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own. Level with the reel tips, as on one player. On a second player these pins are about 5.8 mm shorter."
+P-0041,BAY-051,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own. Level with the reel tips, as on one player. On a second player these pins are about 5.8 mm shorter."
+P-0042,BAY-052,,,,,,,"Taken as part of the flywheel 3-557-403-00: the capstan shaft is fixed in it. Depth read from photos of the bare mechanism, about 3 mm lower than before."
+P-0043,BAY-053,,,,,,,"Taken as part of the capstan sleeve ass'y X-3557-413-0. Depth read from photos of the bare mechanism, about 3 mm lower than before."
+P-0044,BAY-060,,,,,,,"Depth read from photos of the bare mechanism, about 3 mm lower than before. Its screws are about 3.7 mm further apart in the photos."
+P-0045,BAY-061,,,,,,photo: two units,"Depth read from photos of one bare mechanism, its place at rest from two complete players."
+P-0047,BAY-071,,,,,,photo: three units,Sony lists no such piece. A black box moulded with the battery case BAT-001: it stands through an opening in the liner and holds the head and the spring of the arm that stops the lid. Its outside is read from photos of three players and a video; the inside is partly an estimate.
+P-0050,BCL-010,,,,,,,The sliding catch of the battery cover. Photos of real players show it; Sony lists no such piece.
+P-0051,BCL-020,,,,,,,Sony lists no such piece. An estimate.
+P-0052,BCL-030,,,,,,,Sony lists no such piece. An estimate.
 P-0053,BLT-001,,,,,,,
 P-0054,BLT-002,,,,,,,
 P-0055,CAM-010,,,,,,,
@@ -99,7 +95,7 @@ P-0097,CAP-605,,,,,,,
 P-0098,CAP-606,,,,,,,
 P-0099,CAP-607,,,,,,,
 P-0100,CAP-801,,,,,,,
-P-0101,CAP-901,,,,,,,
+P-0101,CAP-901,,,,,,,Body set back with bent leads to clear the main board. An estimate.
 P-0102,CLT-010,,,,,,,
 P-0103,CLT-020,,,,,,,
 P-0104,CLT-021,,,,,,,
@@ -109,37 +105,37 @@ P-0107,CLT-032,,,,,,,
 P-0108,CLT-040,,,,,,,
 P-0109,CLT-041,,,,,,,
 P-0110,CLT-042,,,,,,,
-P-0111,CTL-01,,,,,,,
-P-0112,CTL-02,,,,,,,
-P-0113,CTL-03,,,,,,,
-P-0114,CTL-04,,,,,,,
-P-0115,CTL-05,,,,,,,
-P-0116,CTL-06,,,,,,,
+P-0111,CTL-01,,,,,,,The short sleeve that takes the lever's tip is designed.
+P-0112,CTL-02,,,,,,,The short sleeve that takes the lever's tip is designed.
+P-0113,CTL-03,,,,,,,The stem now ends at the block of the FWD lever.
+P-0114,CTL-04,,,,,,,The stem ends at the STOP lever. Its length is an estimate.
+P-0115,CTL-05,,,,,,photo: two units,Loose and installed grips. The central pocket receives the slider lug.
+P-0116,CTL-06,,,,,,photo: two units,Loose and installed grips. The central pocket receives the slider lug.
 P-0117,CTL-07,,,,,,,
-P-0118,CTL-08,,,,,,,
+P-0118,CTL-08,,,,,,,Moves with the tone switch on the main board. The cap's place comes from one low-resolution photo. The stem is cranked to reach the switch; that bend is an estimate.
 P-0119,DIO-601,,,,,,,
 P-0120,DIO-602,,,,,,,
-P-0121,DRV-001,,,,,,,
+P-0121,DRV-001,,,,,,,"Outline, spring slot and gear window corrected from photos of two players."
 P-0122,DRV-010,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
 P-0123,DRV-011,,,,,,,
 P-0124,DRV-012,,,,,,,
-P-0125,DRV-013,,,,,,,
+P-0125,DRV-013,,,,,,photo: two units,"33 teeth, counted on two installed gears and a loose one."
 P-0126,DRV-014,,,,,,,
 P-0127,DRV-015,,,,,,,
 P-0128,DRV-016,,,,,,,
-P-0129,DRV-017,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
+P-0129,DRV-017,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it. Its depth is an estimate, kept clear of the long bar behind it."
 P-0130,DRV-020,,,,,,,
 P-0131,DRV-021,,,,,,,
 P-0132,DRV-022,,,,,,,
 P-0133,DRV-023,,,,,,,
 P-0134,DRV-100,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
 P-0135,DRV-101,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
-P-0136,DRV-102,,,,,,,"Moves between modes, so it rides on one of the FF/REW levers, which Sony includes in the bearing ass'y (marked H in 6-4); which lever is unread."
-P-0137,DRV-103,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
+P-0136,DRV-102,,,,,,,"Moves between modes, so it rides on one of the FF/REW levers, which Sony includes in the bearing ass'y (marked H in 6-4); which lever is unread. Riveted to gear A's arm."
+P-0137,DRV-103,,,,,,photo: two units,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it. Its wide brass head holds the arm of gear A. Place read from photos of two players."
 P-0138,DRV-104,,,,,,,
 P-0139,DRV-105,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
 P-0140,DRV-106,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
-P-0141,DRV-107,,,,,,,"Moves between modes, so it rides on one of the FF/REW levers, which Sony includes in the bearing ass'y (marked H in 6-4); which lever is unread."
+P-0141,DRV-107,,,,,,photo: two units,"The brass stud of lever (B), part of the bearing ass'y (6-4). Place and width read from photos of two players."
 P-0142,DRV-108,,,,,,,
 P-0143,DRV-109,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
 P-0144,DRV-200,,,,,,model only,One of two thin washers beyond the ten Sony draws in 6-4; it sits under a clip Sony does not draw.
@@ -157,42 +153,40 @@ P-0155,DRV-218,,,6-4 B3,below the FF/REW pulley,,,
 P-0156,DRV-250,,,,,,model only,Sony draws no retaining ring here (6-4).
 P-0157,DRV-251,,,,,,model only,Sony draws no retaining ring here (6-4).
 P-0158,DRV-256,,,6-4 C1,holds DRV-020,,,
-P-0159,DRV-310,,,"6-4 B4, C4",holds DRV-001,,,"Sony draws two P1.4 x 1.6 (type 3); the model has three. Sony's list has no entry of its own for this size; SVC-0101, precision screw type 3, stands for it."
-P-0160,DRV-311,,,"6-4 B4, C4",holds DRV-001,,,"Sony draws two P1.4 x 1.6 (type 3); the model has three. Sony's list has no entry of its own for this size; SVC-0101, precision screw type 3, stands for it."
-P-0161,DRV-312,,,"6-4 B4, C4",holds DRV-001,,,"Sony draws two P1.4 x 1.6 (type 3); the model has three. Sony's list has no entry of its own for this size; SVC-0101, precision screw type 3, stands for it."
-P-0162,EXT-010,,,,,,,
+P-0159,DRV-310,,,"6-4 B4, C4",holds DRV-001,,,"Sony draws two P1.4 x 1.6 (type 3); photos of the front and back show three. Sony's list has no entry of its own for this size; SVC-0101, precision screw type 3, stands for it."
+P-0160,DRV-311,,,"6-4 B4, C4",holds DRV-001,,,"Sony draws two P1.4 x 1.6 (type 3); photos of the front and back show three. Sony's list has no entry of its own for this size; SVC-0101, precision screw type 3, stands for it."
+P-0161,DRV-312,,,"6-4 B4, C4",holds DRV-001,,,"Sony draws two P1.4 x 1.6 (type 3); photos of the front and back show three. Sony's list has no entry of its own for this size; SVC-0101, precision screw type 3, stands for it."
+P-0162,EXT-010,,,,,,,"Four hinge loops, read from four photos of four players. How the loops join the wall is an estimate."
 P-0163,EXT-020,,,,,,,
-P-0164,EXT-030,,,,,,,
+P-0164,EXT-030,,,,,,,"One pressed metal sheet for each lettering: letters raised outside and hollow inside, seen on the inside of two bare doors. Three hinge loops, read from four photos of four players. The pin line lies on the lid's outer face. The ear that carries the stop arm's pin is read from one bare lid."
 P-0165,EXT-031,,,,,,,Part of the cassette lid ass'y (both lettering states).
-P-0166,EXT-032,,,,,,,Part of the cassette lid ass'y (both lettering states).
+P-0166,EXT-032,,,,,,photo: two units,"Part of the cassette lid ass'y (both lettering states). One black piece: the ring round the window and the wide plate inside the lid, 40 by 92 and standing 1.3 off the sheet, read from two bare doors and two videos. How it is held is not seen."
 P-0167,EXT-040,,,,,,,
 P-0168,EXT-041,,,,,,,
 P-0169,EXT-042,,,,,,,
-P-0170,EXT-050,,,,,,,
+P-0170,EXT-050,,,,,,,"Outline, screws, legends and tone notch read from one photo of a fitted plate and one of a loose plate. The case under it is simplified: the real one also has a strap window, more screw holes and a seam along the plate's rear edge."
 P-0171,EXT-052,,,,,,,
-P-0172,EXT-061,,,,,,,
-P-0173,FCL-001,,,,,,,Edge relief clears C605. A slot and a tapered edge clear both motor sensor leads throughout the forward stroke. The joint and return spring clear the upper notch. These reliefs are fit estimates.
+P-0172,EXT-061,,,,,,,"Leads leave the lens beside the end wall, clear of the fast forward lever. An estimate."
+P-0173,FCL-001,,,,,,,"Edge relief clears C605. Both motor sensor leads pass clear of it throughout the forward stroke. The joint and return spring clear the upper notch. These reliefs are fit estimates. Its block carries a slot around the bracket post, read from two rear photos of one player. Hidden faces are estimates."
 P-0174,FCL-010,,,"6-2 B2, C2","holds the FWD key lever stack, through FCL-011",,,The head height is reduced at the PCB.
 P-0175,FCL-011,,,6-2 B2,under FCL-010,,,
-P-0176,FCR-001,,,,,,,"The inner tip and slot are fitted around the trimmer and L601, retaining the cap interface."
-P-0177,FCR-002,,,,,,,
-P-0178,FCR-010,,,,,,,The formed retainer follows the revised fast-forward slot.
-P-0179,FCR-011,,,6-2 B1,holds FCR-010,,,
-P-0180,FCR-020,,,,,,,
-P-0181,FCR-021,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
-P-0182,FCR-022,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
-P-0183,FCR-030,,,,,,,
-P-0184,FCR-040,,,,,,,
-P-0185,FRL-001,,,,,,,"Its 1.6 mm hole is 2.95 mm from the FF/REW pulley's washers (DRV-217, DRV-218) in STOP and in FF."
-P-0186,FRL-002,,,,,,,"Taken as part of the lever (A) ass'y, FF/REW X-3557-411-0, with FRL-010, 012 and 013."
-P-0187,FRL-010,,,,,,,The estimated slot clears the bearing through both winding strokes.
-P-0188,FRL-011,,,,,,,"Taken as part of the lever (A) ass'y, FF/REW X-3557-411-0, with FRL-010, 012 and 013."
-P-0189,FRL-012,,,,,,,
-P-0190,FRL-013,,,,,,,
-P-0191,FRL-014,,,,,,,"Taken as part of the lever (A) ass'y, FF/REW X-3557-411-0. Stands for an arm and its posts; how many separate pieces is unread."
-P-0192,FRL-020,,,,,,,
-P-0193,FRL-021,,,"6-4 B3, 6-3 C5",,,,"Sony draws 3-570-552-00 twice: in 6-4 B3, marked N as part of the bearing ass'y, and in 6-3 C5 at the chassis edge. Whether that is one spring or two is unread; the model has one."
-P-0194,FRL-022,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
+P-0176,FCR-001,,,,,,photo: one unit,"Outline, height, slot, tip and raised pads read from photos of a bare mechanism. It slides 4.2 mm, the room its slot leaves. The underside is not visible in any photo: its walls and the ramp that moves the follower block are designed. The raised inner end is up to 0.7 mm lower than read, because the servo board's parts stand too far forward here."
+P-0177,FCR-002,,,,,,photo: one unit,"Outline, height, slot, tip and raised pads read from photos of a bare mechanism. It slides 4.2 mm, the room its slot leaves. The underside is not visible in any photo: its walls and the ramp that moves the follower block are designed. The raised inner end is up to 0.7 mm lower than read, because the servo board's parts stand too far forward here."
+P-0178,FCR-010,,,,,,photo: one unit,"Held by two screws on two chassis posts, read from photos. Its stepped tab has a threaded hole. The tab is read about 1.4 mm further back, where the servo board stands here. One unit has a bent-up wire clip on this plate and another has none; it is left off."
+P-0179,FCR-011,,,6-2 B1,holds FCR-010,,photo: one unit,
+P-0180,FCR-020,,,,,,photo: one unit,"A black molding on the two long posts, with a plate toward the PLAY lever, two blocks and two thin fins between the buttons. Read from photos of a bare mechanism. The inner walls that join them are an estimate, and the plate is cut short near the PLAY lever."
+P-0181,FCR-021,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own. Place read from one rear photo, which shows two hollow tapped posts. Its height is an estimate."
+P-0182,FCR-022,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own. Place read from one rear photo, which shows two hollow tapped posts. The upper rear case screw threads into it. Its height is an estimate."
+P-0183,FCR-030,,,,,,photo: one unit,"From a notch in the REW lever to a hole in the lead holder. Place, length and coil size read from photos of a bare mechanism; it lies up to 1 mm further forward than read, to pass under the servo board's parts. Sony's leader lines pair the two springs' ends the other way."
+P-0184,FCR-040,,,,,,,Folded round the tip of the FF lever inside the cap. How it sits is an estimate.
+P-0185,FRL-001,,,,,,photo: two units,"A plate just behind the bearing plate, with a brass stud for the pulley and a tab for its spring. Read from photos of two players. In PLAY the head carriage pushes the stud and lifts the tyre off the flywheel."
+P-0186,FRL-002,,,,,,photo: two units,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it turns on gear B's stud, in front of the bearing plate, and Sony lists no part of its own for it. Outline read from photos of two players."
+P-0187,FRL-010,,,,,,photo: one unit,"One flat bar. Its fork, curve, slot and depth are read from photos of a bare mechanism, its shape also from Sony's 6-4. Its far end lies behind the control bracket; that part is an estimate."
+P-0188,FRL-011,,,,,,photo: two units,Riveted to gear A's arm. Its neck stands in the fork of the long bar. Place read from photos of two players.
+P-0189,FRL-012,,,,,,,"Taken as part of the lever (A) ass'y, FF/REW X-3557-411-0. Sony's 6-4 draws a pin on the bar's end, standing in a ring on the follower block. Its place behind the control bracket is an estimate."
+P-0191,FRL-014,,,,,,photo: one unit,"Taken as part of the lever (A) ass'y, FF/REW X-3557-411-0. A pale molded block. Its plate, two arms, round posts and spring pin are read from front photos through the control bracket's window; its ring from Sony's 6-4. That it slides with the bar, and how far its posts reach back to the levers, are designed."
+P-0192,FRL-020,,,,,,photo: one unit,"From the follower block's pin to a hole in the chassis, as Sony's 6-4 draws it. Read from front photos of a bare mechanism."
+P-0193,FRL-021,,,"6-4 B3, 6-3 C5",,,photo: one unit,"Lies in the bearing plate's slot, hooked over the plate's neck and into lever (B). Read from photos of a bare mechanism; its depth is chosen. Sony draws 3-570-552-00 twice: in 6-4 B3, marked N as part of the bearing ass'y, and in 6-3 C5 at the chassis edge. Whether that is one spring or two is unread; the model has one."
 P-0195,FWD-010,,,,,,,
 P-0196,FWD-011,,,,,,,
 P-0197,FWD-020,,,,,,,
@@ -206,28 +200,28 @@ P-0204,FWD-202,,,6-4 C3,above the FWD pulley,,,
 P-0205,FWD-203,,,6-4 C4,below the FWD pulley,,,
 P-0206,FWD-251,,,6-4 C4,"holds Sony's lever (B) ass'y, FWD",,,
 P-0207,FWD-252,,,6-4 C4,"holds Sony's lever (B) ass'y, FWD",,,
-P-0208,GRL-001,,,,,,,
+P-0208,GRL-001,,,,,,photo: two units,"Volume opening read from installed views. The hidden divider, channel and pocket remain estimates."
 P-0209,GRL-657,,,,,,,
 P-0210,GRL-716,,,,,,,"Its 1.5 mm hole is empty; Sony draws a screw there without a label, listed to make as P-0578."
-P-0211,GRL-717,,,,,,,
-P-0212,HDC-001,,,,,,,
+P-0211,GRL-717,,,,,,,Lower end shortened so the grips clear it at full volume. That end is always hidden behind a grip.
+P-0212,HDC-001,,,,,,photo: one unit,"Outline and depth read from photos of one bare mechanism, its travel from a video of an assembled player. In PLAY the notch in its middle tab closes round the post of gear A's arm, and the tab pushes lever (B)."
 P-0213,HDC-002,,,,,,,
 P-0214,HDC-003,,,,,,,
 P-0215,HDC-004,,,6-3 B2,"under the playback head, with HDC-002 and HDC-003",,,
 P-0216,HDC-005,,,,,,,Identification slip and green lacquer are visual estimates. No lettering is inferred.
 P-0217,HDC-010,,,6-3 B1,"head azimuth, through HDC-002",,,
 P-0218,HDC-011,,,6-3 B2,holds BAY-060,,,
-P-0219,HDC-020,,,,,,,
-P-0220,HDC-021,,,,,,,
-P-0221,HDC-022,,,,,,,"Taken as part of the head board ass'y X-3568-719-0: it stands on the head board, and Sony lists no part of its own."
-P-0222,HDC-023,,,6-3 B2,holds the pinch lever on its post,,,
-P-0223,HDC-024,,,,,,,
-P-0224,HDC-030,,,,,,,"Taken as part of the head board ass'y X-3568-719-0: it stands on the head board, and Sony lists no part of its own."
-P-0225,HDC-031,,,,,,,"Taken as part of the head board ass'y X-3568-719-0: it stands on the head board, and Sony lists no part of its own."
+P-0219,HDC-020,,,,,,photo: two units,Shape read from four photos of one bare mechanism. Its angle at rest and its colour are read from two complete players.
+P-0220,HDC-021,,,,,,,Moved with the lever.
+P-0221,HDC-022,,,,,,,"Taken as part of the head board ass'y X-3568-719-0: it stands on the head board, and Sony lists no part of its own. Place read from photos."
+P-0222,HDC-023,,,6-3 B2,holds the pinch lever on its post,,,Size and direction read from photos.
+P-0223,HDC-024,,,,,,photo: two units,Its legs and turns are read from photos of a bare mechanism and a video of an assembled player. One leg hooks behind the head's mount. The wire size is chosen within what the photos allow. What the other leg presses on is hidden.
+P-0224,HDC-030,,,,,,,"Taken as part of the head board ass'y X-3568-719-0: it stands on the head board, and Sony lists no part of its own. Place and height read from photos."
+P-0225,HDC-031,,,,,,,"Taken as part of the head board ass'y X-3568-719-0: it stands on the head board, and Sony lists no part of its own. Place and height read from photos."
 P-0226,HDC-032,,,6-3 B2,on the post at the head board's right,,,
 P-0227,HDC-040,,,,,,,
 P-0228,HDC-041,,,6-3 B1,holds HDC-040,,,
-P-0229,HINGE-010,,,,,,,
+P-0229,HINGE-010,,,,,,,Pin line read from four photos of four players.
 P-0230,HLT-001,,,,,,,
 P-0231,HLT-011,,,,,,,
 P-0232,HLT-012,,,,,,,
@@ -242,45 +236,43 @@ P-0240,HLT-032,,,,,,,
 P-0241,IC-601,,,,,,,
 P-0242,IND-601,,,,,,,
 P-0243,IND-602,,,,,,,
-P-0244,JB-001,,,,,,,Five component holes (0.55 to 0.65 mm) have no lead in them; wires or unfitted parts is unread.
-P-0245,JCK-01,,,,,,,
-P-0246,JCK-03,,,,,,,
+P-0244,JB-001,,,,,,,"Five component holes (0.55 to 0.65 mm) have no lead in them; wires or unfitted parts is unread. The two headphone sockets are 12.4 mm apart, read from the end panel."
+P-0245,JCK-01,,,,,,,Edges trimmed to clear the control base. An estimate.
+P-0246,JCK-03,,,,,,,Retains the trimmed edge at the volume strip. Two annular shoulders extend 2.10 mm behind the ears to seat the bracket. The hidden profile is inferred.
 P-0247,JCK-11,,,,,,,
 P-0248,JCK-12,,,,,,,
 P-0249,JCK-13,,,,,,,
-P-0250,JCK-14,,,6-1 C2,holds JB-001 to BAS-001,,,
-P-0251,JCK-15,,,6-1 C2,holds JB-001 to BAS-001,,,
+P-0250,JCK-14,,,6-1 C2,holds BAS-001 to STP-001,,,"Sits in the control base's well and bites the control bracket's flange, as three photos show. Its head is 2.0 mm wide there. Several photos show a silver head here and a black one at the base's far foot, so this is taken as Sony's silver 3 mm screw. Sony's drawing reads the other way round. The thread is unread."
+P-0251,JCK-15,,,6-1 C2,holds JB-001 to BAS-001,,,"The base's tall post was moved onto this screw's axis, by up to 0.9 mm. An estimate."
 P-0252,JCK-21,,,,,,,
 P-0253,JCK-22,,,,,,,
 P-0254,JCK-23,,,,,,,
 P-0255,JCK-24,,,,,,,
 P-0256,JCK-31,,,6-2 C4,holds the DC IN jack,,,Sony draws one; the model has two.
 P-0257,JCK-32,,,6-2 C4,holds the DC IN jack,,,Sony draws one; the model has two.
-P-0258,JCK-33,,,,,,,
-P-0259,JCK-34,,,6-2 D4,holds JCK-33 over the DC IN jack,,,
+P-0258,JCK-33,,,,,,photo: two units,"Stepped retainer with a dark screw at each foot. The open notch is beside the grille fastening. Sheet thickness, folds, fits and attachment are estimates."
+P-0259,JCK-34,,,6-2 D4,holds JCK-33 to MEC-001 near the post,,,Post-side foot. The 1.4 by 2 mm size follows the manual. Height of the seat and thread profile are provisional.
 P-0260,JCK-35,,,,,,,
 P-0261,JCK-36,,,,,,,
 P-0262,JCK-37,,,,,,,
 P-0263,JCK-38,,,,,,,
 P-0264,JCK-39,,,,,,,
 P-0265,JCK-40,,,,,,,
-P-0266,JNT-001,,,,,,,
-P-0267,JNT-010,,,,,,,
-P-0268,JNT-020,,,,,,,
-P-0269,LCK-001,,,,,,,The tongue clears the servo components. The shaft datum is retained. Function under load is untested.
+P-0266,JNT-001,,,,,,,"Outline and both spring seats from two rear photos. Fixed to the forward lever by FCL-010, so it slides with it."
+P-0267,JNT-010,,,,,,,"The far hook sits in the hole of the bracket's tab. Wire, turns and coil size are read from two rear photos. The real spring points about 1.3 mm from the hole in the bracket's tab, so the tab may be misplaced."
+P-0268,JNT-020,,,,,,,Ends and lane from one rear photo. The turns are estimated.
+P-0269,LCK-001,,,,,,,"Outline, shaft, finger and foot from three rear photos and one of the cassette side. It does not turn in the viewer yet."
 P-0270,LCK-002,,,,,,,
 P-0271,LCK-003,,,6-2 B3,holds LCK-010 on the lock-plate shaft,,,
-P-0272,LCK-010,,,,,,,"The raised eye, bearing seats, post and outline are estimates. The spare hole at X -28.1, Z 52.5 is retained."
+P-0272,LCK-010,,,,,,,"Outline, holes, raised pad, screw and end ear from photos. The strip to the inner ear is inferred."
 P-0273,LCK-011,,,6-2 B3,holds LCK-010,,,
-P-0274,LCK-020,,,,,,,Hook locations and route beside the motor are provisional. Spring rate and extension are unknown.
-P-0275,LVB-001,,,,,,,
-P-0276,LVB-002,,,,,,,
+P-0274,LCK-020,,,,,,,Both hooks from two photos. Rate and extension are unknown.
+P-0275,LVB-001,,,,,,,"One bent sheet with LVB-002 on the real part, kept as two entries. Outline, pin and post from three rear photos. Wear arcs on the bare chassis of one player, 10.7 to 13.9 from the post, fit its tail sweeping through 26 degrees."
+P-0276,LVB-002,,,,,,,Upper half of the same bent sheet as LVB-001. The hole near the tip takes nothing in the photos.
 P-0277,LVB-010,,,,,,,
 P-0278,LVB-020,,,6-2 C2,"holds Sony's lever (B) ass'y, REC on its post",,,
 P-0279,LVB-030,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
-P-0280,MB-001,,,,,,,"Sony prints this board's number two ways: A-3065-057-A in view 6-1's new-model box, A-3068-057-A lower in 6-1 and on printed page 25. Both entries are linked."
-P-0281,MB-010,,,,,,,"Part of the complete main board. The board's two P1.4 x 2.5 screws are to make (P-0568, P-0569)."
-P-0282,MB-011,,,,,,,"Part of the complete main board. The board's two P1.4 x 2.5 screws are to make (P-0568, P-0569)."
+P-0280,MB-001,,,,,,photo: two units,"Sony prints this board's number two ways: A-3065-057-A in view 6-1's new-model box, A-3068-057-A lower in 6-1 and on printed page 25. Both entries are linked. Revised outline and slots with the player circuit drills retained. The tab and tone-side screws are distinct from the open battery-end post. The volume bore follows the screw axis."
 P-0283,MB-101,,,,,,,
 P-0284,MB-102,,,,,,,
 P-0285,MB-201,,,,,,,
@@ -310,7 +302,7 @@ P-0308,MDR-R-06,,,,,,,
 P-0309,MDR-R-07,,,,,,,
 P-0310,MDR-R-08,,,,,,,
 P-0311,MDR-R-09,,,,,,,
-P-0312,MEC-001,,,,,,,"Empty round holes: two at X 26.2 line up with the head screws in PLAY (clearance for the moving head); of five more, X -4.2 Z 23.2 (4.7 mm) and X -29.7 Z 15.1 lie under the bearing plate, X 18.0 Z 40.0 under STP-030, and X -31.0 Z -31.4 and X -39.0 Z -50.5 (see BAY-010) are open. Sony shows no fastener at any of them."
+P-0312,MEC-001,,,,,,,"Empty round holes: two at X 26.2 line up with the head screws in PLAY (clearance for the moving head); of five more, X -4.2 Z 23.2 (4.7 mm) and X -29.7 Z 15.1 lie under the bearing plate, X 18.0 Z 40.0 under STP-030, and X -31.0 Z -31.4 and X -39.0 Z -50.5 (see BAY-010) are open. Sony shows no fastener at any of them. The edge by the headphone sockets, the bracket foot and a post for the bracket are read from one bare player. The hole under the control base's far foot is read from one bare player. The step under the head carriage is deeper and sloped, read from photos. Photos put its floor near 0.6 mm lower still, where the flywheel stands here. A window in the step's end wall lets the head carriage through in PLAY. An estimate. The window over the winding gears and the long slot beside it are read from photos of two players. Two posts for the FF and REW retainer, the opening for the follower block and the slot and hole for its spring are read from photos of a bare mechanism; the opening's edges are an estimate. The DC bracket trial adds two receiver holes, one in the folded sheet and the other with an estimated 0.85 mm collar."
 P-0313,MEC-010,,,,,,,
 P-0314,MEC-011,,,,,,,
 P-0315,MEC-012,,,6-2 B4,on the flywheel shaft,,,
@@ -318,7 +310,7 @@ P-0316,MEC-013,,,6-2 B4,on the flywheel shaft,,,
 P-0317,MEC-014,,,6-2 B4,holds MEC-010,,,Sony draws one; the model has three. Model length 4.1 mm against Sony's 3.5.
 P-0318,MEC-015,,,6-2 B4,holds MEC-010,,,Sony draws one; the model has three. Model length 4.1 mm against Sony's 3.5.
 P-0319,MEC-016,,,6-2 B4,holds MEC-010,,,Sony draws one; the model has three. Model length 4.1 mm against Sony's 3.5.
-P-0320,MEDIA-001,,,,,,,
+P-0320,MEDIA-001,,,,,,,"Its height follows the pinch roller, the head and the EJECT tongue, read separately from photos. It may rest on the liner's pads, the spring tab's rivet or both."
 P-0321,MEDIA-002,,,,,,,
 P-0322,MEDIA-003,,,,,,,
 P-0323,MEDIA-004,,,,,,,
@@ -338,7 +330,7 @@ P-0336,MTR-002,,,,,,,
 P-0337,MTR-003,,,,,,,
 P-0338,MTR-004,,,,,,,
 P-0339,MTR-005,,,,,,,
-P-0340,MTR-006,,,6-3 D4,holds the motor,,Sony view 6-3 D4,Sony draws the motor fixed by one screw through a tab and lists no cradle. Whether this cradle is the motor's own bracket or part of the chassis is unread.
+P-0340,MTR-006,,,6-3 D4,holds the motor,,Sony view 6-3 D4,Sony draws the motor fixed by one screw through a tab and lists no cradle. Whether this cradle is the motor's own bracket or part of the chassis is unread. The screw tab is on the cradle because a photo shows bare chassis under it.
 P-0341,MTR-010,,,,,,,
 P-0342,MTR-011,,,,,,,
 P-0343,MTR-012,,,,,,,
@@ -417,14 +409,13 @@ P-0415,RES-812,,,,,,,
 P-0416,RES-814,,,,,,,
 P-0417,RES-815,,,,,,,
 P-0418,RET-101,,,,,,model only,"Sony lists no harness tape, foam or straps. Whether the real player has this piece is not settled. The estimated strip follows the fitted leads and clears the battery latch throughout its stroke."
-P-0419,RET-102,,,,,,model only,"Sony lists no harness tape, foam or straps. Whether the real player has this piece is not settled."
-P-0420,RET-103,,,,,,model only,"Sony lists no harness tape, foam or straps. Whether the real player has this piece is not settled."
-P-0421,RET-104,,,,,,model only,"Sony lists no harness tape, foam or straps. Whether the real player has this piece is not settled."
-P-0422,RLC-001,,,,,,,
+P-0419,RET-102,,,,,,model only,"Sony lists no harness tape, foam or straps. Whether the real player has this piece is not settled. Estimated foam outline from a rear view. Other units need checking."
+P-0420,RET-103,,,,,,model only,"Sony lists no harness tape, foam or straps. Whether the real player has this piece is not settled. Moved to pass under the control base's foot."
+P-0422,RLC-001,,,,,,,Outline from three rear photos. The shut-off piece passes just in front of it and does not yet push it.
 P-0423,RLC-010,,,6-2 B4,under RLC-020 on the release lever's post,,,
 P-0424,RLC-020,,,6-2 B4,holds the release lever on its post,,,
 P-0425,RLC-030,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
-P-0426,SB-001,,,,,,,
+P-0426,SB-001,,,,,,,Position from its corners and solder joints on one player. A second player agrees within about 0.7 mm along the length.
 P-0427,SB-101,,,,,,photo: two units,
 P-0428,SB-102,,,,,,photo: two units,
 P-0429,SB-103,,,,,,photo: two units,
@@ -432,15 +423,15 @@ P-0430,SB-111,,,,,,model only,Sony lists no foam or insulating strips on the ser
 P-0431,SB-112,,,,,,model only,Sony lists no foam or insulating strips on the servo board. Whether the real player has this strip is not settled.
 P-0432,SBT-010,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
 P-0433,SBT-011,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
-P-0434,SCR-F01,,,6-1 A4 or C4,holds GRL-001,,,"Sony draws two front-grille screws; which model screw is which is not settled. BAS-001 has a 1.7 mm hole under this screw, but the screw stops above it."
+P-0434,SCR-F01,,,6-1 A4 or C4,holds GRL-001,,,"Sony draws two front-grille screws; which model screw is which is not settled. BAS-001 has a 1.7 mm hole under this screw, but the screw stops above it. Bites the control bracket's flange through the grille's lug."
 P-0435,SCR-F02,,,6-1 A4 or C4,holds GRL-001,,,Sony draws two front-grille screws; which model screw is which is not settled.
-P-0436,SCR-R01,,,6-1 C5,holds the panel ass'y (EXT-010) from its rear face,,,Sony's disassembly page (printed 5) names two P1.4 x 4 holding the panel ass'y from its rear face; view 6-1 C5 draws one. The model calls it a rear grille screw. Model length 2.9 mm against Sony's 4.
-P-0437,SCR-R02,,,6-1 C5,holds the panel ass'y (EXT-010) from its rear face,,,"Sony's disassembly page (printed 5) names two P1.4 x 4 holding the panel ass'y from its rear face; view 6-1 C5 draws one. The model calls it a rear grille screw. Model length 2.9 mm against Sony's 4. It also passes through the grille's back flange and the main board's eyelet MB-010, where Sony gives the main board screws of their own."
+P-0436,SCR-R01,,,6-1 C5,holds the panel ass'y (EXT-010) from its rear face,,,Sony's disassembly page (printed 5) names two P1.4 x 4 holding the panel ass'y from its rear face; view 6-1 C5 draws one. The model calls it a rear grille screw. The model screw is 4 mm long as Sony gives.
+P-0437,SCR-R02,,,6-1 C5,holds the panel ass'y (EXT-010) from its rear face,,,Sony's disassembly page (printed 5) names two P1.4 x 4 holding the panel ass'y from its rear face; view 6-1 C5 draws one. The model calls it a rear grille screw. The model screw is 4 mm long as Sony gives. It also passes through the grille's back flange. The post sits in a clearance hole of the main board.
 P-0438,SCR-T01,,,6-1 C4,holds EXT-050,,,Sony draws two; its disassembly page (printed 5) names three.
 P-0439,SCR-T02,,,6-1 C4,holds EXT-050,,,Sony draws two; its disassembly page (printed 5) names three.
 P-0440,SCR-T03,,,6-1 C4,holds EXT-050,,,Sony draws two; its disassembly page (printed 5) names three.
-P-0441,SPL-001,,,,,,,
-P-0442,SPL-002,,,,,,,
+P-0441,SPL-001,,,,,,,"Post, clip and direction from three photos. Its lower end is half hidden. Real players have it 1 to 2 deeper, where this model's flywheel stands."
+P-0442,SPL-002,,,,,,,"Post and direction from three photos, its end from one. Real players have it 1 to 2 deeper, where this model's flywheel stands."
 P-0443,SPL-010,,,6-2 C3,holds SPL-001 and SPL-002 on their post,,,
 P-0444,SPL-020,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
 P-0445,SRL-021,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
@@ -451,41 +442,40 @@ P-0449,STF-030,,,,,,,
 P-0450,STF-101,,,,,,,"Taken as part of the bearing ass'y X-3568-709-0 (6-4): it sits on the bearing plate, and Sony lists no part of its own for it."
 P-0451,STF-201,,,6-4 B2,under STF-251 on the shut-off lever post,,,
 P-0452,STF-251,,,6-4 B2,"holds the shut-off lever, over STF-201",,,
-P-0453,STP-001,,,,,,,
-P-0454,STP-002,,,,,,,
-P-0455,STP-003,,,,,,,
-P-0456,STP-004,,,,,,,
+P-0453,STP-001,,,,,,,"Rebuilt from two photos of one bare player: plate, window, raised strap, spring notch, tab, web and flange. The sheet thickness of 0.5 mm and the spring catch are estimates."
+P-0454,STP-002,,,,,,,"The edge beside the power switch is straight, as two photos of one player show. Inner edge trimmed to clear the control base. Its cassette-side edge, slot and height are read from four photos. The rest is not yet corrected. The trial trims the edge opposite the fixed upright by 0.75 mm. The local profile and the concealed driving contact are uncertain."
+P-0455,STP-003,,,,,,,"The 0.40 mm moving tongue and fixed support are side by side. The pivot and tongue span follow photographs. The bend, return and joint to STP-030 are inferred. The motion follows the tongue tip."
+P-0456,STP-004,,,,,,,The upright pivot has a shortened 1.10 mm diameter shank with a 0.18 mm retaining lip. Its length and end forming are estimates.
 P-0457,STP-010,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
 P-0458,STP-011,,,,,,,"Taken as part of the chassis ass'y X-3568-706-0: a post fixed to the chassis, for which Sony lists no part of its own."
 P-0459,STP-012,,,6-3 B3,under STP-013 on the STOP and EJECT lever post,,,
 P-0460,STP-013,,,6-3 B3,holds the STOP and EJECT levers,,,Sony draws one; the model has two.
-P-0461,STP-015,,,6-3 C2,"holds Sony's lever ass'y, eject",,,
-P-0462,STP-016,,,6-3 C3,holds STP-001,,,Sony draws one; the model has two.
-P-0463,STP-017,,,6-3 C3,holds STP-001,,,Sony draws one; the model has two.
+P-0461,STP-015,,,6-3 C2,holds STP-030,,,"One of the two screws that hold Sony's lever ass'y, eject. Photos show both flush in STP-030."
+P-0462,STP-016,,,6-3 C3,holds STP-001,,,Sony draws one; the model has two. Placed at the bracket screw in two photos of one player.
+P-0463,STP-017,,,6-3 C3,holds STP-001,,,Sony draws one; the model has two. Placed at the bracket screw in two photos of one player.
 P-0464,STP-018,,,6-3 B3,holds the STOP and EJECT levers,,,Sony draws one; the model has two.
 P-0465,STP-020,,,,,,,
-P-0466,STP-030,,,,,,model only,Not in Sony's views or list. Whether the real player has this plate is not settled.
-P-0467,STP-031,,,,holds STP-030,,model only,Not in Sony's views. Whether the real player has this screw is not settled.
-P-0468,STP-032,,,,holds STP-030,,model only,Not in Sony's views. Whether the real player has this screw is not settled.
-P-0469,STP-033,,,,,,model only,Not in Sony's views or list; the model leaves its lower fixing unresolved. Whether the real player has this retainer is not settled.
+P-0466,STP-030,,,,,,photo: one unit,"Not in Sony's views or list. Seen in photos of the bare mechanism, with two flush screws. The window is where the EJECT tongue passes."
+P-0468,STP-032,,,,holds STP-030,,photo: one unit,Not in Sony's views. Seen flush in photos of the bare mechanism.
+P-0469,STP-033,,,,,,photo: one unit,Not in Sony's views or list. Place and head height read from photos.
 P-0470,SVR-601,,,,,,,
 P-0471,SVR-611,,,,,,,
 P-0472,SVR-612,,,,,,,
 P-0473,SVR-613,,,,,,,
 P-0474,SVR-614,,,,,,,
-P-0475,SWT-001,,,,,,,
-P-0476,SWT-002,,,,,,,
+P-0475,SWT-001,,,,,,,"Moved 2.15 toward the controls with its contacts. The leg is stretched to its screw, seen in two photos of one player."
+P-0476,SWT-002,,,,,,,The blade reaches into its white shoe.
 P-0477,SWT-003,,,,,,,
 P-0478,SWT-004,,,,,,,
 P-0479,SWT-005,,,,,,,
-P-0480,SWT-006,,,6-3 B4,holds the POWER switch,,,
-P-0481,SWT-007,,,,,,,
+P-0480,SWT-006,,,6-3 B4,holds the POWER switch,,,Placed at the switch screw in two photos of one player.
+P-0481,SWT-007,,,,,,,"Placed beside the STOP lever from two photos of one player. The photos also show two metal prongs, one on each side of the shoe, that a slider uses to work the switch. They are not modelled yet."
 P-0482,THP-601,,,,,,,
-P-0483,THR-001,,,,,,,
-P-0484,THR-002,,,,,,,
+P-0483,THR-001,,,,,,,Rebuilt from two rear photos of one bare player. The cable clip is bent by hand and differs from player to player. The tab screw engages an estimated thread in the 0.70 mm ear.
+P-0484,THR-002,,,,,,,"A stepped cap over the pulley shaft, read from two rear photos of one player. The second belt passes behind its thin end. Its shaft pocket is an estimate."
 P-0485,THR-003,,,6-2 B3,sets the flywheel's end play through THR-001,,,
-P-0486,THR-010,,,"6-2 A3, B4",holds THR-001,,,One screw drawn in A3; the upper leader of the B4 label is taken as the second.
-P-0487,THR-011,,,"6-2 A3, B4",holds THR-001,,,One screw drawn in A3; the upper leader of the B4 label is taken as the second.
+P-0486,THR-010,,,"6-2 A3, B4",holds THR-001,,,One screw drawn in A3; the upper leader of the B4 label is taken as the second. Moved with the bracket foot.
+P-0487,THR-011,,,"6-2 A3, B4",holds THR-001,,,One screw drawn in A3; the upper leader of the B4 label is taken as the second. Threads into a post on the chassis at the far end of the bracket. The post is read from two photos of one player.
 P-0488,THR-020,,,,,,,
 P-0489,TNE-001,,,,,,,
 P-0490,TNE-002,,,,,,,
@@ -502,30 +492,28 @@ P-0500,TR-201,,,,,,,
 P-0501,TR-601,,,,,,,
 P-0502,TR-602,,,,,,,
 P-0503,TR-603,,,,,,,
-P-0504,VOL-001,,,,,,,
-P-0505,VOL-010,,,,,,,
-P-0506,VOL-012,,,,,,,
-P-0507,VOL-013,,,,,,,
-P-0508,VOL-014,,,,,,,
-P-0509,VOL-015,,,,,,,
-P-0510,VOL-016,,,,,,,
-P-0511,VOL-017,,,,,,,
-P-0512,VOL-018,,,,,,,
-P-0513,VOL-019,,,,,,,
-P-0514,VOL-020,,,,,,,
-P-0515,VOL-022,,,,,,,
-P-0516,VOL-023,,,,,,,
-P-0517,VOL-024,,,,,,,
-P-0518,VOL-025,,,,,,,
-P-0519,VOL-026,,,,,,,
-P-0520,VOL-027,,,,,,,
-P-0521,VOL-028,,,,,,,
-P-0522,VOL-029,,,,,,,
-P-0523,VOL-030,,,,,,,
-P-0524,VOL-041,,,,,,model only,"A pin coupling the left grip to its slider. The model names it after Sony's 3-568-704-00, but Sony draws that shaft only in view 6-1's former-model box (with collars 1 and 2 and a P1.4 x 3 screw); the new model fixes the volume control with the P2 x 10, the N-2 nut and the collar VR instead."
-P-0525,VOL-051,,,,,,model only,"A pin coupling the right grip to its slider. The model names it after Sony's 3-568-704-00, but Sony draws that shaft only in view 6-1's former-model box (with collars 1 and 2 and a P1.4 x 3 screw); the new model fixes the volume control with the P2 x 10, the N-2 nut and the collar VR instead."
-P-0526,VOL-060,,,6-1 A1,"holds the volume control, through VOL-030",,,
-P-0527,VOL-061,,,6-1 A2,nut on VOL-060,,,
+P-0504,VOL-001,,,,,,photo: two units,"Position from three players. The copper layout is an estimate; one photo shows its two long tracks, another its five solder joints to the main board."
+P-0505,VOL-010,,,,,,,"The inner track is the resistor, the outer one the pickup, read from one loose strip. The axis follows the installed amplifier board."
+P-0506,VOL-012,,,,,,,A plain lug enters the central pocket of the grip. The lug height is an estimate.
+P-0507,VOL-013,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0508,VOL-014,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0509,VOL-015,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0510,VOL-016,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0511,VOL-017,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0512,VOL-018,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0513,VOL-019,,,,,,,"Two prongs on each track, placed by the wear lines on one loose strip. The hidden sheet is an estimate."
+P-0514,VOL-020,,,,,,,"The inner track is the resistor, the outer one the pickup, read from one loose strip. The axis follows the installed amplifier board."
+P-0515,VOL-022,,,,,,,A plain lug enters the central pocket of the grip. The lug height is an estimate.
+P-0516,VOL-023,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0517,VOL-024,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0518,VOL-025,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0519,VOL-026,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0520,VOL-027,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0521,VOL-028,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0522,VOL-029,,,,,,,"Two prongs on each track, placed by the wear lines on one loose strip. The hidden sheet is an estimate."
+P-0523,VOL-030,,,,,,,Amplifier and slider assembly from photographs and Sony view 6-1. Hidden contact shapes remain estimates.
+P-0526,VOL-060,,,6-1 A1,"holds the volume control, through VOL-030",,,The P2 x 10 screw seats on the outer resistor board. Its thread aligns with the nut in the installed stack.
+P-0527,VOL-061,,,6-1 A2,nut on VOL-060,,,The N-2 nut bears on the main board. Clearance and thread profile are model estimates.
 P-0528,WIR-611,,,,,,,
 P-0529,WIR-612,,,,,,,
 P-0530,WIR-901,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
@@ -536,22 +524,22 @@ P-0534,WIR-IN-02,,,,,,Sony drawing,Drawn with its colour on the board mounting d
 P-0535,WIR-MIC-01,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0536,WIR-MIC-02,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0537,WIR-MIC-03,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
-P-0538,WIR-MIC-04,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
+P-0538,WIR-MIC-04,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires. Moved 0.31 beside the control base.
 P-0539,WIR-MTR-01,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0540,WIR-MTR-02,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0541,WIR-MTR-03,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0542,WIR-MTR-04,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0543,WIR-OUT-01,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0544,WIR-OUT-02,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
-P-0545,WIR-OUT-03,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
+P-0545,WIR-OUT-03,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires. Moved 0.32 with the lead beside it.
 P-0546,WIR-PB-01,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
-P-0547,WIR-PB-02,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
+P-0547,WIR-PB-02,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires. The local bend leaves access to the board tab screw. Dressing is estimated.
 P-0548,WIR-PWR-01,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0549,WIR-PWR-02,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0550,WIR-PWR-03,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0551,WIR-PWR-04,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0552,WIR-PWR-05,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
-P-0553,WIR-PWR-06,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
+P-0553,WIR-PWR-06,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires. The local bend leaves access to the board tab screw. Dressing is estimated.
 P-0554,WIR-PWR-07,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0555,WIR-PWR-08,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0556,WIR-PWR-09,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
@@ -559,14 +547,14 @@ P-0557,WIR-TNE-01,,,,,,Sony drawing,Drawn with its colour on the board mounting 
 P-0558,WIR-TNE-02,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0559,WIR-TNE-03,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
 P-0560,WIR-TNE-04,,,,,,Sony drawing,Drawn with its colour on the board mounting diagram (printed pages 15 and 16); Sony lists no part number for wires.
-P-0561,,"Screw, TA P2 x 5 (type 2)",SVC-0054,6-1 A3,holds BCL-020 to the battery case,,Sony view 6-1 A3,The model's retainer has no screw hole.
+P-0561,DSA-040,,,6-1 A3,holds DSA-030 to BAY-071,,photo: two units,Head and length follow Sony's size. The thread is not modelled.
 P-0562,,"Screw, precision K1.4 x 3.5 (type 1)",SVC-0056,6-1 B4,holds the panel ass'y (EXT-010) at its end,,Sony view 6-1 B4; disassembly page (printed 5) step 3 names one,Sony's disassembly page takes the upper panel off without a screw.
-P-0565,,"Screw, precision P1.4 x 3 (silver) (type 3)",SVC-0055,6-1 C2,"holds BAS-001, from above",,Sony view 6-1 C2,"BAS-013 is the control base's other screw, into its side (6-1 C3). The model has an empty 1.6 mm hole straight through JB-001 and BAS-001 at X -37.7, Z 49.8 (model frame, mm, rest pose); this screw may belong there. The chassis beneath has no hole."
+P-0565,,"Screw, precision P1.4 x 2.5 (black) (type 3)",SVC-0049,6-1 C2,holds BAS-001 to MEC-001,,Sony view 6-1 C2,"The black screw at the control base's far foot, through the foot into the chassis. Seen clearly on one player and probably on a second. Photos favour 2.5 mm: a second reader gives 0.25 mm between its tip and the motor, give or take 0.5, so 3 mm is not ruled out. Sony's drawing shows the black screw in the well and the silver one here."
 P-0566,,"Screw, precision P1.4 x 2.5 (silver) (type 3)",SVC-0052,6-1 C3,holds SB-001,,Sony view 6-1 C3; disassembly page (printed 6) step 2 names two,"SB-001 has a 2.2 mm hole at X -19.6, Z 39.1 (model frame, mm, rest pose) with no screw; the foam SB-102 covers its back."
 P-0567,,"Screw, precision P1.4 x 2.5 (silver) (type 3)",SVC-0052,6-1 C3,holds SB-001,,Sony view 6-1 C3 draws one; disassembly page (printed 6) step 2 names two,"SB-001 has a 2.2 mm hole at X -19.6, Z 39.1 (model frame, mm, rest pose) with no screw; the foam SB-102 covers its back."
-P-0568,,"Screw, precision P1.4 x 2.5 (silver) (type 3)",SVC-0052,6-1 B4,holds MB-001,,Sony view 6-1 B4 draws one; disassembly page (printed 6) step 1 names two,"The model's main board has two hollow eyelets (MB-010, MB-011) and no screws. That the B4 screw holds the main board is read from the drawing, not certain. MB-011's eyelet is empty, at X -35.0, Z -22.8 (model frame, mm, rest pose)."
-P-0569,,"Screw, precision P1.4 x 2.5 (silver) (type 3)",SVC-0052,6-1 B4,holds MB-001,,Sony view 6-1 B4 draws one; disassembly page (printed 6) step 1 names two,"The model's main board has two hollow eyelets (MB-010, MB-011) and no screws. That the B4 screw holds the main board is read from the drawing, not certain. MB-011's eyelet is empty, at X -35.0, Z -22.8 (model frame, mm, rest pose)."
-P-0571,,"Screw, precision P1.4 x 2 (type 3)",SVC-0053,6-2 B4,"holds THR-002, from below",,Sony view 6-2 B4,"One label, two leaders. The upper leader is taken as THR-001's second screw (THR-010, THR-011); if both are the base's, one more is to make. THR-001 has a third, empty 1.5 mm hole at X 27.4, Z 3.3 (model frame, mm, rest pose); this screw may belong there rather than in the thrust base."
+P-0568,MB-012,,,6-1 B4,through the main board tab into THR-001,,Sony view 6-1 B4 and the pair on disassembly page 6,"Silver precision P1.4 x 2.5. The head, drive, 0.30 mm pitch and receiving thread are estimates."
+P-0569,MB-013,,,6-1 B4,through the split common pad into MEC-002,,Sony view 6-1 B4 and the pair on disassembly page 6,"Silver precision P1.4 x 2.5. The head, drive, 0.30 mm pitch and receiving thread are estimates."
+P-0571,,"Screw, precision P1.4 x 2 (type 3)",SVC-0053,6-2 B4,"holds THR-002, from below",,Sony view 6-2 B4,The position of this possible extra thrust screw remains unresolved. The raised bridge ear carries the main board tab screw.
 P-0572,,"Screw, precision K1.4 x 3 (type 1)",SVC-0111,6-4 B5/C5,"into a chassis post, from below",,Sony view 6-4 B5,"What it holds is unread: it may be the third of the model's bearing-carrier screws (DRV-310 to DRV-312), or hold a post. Sony's list has no entry of its own for K1.4 x 3; SVC-0111, precision screw type 1, stands for it. DRV-001 has one empty 1.8 mm hole, at X -4.5, Z 8.5 (model frame, mm, rest pose); this screw may belong there."
 P-0573,BAT-062,,,,"on BAT-001, inside the battery bay",,photo: two units,Printed paper with fictional serial 12345. Dimensions estimated.
 P-0574,MEC-017,,,,"on MEC-001, beside the gear plate",,photo: three units,Printed paper with fictional serial 12345 and inspection stamp. Dimensions estimated.
@@ -574,3 +562,13 @@ P-0575,RET-105,,,,"on MTR-001, over WIR-MTR leads",,photo: two units,First strip
 P-0576,RET-106,,,,"on MTR-001, over WIR-MTR leads",,photo: two units,Second strip at the brush end. The model routes the headphone bundle under the strip with the brush leads. Width and wrap are estimates.
 P-0577,MTR-051,,,,on MTR-001,,photo: one unit,The MNF-1600B type label is counted as factory work. Foil size and rotation on the can are approximate.
 P-0578,,Screw holding the volume fix-plate (type unread),,6-1 B4,holds GRL-716 to GRL-001,,Sony view 6-1 B4: drawn without a label,"GRL-716's 1.5 mm hole is empty where Sony draws it. Sony prints no type or size, so the row has no Sony entry and no part number."
+P-0579,BAY-074,,,,on MEC-001,,photo: two units,Sony lists no such piece. A springy steel tab between the liner's hooks that presses on the cassette's edge. It does not move with EJECT. Its bend is an estimate.
+P-0580,BAY-075,,,,holds BAY-074 to MEC-001,,photo: two units,Sony lists no such piece. Its head stands about level with the liner's two rear pads: a second reader gives 0.2 +/- 0.7 and 0.1 +/- 0.5 mm above them on two players.
+P-0581,FCR-012,,,6-2 B1,holds FCR-010,,photo: one unit,
+P-0582,FCR-031,,,,,,photo: one unit,"From a pin on the FF lever round the FF post, under the lead holder. Place, length and coil size read from photos of a bare mechanism. Sony's leader lines pair the two springs' ends the other way."
+P-0583,EXT-033,,,,riveted to the lid's ear EXT-030,,photo: one unit,"Comes with Sony's lid assembly. A stepped steel pin: shoulder, neck and a small knob. Read from a bare lid and a video."
+P-0584,DSA-010,,,6-1 A3,between EXT-033 and BAY-071,,photo: three units,Its slot runs on the lid's pin and its head slides in BAY-071. Lids of three players stand open at 57 to 60 degrees; the arm's length and head follow from that. The slot's length is an estimate.
+P-0585,DSA-020,,,6-1 A3,"in BAY-071, behind the arm's head",,photo: one unit,"Turns and wire read from a video. It pushes the lid open to the stop; below about 12 degrees the same push holds the lid shut. That last point is worked out, not seen."
+P-0586,DSA-030,,,6-1 A3,"on BAY-071, under DSA-040",,photo: two units,Keeps the arm's head and the spring in the box from the battery side. Outline read from photos; its depth is an estimate.
+P-0587,MEC-002,,,,on MEC-001 below the tone side of MB-001,,photo: two units,"Threaded post with a wider foot under the split pad. The slot offset and diameters are photo estimates. The thread, depth and foot thickness are provisional."
+P-0588,JCK-41,,,,,,photo: two units,"Battery-end foot, beside the notch for the grille screw. The P1.4 by 2 length, thread and hidden seat are estimates."

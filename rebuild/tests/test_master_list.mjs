@@ -20,7 +20,7 @@ assert.deepEqual(header, MASTER_COLUMNS);
 assert(header.includes('level_notes') && header.includes('feature_levels') && header.includes('targets'));
 // The inventory columns: what each part is, where it is stored, and the model's own sizes.
 for (const column of ['part_id', 'name', 'group', 'category', 'geometry_file', 'manual_part_no', 'manual_ref_no', 'manual_catalog_id', 'model_width_mm', 'model_depth_mm', 'model_height_mm',
-  'model_longest_length_mm', 'model_volume_mm3', 'closed_solid', 'why_not_closed', 'blender_objects', 'vertices', 'faces', 'moves']) assert(header.includes(column), column);
+  'model_longest_length_mm', 'model_volume_mm3', 'closed_solid', 'why_not_closed', 'blender_objects', 'vertices', 'faces', 'moves', 'expected_shells', 'observed_shells']) assert(header.includes(column), column);
 assert.equal(new Set(rows.map(r => r.row_id)).size, rows.length, 'row ids are unique');
 
 const view = await readView(VIEW), catalog = await serviceCatalog(), modelled = rows.filter(r => r.status === 'modelled');
@@ -60,7 +60,7 @@ const group = {id:'fixture.head', role:'source', class:'standard', unit:'mm', pa
 const targetFile = {...again.targetFile, targets:[...targets, source, plan, group]};
 assert.deepEqual(targetProblems(targetFile, [...ids]), []);
 assert.deepEqual(comparisonTargets(targetFile), targets);
-const checks = runChecks(targetFile, view.measured), levels = assess({...again, targetFile, checks});
+const checks = runChecks(targetFile, view.measured, view.meta), levels = assess({...again, targetFile, checks});
 assert.deepEqual(checks, again.checks);
 assert.deepEqual(levels, again.levels);
 assert.deepEqual(resultsRecord({...again, targetFile, checks, levels, version}), resultsRecord({...again, version}));
@@ -83,7 +83,7 @@ assert.doesNotMatch(section('Active sources') + section('Planned'), /\[object Ob
 const detail = {id:'fixture.width', unit:'mm', class:'designed', basis:'Example width', variant:'detailed',
   measure:{size_of:'MEDIA-001', along:'width'}, value:view.measured.cassette_detailed['MEDIA-001'].size_mm[0], tol:0};
 const variantFile = {...targetFile, targets:[...targetFile.targets, detail]};
-const variants = parseCsv(masterCsv(again.rows, levels, variantFile, runChecks(variantFile, view.measured)));
+const variants = parseCsv(masterCsv(again.rows, levels, variantFile, runChecks(variantFile, view.measured, view.meta)));
 const about = variant => variants.find(r => r[0] === 'MEDIA-001/' + variant)[header.indexOf('targets')];
 assert(about('detailed').includes('fixture.width (pass)'));
 assert(!about('original').includes('fixture.width'));

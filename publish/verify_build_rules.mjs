@@ -8,17 +8,20 @@
 //   - an assessment raises a level only after "accept", and stops counting when its target is redefined
 //
 //   node publish/verify_build_rules.mjs "/path/to/new scratch folder"
-import {cp, readFile, writeFile, rm, access, mkdir} from 'node:fs/promises';
+import {cp, readFile, writeFile, rm, access, mkdir, readdir, rename} from 'node:fs/promises';
 import {inflateRawSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {KIT, walk} from '../rebuild/tools/integrity.mjs';
+import {readView} from '../rebuild/tools/compare.mjs';
 
-const scratch = path.resolve(process.argv[2] || '');
-if (!process.argv[2] || scratch === KIT || scratch.startsWith(KIT + path.sep)) throw Error('Usage: node publish/verify_build_rules.mjs "/path/to/new scratch folder" (outside the kit)');
-if (await access(scratch).then(() => true, () => false)) throw Error('The scratch folder already exists; choose a new one.');
+const folder = path.resolve(process.argv[2] || ''), scratch = path.join(folder, 'kit');
+if (!process.argv[2] || folder === KIT || folder.startsWith(KIT + path.sep)) throw Error('Usage: node publish/verify_build_rules.mjs "/path/to/new scratch folder" (outside the kit)');
+await mkdir(path.dirname(folder), {recursive: true});
+// Everything goes inside this one new folder, so the clean-up at the end cannot reach anything else.
+await mkdir(folder).catch(error => { throw error.code === 'EEXIST' ? Error('The scratch folder already exists; choose a new one.') : error; });
 await cp(KIT, scratch, {recursive: true, filter: source => !['.git', 'build'].includes(path.basename(source)) || !['', 'rebuild'].includes(path.relative(KIT, path.dirname(source)))});
 
 const at = relative => path.join(scratch, relative), rebuild = at('rebuild');
@@ -43,6 +46,7 @@ try {
     ['edit/targets.json', s => s.replace('"basis": "ECMA-34 Fig. 4"', '"basis": "ECMA-34, Fig. 4"')],
     ['edit/assessments.json', s => s.replace('"corroborations": []', '"corroborations": [ ]')],
     ['edit/parts-ledger.csv', s => s.replace('P-0001,AA-001,', 'P-0001,AA-001 ,')],
+    ['edit/terminal-ports.json', s => s.replace('"label":"Servo ground"', '"label":"Servo board ground"')],
     ['rebuild/config/release.json', s => s.replace('This model is an estimate.', 'This model is an estimate, for now.').replace('"label": "Later"', '"label": "Latest"')],
     ['rebuild/viewer/page.css', s => s + '\n/* edited */\n']]) {
     await edit(file, change);
@@ -57,8 +61,9 @@ try {
   assert((await readFile(at('view/index.html'), 'utf8')).includes('This model is an estimate, for now.'), 'the new wording is on the page');
   assert((await readFile(at('view/index.html'), 'utf8')).includes('"label":"Latest"') && (await readFile(at('view/TARGETS.md'), 'utf8')).includes('| Latest |'), 'a renamed exterior version reaches the page and the target reference');
   assert((await readFile(at('view/TARGETS.md'), 'utf8')).includes('ECMA-34, Fig. 4'), 'the edited target is in the reference');
+  assert((await readFile(at('view/index.html'), 'utf8')).includes('Servo board ground'), 'the bench takes its solder joints from the terminals');
   assert.deepEqual(await geometry(), geometryBefore, 'the geometry files were not touched');
-  done.push('six kinds of page input are noticed and rebuilt without Blender; geometry untouched');
+  done.push('seven kinds of page input are noticed and rebuilt without Blender; geometry untouched');
 
   // 2. A model input: noticed, and build:viewer refuses rather than pair old geometry with new tools.
   const before = await viewHashes();
@@ -73,9 +78,9 @@ try {
   done.push('a model input is noticed; build:viewer refuses; view/ untouched');
 
   // 3. A build that fails at the last moment leaves view/ alone and cleans up.
-  const failed = run('build.mjs', ['--viewer'], {PTP_TEST_FAIL_BEFORE_SWAP: '1'});
-  assert.notEqual(failed.status, 0); assert.match(failed.stderr, /view\/ is unchanged/);
-  assert.deepEqual(await viewHashes(), before); assert(!(await access(at('view.staging')).then(() => true, () => false)), 'no staging folder is left behind');
+  const beside = (await readdir(scratch)).sort(), failed = run('build.mjs', ['--viewer'], {PTP_TEST_FAIL_BEFORE_SWAP: '1'});
+  assert.notEqual(failed.status, 0); assert.match(failed.stderr, /Stopped before the swap, as asked/); assert.match(failed.stderr, /view\/ is unchanged/);
+  assert.deepEqual(await viewHashes(), before); assert.deepEqual((await readdir(scratch)).sort(), beside, 'no staging folder is left behind, whatever it is called');
   done.push('a failed build leaves view/ intact');
 
   // 4. A dependency that is not the locked version is an error.
@@ -94,7 +99,7 @@ try {
 
   // 6. The release tool: no git anywhere, the right files, the same bytes each time, and no file that names this computer.
   assert(!(await access(at('.git')).then(() => true, () => false)), 'the copy has no git folder');
-  const out = n => scratch + '-zip-' + n, release = folder => spawnSync(process.execPath, [at('publish/release.mjs'), folder], {cwd: scratch, env, encoding: 'utf8'});
+  const out = n => path.join(folder, 'zip-' + n), release = folder => spawnSync(process.execPath, [at('publish/release.mjs'), folder], {cwd: scratch, env, encoding: 'utf8'});
   const first = release(out(1));
   assert.equal(first.status, 0, first.stderr);
   const version = JSON.parse(await readFile(at('rebuild/config/release.json'), 'utf8')).version, name = 'Portable Tape Player-v' + version;
@@ -124,22 +129,41 @@ try {
   await rm(at('publish/note.md'));
   // An output folder inside the kit would be packed into the next ZIP.
   const inside2 = release(at('out'));
-  assert.notEqual(inside2.status, 0); assert.match(inside2.stderr, /output folder is inside the kit/);
+  assert.notEqual(inside2.status, 0); assert.match(inside2.stderr, /output folder outside the kit/);
   done.push('the release tool needs no git, ships exactly the kit, is repeatable, and refuses a file that names a home folder or holds a password, and an output folder inside the kit');
 
   // 7. A target edit shows in the change report; an assessment counts only after accept and only while its target stands.
-  await edit('edit/targets.json', s => { const f = JSON.parse(s); f.targets.find(t => t.id === 'body.height').tol = 3; f.targets.push({id: 'scratch.capstan_length', value: 24.41, tol: 0.1, unit: 'mm', class: 'measured', basis: 'made up for this check', measure: {size_of: 'BAY-052', along: 'depth'}}); return JSON.stringify(f, null, 1) + '\n'; });
+  const length = (await readView(at('view'))).measured.parts['BAY-052'].size_mm[1];   // the capstan as it is now
+  await edit('edit/targets.json', s => { const f = JSON.parse(s); f.targets.find(t => t.id === 'body.height').tol = 3; f.targets.push({id: 'scratch.capstan_length', value: length, tol: 0.1, unit: 'mm', class: 'measured', basis: 'made up for this check', measure: {size_of: 'BAY-052', along: 'depth'}}); return JSON.stringify(f, null, 1) + '\n'; });
   await edit('edit/assessments.json', s => { const f = JSON.parse(s); f.checklists['BAY-052'] = {features: ['length'], reviewed: 'this check'}; f.assessments.push({id: 'A-9001', part: 'BAY-052', feature: 'length', level: 4, target: 'scratch.capstan_length', issues: [1]}); return JSON.stringify(f, null, 1) + '\n'; });
   assert.equal(run('build.mjs', ['--viewer']).status, 0);
   let report = run('test.mjs', ['stale']).stdout;
   assert.match(report, /target body\.height: redefined/); assert.match(report, /BAY-052: required features changed/); assert.match(report, /target scratch\.capstan_length: new \(pass\)/);
   assert.equal((await masterRow('BAY-052')).confirmation_level, '1', 'not accepted yet, so still level 1');
   assert.match(JSON.stringify((await json('view/assessment-results.json')).rows['BAY-052']), /not yet accepted/);
+  // An accept that fails before, during or after its rebuild changes nothing at all.
+  const held = async () => ({view: await viewHashes(), assessments: await readFile(at('edit/assessments.json'), 'utf8'), accepted: await readFile(at('rebuild/accepted.json'), 'utf8'), beside: (await readdir(scratch)).sort(), work: (await readdir(at('rebuild/build'))).sort()});
+  await mkdir(at('rebuild/build'), {recursive: true});
+  const unaccepted = await held(), refusal = async (extra, reason) => {
+    const r = run('accept.mjs', [], extra);
+    assert.notEqual(r.status, 0); assert.match(r.stderr, reason); assert.match(r.stderr, /nothing was accepted/i); assert.doesNotMatch(r.stdout, /Tied/);
+  };
+  await refusal({PTP_TEST_FAIL_BEFORE_SWAP: '1'}, /could not be rebuilt/);
+  assert.deepEqual(await held(), unaccepted, 'a rebuild that fails leaves the assessments, the view and the accepted state alone');
+  await rename(at('rebuild/accepted.json'), at('rebuild/aside.json')); await mkdir(at('rebuild/accepted.json')); await writeFile(at('rebuild/accepted.json/in-the-way'), 'x');
+  await refusal({}, /as they were/);
+  await rm(at('rebuild/accepted.json'), {recursive: true}); await rename(at('rebuild/aside.json'), at('rebuild/accepted.json'));
+  assert.deepEqual(await held(), unaccepted, 'and so does a record that cannot be written, after the view was already rebuilt');
   const accepted = run('accept.mjs');
   assert.equal(accepted.status, 0, accepted.stderr); assert.match(accepted.stdout, /Tied 1 new assessment/);
   assert.equal((await masterRow('BAY-052')).confirmation_level, '4'); assert.equal((await masterRow('BAY-052')).features_confirmed, '1 of 1');
   assert((await json('edit/assessments.json')).assessments[0].bound_to.parts['BAY-052'].shape, 'the assessment now carries the part\'s fingerprints');
   assert.match(run('test.mjs', ['stale']).stdout, /The model matches the accepted state/);
+  // An empty binding is not an acceptance.
+  const bound = await edit('edit/assessments.json', s => { const f = JSON.parse(s); f.assessments[0].bound_to.parts = {}; return JSON.stringify(f, null, 1) + '\n'; });
+  assert.equal(run('build.mjs', ['--viewer']).status, 0); assert.equal((await masterRow('BAY-052')).confirmation_level, '1', 'a binding without fingerprints gives no level');
+  assert.match(JSON.stringify((await json('view/assessment-results.json')).rows['BAY-052']), /does not cover BAY-052/);
+  await bound(); assert.equal(run('build.mjs', ['--viewer']).status, 0); assert.equal((await masterRow('BAY-052')).confirmation_level, '4');
   // Redefine the target: the level falls back by itself and the change is reported.
   await edit('edit/targets.json', s => { const f = JSON.parse(s); f.targets.find(t => t.id === 'scratch.capstan_length').tol = 0.2; return JSON.stringify(f, null, 1) + '\n'; });
   assert.equal(run('build.mjs', ['--viewer']).status, 0);
@@ -149,8 +173,8 @@ try {
   assert.match(JSON.stringify((await json('view/assessment-results.json')).rows['BAY-052']), /was redefined since this was accepted/);
   // Accepting again does not quietly re-tie it: that takes a deliberate review (deleting bound_to).
   assert.equal(run('accept.mjs').status, 0); assert.equal((await masterRow('BAY-052')).confirmation_level, '1');
-  done.push('an assessment raises a level only after accept, and falls back when its target is redefined');
+  done.push('an assessment raises a level only after accept, falls back when its target is redefined or its fingerprints are missing, and a failed accept changes nothing');
 
   for (const line of done) console.log('ok    ' + line);
   console.log('\nThe build rules hold. The scratch copy was removed.');
-} finally { for (const folder of [scratch, ...[1, 2, 3].map(n => scratch + '-zip-' + n)]) await rm(folder, {recursive: true, force: true}); }
+} finally { await rm(folder, {recursive: true, force: true}); }

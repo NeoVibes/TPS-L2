@@ -1,6 +1,7 @@
 // Browser regressions use the real page and the same isolated contexts as the main walkthrough.
 import assert from "node:assert/strict";
 import path from "node:path";
+import {readFileSync} from "node:fs";
 import {inflateSync} from "node:zlib";
 
 export function visitorChecks({open, out, sleep, toScreen}) {
@@ -159,6 +160,12 @@ export function visitorChecks({open, out, sleep, toScreen}) {
      for(const [id,label] of [['tapeSide','path'],['driveClose','head'],['tapeSide','drive'],['transportBoards','boards']]){
       await click('#'+id); if(!await page.visible('#shellOpacity'))await click('[data-drawer=explore]');await compare(label);
      }
+     // From the tape side, a plain Transport link shows the drive again: its own parts and words.
+     const transport=()=>call(()=>{const s=portableTapePlayer.snapshot().state;return {tapeSide:s.tapeSide,says:document.getElementById('contextStatus').textContent,button:document.getElementById('tapeSide').textContent};});
+     await click('#transportBoards');await click('#tapeSide');
+     assert.match((await transport()).says,/^Tape path/);
+     await call(()=>location.hash='#context=transport&part=MEC-011');await wait('!portableTapePlayer.snapshot().state.tapeSide');await wait();
+     const plain=await transport();assert.match(plain.says,/^Transport · /);assert.equal(plain.button,'Tape path');
      await call(()=>location.hash='#context=service%3ASVC-0001');
      await wait("portableTapePlayer.snapshot().state.contextKey==='service:SVC-0001'");
      if(!await page.visible('#shellOpacity'))await click('[data-drawer=explore]');
@@ -238,14 +245,16 @@ export function visitorChecks({open, out, sleep, toScreen}) {
      await page.press('#evidenceView');await sleep(500);console.log(await labels());await shot('evidence');
      await select('#evidenceFilter','fail');await sleep(500);await shot('failing');
      const failed=(await snap()).parts.filter(p=>p.visible).map(p=>p.id).sort();
-     assert.deepEqual(failed,'BAY-050 BAY-051 EXT-010 EXT-020 EXT-030 EXT-031 GRL-001 MEC-011'.split(' '));
+     // The parts of every failing target in the kit's own results, so that correcting the model does not break this check.
+     const failing=JSON.parse(readFileSync(new URL('../../view/assessment-results.json',import.meta.url),'utf8')).checks.filter(c=>c.status==='fail'&&c.target&&c.parts?.length);
+     assert.deepEqual(failed,[...new Set(failing.flatMap(c=>c.parts))].sort());
      const inspect=async(id,word)=>{
       await ev("document.getElementById('catalog').open=true");
       await input('search',id);await call(id=>[...document.querySelectorAll('#results button')].find(b=>b.textContent.startsWith(id+' ')).click(),id);await sleep(200);
       const text=await ev("document.querySelector('#partEvidence').innerText");console.log(id,text.slice(0,72));
       assert(text.includes(word));
      };
-     await inspect('EXT-030','body.front_width · fail');
+     if(failing.length)await inspect(failing[0].parts[0],failing[0].target+' · fail');
      await select('#evidenceFilter','mixed');await inspect('CAM-010','Mixed');
      await select('#evidenceFilter','unverified');await inspect('JCK-31','Pending implementation');
      await click('#clearEvidence');await inspect('RET-105','No linked dimensions');await inspect('DRV-202','shaft.fr_gears · pass');
@@ -407,7 +416,7 @@ export function visitorChecks({open, out, sleep, toScreen}) {
       const cabinet=delta('EXT-010');
       assert(Math.hypot(...cabinet)>1);
       for(const key of ['EXT-040','EXT-041','EXT-042','BCL-010'])assert(delta(key).every((n,i)=>Math.abs(n-cabinet[i])<1e-6),key+' did not travel with cabinet');
-      await input('benchTravel',1000);assert.equal((await bench()).step,'lid');
+      await input('benchTravel',1000);assert.equal((await bench()).step,'stop-arm');
       await click('#benchTray');await click('#benchRestore');await click('#benchExit');await wait();
       const restored=(await snap()).state;
       for(const key of ['batteryOpen','cells','door','media'])assert.equal(restored[key],save[key]);

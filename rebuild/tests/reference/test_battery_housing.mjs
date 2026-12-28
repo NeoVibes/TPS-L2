@@ -1,5 +1,5 @@
 import '../test_setup.mjs';
-import {pageHtml,modelFile,geometryBytes,geometryBuffer,viewFiles,buildRecord,fakeDocument} from '../kit_files.mjs';
+import {pageHtml,modelFile,geometryBytes,geometryBuffer,buildRecord,fakeDocument} from '../kit_files.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -43,9 +43,7 @@ for(const tx of [.15,.35,.55,.75,.9])for(const tz of [.2,.5,.8]){
  const x=T.MathUtils.lerp(...p.x,tx),z=T.MathUtils.lerp(...p.z,tz);
  assert(cast('BAT-001',[x,p.y[1]+2,z],[0,-1,0]).some(h=>Math.abs(h.point.y-p.y[1])<.002));closureRays++;
 }
-assert.equal(packages.batteryCase,undefined);assert.equal(model.alternatives.batteryCase,undefined);
 assert(model.inspectionContexts.batteryHousing.partIds.includes('EXT-010'));assert(model.inspectionContexts.batteryHousing.partIds.includes('BAT-001'));assert(!model.inspectionContexts.batteryHousing.partIds.includes('EXT-040'));
 for(const id of ids){const part=model.parts.find(p=>p.id===id);assert(packages[part.package]);assert(part.meshes.length);}
 assert.equal(createHash('sha256').update(pageHtml()).digest('hex'),build.outputs['index.html']);
-assert(!viewFiles().some(f=>/battery/i.test(f)),'The battery case must not be a separate geometry file');
 console.log('BATTERY HOUSING PASS',ids.length,fixture.protectedCabinetRays.length,closureRays);

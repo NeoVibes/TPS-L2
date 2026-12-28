@@ -2,7 +2,6 @@ import './test_setup.mjs';
 import {pageHtml,modelFile,geometryBytes,geometryBuffer,viewFiles,buildRecord,fakeDocument} from './kit_files.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {assertInventoryCoverage} from './inventory_contract.mjs';
@@ -10,7 +9,7 @@ import {createOperatingState,dispatchOperating,advanceOperating,isTapeMoving} fr
 import {operatingPose,modelControlsEnabled,batterySequence} from '../viewer/operating-pose.mjs';
 import {advancePartAngle,beltTravel,stripeCoverage} from '../viewer/drive-motion.mjs';
 import {createDoorMotion,applyHingePose} from '../viewer/door-motion.mjs';
-const read=p=>JSON.parse(fs.readFileSync(p)),sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const read=p=>JSON.parse(fs.readFileSync(p));
 const model=read('build/exports/model.json'),packed=read('build/exports/model-packed.json'),viewer=read('build/viewer-data/model.json');
 const native=read('build/exports/native-checks.json');assert(native.native_unchanged);assert.equal(native.native_sha256,model.source_sha256);
 assert.equal(model.nativeCueSubstitutions.length,6);assertInventoryCoverage(model);

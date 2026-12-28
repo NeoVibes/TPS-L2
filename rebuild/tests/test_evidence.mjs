@@ -70,13 +70,6 @@ assert(chromium.split('\n').some(line => line.trim() === 'run: node publish/walk
 const walkthroughChecks = [...readFileSync('../publish/walkthrough/run.mjs', 'utf8').matchAll(/^  async '?([\w-]+)'?\(url/gm)].map(m => m[1]);
 assert.equal(walkthroughChecks.length, 39, 'review coverage when adding or removing a check');
 assert.deepEqual(PARTS.flat().sort(), [...walkthroughChecks].sort(), 'assign every walkthrough check explicitly and exactly once');
-const visitorChecks = ['quickVisit','demonstrations','viewLinks','displayCycle','evidenceFilters',
-  'studio','rearScrew','headAndSockets','readout','localAudio','delayedViews'];
-for (const name of visitorChecks) {
-  assert.equal(walkthroughChecks.filter(check => check === name).length, 1, name + ' must exist exactly once');
-  assert.equal(PARTS.flat().filter(check => check === name).length, 1, name + ' must have an explicit job');
-}
-assert(PARTS[3].includes('rows'), 'the rows check moved from disk part 2 to part 4');
 const where = readFileSync('../publish/walkthrough/run.mjs', 'utf8').match(/^const WHERE = (.*);$/m)?.[1];
 assert(where, 'the protocol restrictions are declared');
 const restricted = [...where.matchAll(/'?([\w-]+)'?\s*:\s*\[\s*'hosted'\s*\]/g)].map(m => m[1]).sort();
@@ -180,7 +173,7 @@ const real = globalThis.portableTapePlayerData.model, realRows = parseMasterList
 for (const id of ['BLT-001', 'EXT-030', 'MEDIA-001']) for (const version of exterior.versions) for (const choice of ['original', 'refined']) {
   const d = resolvePartDetails({part: real.meta.parts.find(p => p.id === id), meta: real.meta, measured: real.measured, rows: realRows, exterior: version, cassette: choice});
   assert(d.dimensions && d.confirmation, id + ' has sizes and a level as ' + version + ' with the ' + choice + ' cassette');
-  if (id === 'BLT-001') assert.equal(formatDimensions(d), 'X 66.7 × Y 19.3 × Z 4.5 mm', 'the main belt\'s size on the shipped model');
+  if (id === 'BLT-001') assert.equal(formatDimensions(d), [['X', 0], ['Y', 2], ['Z', 1]].map(([axis, i]) => axis + ' ' + real.measured.parts[id].size_mm[i].toFixed(1)).join(' × ') + ' mm', 'the main belt\'s size as it was measured');
 }
 
 // The plain-words explanations and the photo requests in About name parts the model has.

@@ -129,7 +129,7 @@ assert.deepEqual(tapeKeyWeights([{tape: {side: 'supply', radius: TAPE.fullPackRa
  assert.equal(g.attributes.normal.count,pos.count);
  for(const i of g.index.array) assert.ok(i<pos.count);
  const section=y=>Array.from({length:pos.count},(_,i)=>i).filter(i=>Math.abs(pos.getY(i)-y)<1e-4 && pos.getX(i)>20).map(i=>pos.getX(i));
- for (const retreat of [2.3,.15,0,.20,2.3]) {
+ for (const retreat of [4.4,.15,0,.20,4.4]) {
   for(const m of contacts.values()) m.userData.followHead(retreat,true);
   close(Math.min(...section(13.7)),21.501,.001,'ribbon tangent to capstan');
   close(Math.max(...section(-10.3)),Math.min(22.42,22.1+retreat),.001,'head approach');

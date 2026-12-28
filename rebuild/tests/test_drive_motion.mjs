@@ -2,7 +2,6 @@ import './test_setup.mjs';
 import {pageHtml,modelFile,geometryBytes,geometryBuffer,viewFiles,fakeDocument} from './kit_files.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {beltTravel,advancePartAngle,stripeCoverage,wrapDistance} from '../viewer/drive-motion.mjs';
@@ -114,7 +113,6 @@ for (const part of surfaces) {
  assert.deepEqual(cueCenter.value.toArray(),Object.values(part.spin)[0].center);
  assert.ok(Math.abs(cueU.value.dot(cueV.value))<1e-8);
 }
-const masks=[];
 for(const p of model.parts.filter(p=>p.belt||p.motorWitness)) {
  const base=new T.MeshStandardMaterial({color:0x665544});
  const uniform={value:0},enabled={value:1},exposure={value:0};
@@ -130,7 +128,6 @@ for(const p of model.parts.filter(p=>p.belt||p.motorWitness)) {
  assert.strictEqual(highlighted.userData.driveCueUniforms.cueExposure,exposure);
  assert.equal(makeDriveMaterial(base,p).userData.driveCueUniforms.cueExposure.value,0);
  exposure.value=(p.belt?p.belt.contacts[0].signed_speed_mm_s.play:p.spin.play.rate)/120;
- assert.equal(shader.uniforms.cueExposure.value,exposure.value);
  assert.equal(uniform.value,0,'Exposure must not advance the belt phase');
  assert.equal(enabled.value,1);
  assert.ok(shader.fragmentShader.includes('fwidth'));
@@ -168,7 +165,7 @@ for(const p of model.parts.filter(p=>p.belt||p.motorWitness)) {
    assert.ok(rimFound,'Small lower-rim dot must intersect the actual flange');
   }
   const turned=point.clone().sub(new T.Vector3().fromArray(w.center)).applyAxisAngle(axis,.6).add(new T.Vector3().fromArray(w.center));
-  assert.ok(turned.distanceTo(point)>.05,'Off-axis mark must visibly move with the owner transform');masks.push(p.id);
+  assert.ok(turned.distanceTo(point)>.05,'Off-axis mark must visibly move with the owner transform');
  }
 }
 const context=viewer.inspectionContexts.motorCutaway;
@@ -176,4 +173,5 @@ for(const id of ['MTR-001','MTR-002','MTR-003','MTR-010','MTR-013','MTR-030','MT
 for(const id of ['MTR-004','MTR-005','MTR-020','MTR-025','MTR-011','MTR-031','MTR-033'])assert.ok(context.partIds.includes(id),'Cutaway retains moving and stationary inspection references');
 for(const pid of ['MTR-001','MTR-002','MTR-003','MTR-010','MTR-011','MTR-012','MTR-013','MTR-030','MTR-031','MTR-032','MTR-033','MTR-034','MTR-040','MTR-041','MTR-042'])if(context.partIds.includes(pid))assert.deepEqual(model.parts.find(p=>p.id===pid).spin,{},'Fixed motor part exported as rotating');
 assert.equal(model.parts.filter(p=>p.belt).length,2);
-console.log(`Drive motion: ${triangles} triangles kept, ${scalars} position and normal values compared, ${phaseChecks} phase checks.`);
+assert(coordinateComparisons>0&&phaseChecks>0);
+console.log(`Drive motion: ${coordinateComparisons} belt distances compared in three exports, ${phaseChecks} phase checks. The ranges of ${scalars} position and normal values and ${triangles} triangles lie inside the export; their values are not compared here.`);

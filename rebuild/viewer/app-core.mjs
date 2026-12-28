@@ -270,12 +270,13 @@ function updateParts(dt, drive = null, snapPose = false, advanceCassette = false
   const loose = cassette.active;
   const seated = state.media === "loaded" && state.view === "assembled" && !displayExplosion && !displayRadial;
   for (const p of parts) {
-    motion.place(p);
     const d = p.data;
+    if (loose && d.is_cassette) cassette.seat(p);
+    motion.place(p);
     if (loose && d.is_cassette) {
       // Replace any initial EJECT lift or residual separation with the
       // shared translation. Preserve each reel's local pivot and phase.
-      p.group.position.sub(p.baseP).add(p.poses.stop.p).add(cassette.offset);
+      cassette.carry(p);
     } else {
       const delay = 0.32 * d.order / Math.max(1, playerParts - 1), progress = clamp((displayExplosion - delay) / (1 - delay), 0, 1), axial = clamp(progress / 0.45, 0, 1), fan = clamp((progress - 0.45) / 0.55, 0, 1), service = (d.is_cassette && state.mode !== "stop" ? Number(state.view === "service") : displayService) * clamp((1 - displayExplosion) / (1 - delay), 0, 1);
       p.group.position.x += d.service[0] * service + d.direction[0] * d.distance * axial + d.fan[0] * fan;

@@ -55,6 +55,7 @@ for (const fps of [5, 12, 24, 30, 60, 120, 240]) for (const start of modes) for 
     place(p, start, start, 0);
   }
   solve(true);
+  const tooth = {};   // the engaged tooth in the frame before: a whole-tooth slip keeps every phase check happy
   for (let j = 0; j <= fps; j++) {
     const dt = j ? 1 / fps : 0;
     const moved = reelTurns(pos, end, dt, {moving: true, loaded: true});
@@ -69,16 +70,18 @@ for (const fps of [5, 12, 24, 30, 60, 120, 240]) for (const start of modes) for 
     const [a, b, pinion, tyre, f, r] = parts.map(p => angles.get(p.data.id) ?? p.phase);
     assert.deepEqual(parts.map(p => p.phase), saved, 'Display correction preserves the integrated turns');
     assert.equal(angles.size, 4);
-    assert.ok(Math.abs(a * 26 - b * 36) < 1e-8 && Math.abs(a * 26 - pinion * 28) < 1e-8 && pinion === tyre);
+    assert.ok(Math.abs(a * 26 - b * 33) < 1e-8 && Math.abs(a * 26 - pinion * 28) < 1e-8 && pinion === tyre);
     for (const [mate, mode, teeth, spin] of [[takeup, 'ff', 26, f], [supply, 'rew', 15, -r]]) {
       const now = centre(mate).sub(centre(gear));
       const ref = centre(mate, mate.poses[mode]).sub(centre(gear, gear.poses[mode]));
-      if (Math.hypot(now.x, now.y) - Math.hypot(ref.x, ref.y) > .61) continue;
+      if (Math.hypot(now.x, now.y) - Math.hypot(ref.x, ref.y) > .61) { delete tooth[mode]; continue; }
       const swing = Math.atan2(now.y * ref.x - now.x * ref.y, now.x * ref.x + now.y * ref.y);
       const q = gear.baseQ.clone().multiply(gear.poses[mode].q.clone().invert());
       const arm = 2 * Math.atan2(q.z, q.w);
       const pitch = (teeth * (arm - a - swing) + 60 * (spin - swing)) / (2 * Math.PI);
       assert.ok(Math.abs(pitch - Math.round(pitch)) < 1e-7, [start, end, fps, j, 'teeth out of phase'].join(' '));
+      assert.ok(Math.round(pitch) === (tooth[mode] ?? Math.round(pitch)), [start, end, fps, j, 'skipped a whole tooth'].join(' '));
+      tooth[mode] = Math.round(pitch);
       engaged++;
     }
     frames++;

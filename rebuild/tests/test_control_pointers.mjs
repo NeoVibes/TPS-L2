@@ -1,6 +1,7 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
 import { installControlPointers, bindHoldButton } from '../viewer/control-pointers.mjs';
+import { projectedDragValue } from '../viewer/model-controls.mjs';
 import { createServiceBench } from '../viewer/service-bench.mjs';
 import { servicePlan, serviceMotion } from '../viewer/service-session.mjs';
 import { Scene, PerspectiveCamera, Group } from 'three';
@@ -266,6 +267,11 @@ check('Drag projection follows reversed and horizontal model axes; end-on axes d
   ]) {
     const h = harness({ partId: 'CTL-05', axis }); h.canvas.emit('pointerdown'); h.canvas.emit('pointermove', move);
     approx(h.actions.at(-1)[2], expected); h.api.cancel();
+  }
+  for (const [length, moves] of [[4, 0], [4.01, 1]]) {   // an axis of 4 px or less on screen is too close to end-on to drag along
+    const axis = [{ x: 0, y: 0 }, { x: length, y: 0 }], h = harness({ partId: 'CTL-05', axis }); h.canvas.emit('pointerdown'); h.canvas.emit('pointermove', { clientX: 60 });
+    assert.equal(h.actions.filter(a => a[1] === 'drag').length, moves, length + ' px');
+    assert.equal(projectedDragValue({ startValue: .5, start: [10, 20], current: [60, 20], axisStart: [0, 0], axisEnd: [length, 0] }), moves ? 1 : .5, 'the helper agrees at ' + length + ' px');
   }
   const endOn = harness({ partId: 'CTL-05', axis: [{ x: 0, y: 0 }, { x: 1, y: 0 }] });
   endOn.canvas.emit('pointerdown'); endOn.canvas.emit('pointermove', { clientX: 99 }); assert.deepEqual(endOn.actions, []); endOn.api.cancel();

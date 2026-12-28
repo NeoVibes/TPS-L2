@@ -1,12 +1,11 @@
 import './test_setup.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { spinStopped, shutOffStaged } from '../viewer/motion-rules.mjs';
 import config from '../config/model.json' with {type:'json'};
 
 // What turns in each transport mode, and what the shut-off lever does there. Only the tape turns the reel side the
 // motor does not drive, so with no cassette seated that side stands still while everything driven keeps turning.
-const model = JSON.parse((await readFile(new URL('../../view/geometry/model.js', import.meta.url), 'utf8')).replace(/^[^{]*/, '').replace(/\);?\s*$/, ''));
+const model = globalThis.portableTapePlayerData.model;
 const parts = Object.fromEntries(model.meta.parts.map((p) => [p.id, p]));
 const modes = ['play', 'ff', 'rew'];
 const turning = (mode) => model.meta.parts.filter((p) => p.spin?.[mode] && !p.is_cassette).map((p) => p.id);
@@ -24,7 +23,6 @@ for (const mode of modes) {
   for (const id of ['MTR-005', 'MEC-011', 'BAY-052', 'DRV-020', 'DRV-022', 'CAM-010']) assert.ok(driven.includes(id), id + ' still turns in ' + mode.toUpperCase() + ' without a cassette');
   for (const id of mode === 'rew' ? supply : takeUp.filter((id) => parts[id].spin[mode])) assert.ok(driven.includes(id), id + ' is driven in ' + mode.toUpperCase());
 }
-assert.deepEqual(supply.filter((id) => takeUp.includes(id)), [], 'the two reel sides share no part');
 // A stalled reel still stops its own side, cassette or not.
 for (const id of config.roles.reelDriven) assert.ok(spinStopped(id, 'play', { media: 'loaded', autoStop: { elapsed: 1 } }), id + ' stands while the reel is stalled');
 

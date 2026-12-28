@@ -25,7 +25,6 @@ const angle = (id,f,s) => spinIncrement({data:byId.get(id),spin:byId.get(id).spi
 const curve = byId.get('JCK-36').meshes.flatMap(m=>m.deformation?.targets??[]).find(t=>t.plug?.accessory==='adapter').plug;
 const lift = batteryReleasePosition(curve);
 assert(Math.abs(lift-.8175)<1e-6);
-assert(lift>0&&lift<1);
 assert.equal(config.viewer.rotationScale,1);
 for(const mode of ['play','ff','rew']){
   const s=operating(mode);

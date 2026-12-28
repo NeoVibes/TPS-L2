@@ -1,0 +1,132 @@
+{
+ "about": "Where every wire is soldered. at, normal, top, approach and pull are in the part's own coordinates: mm, viewer axes. at is the centre of the conductor's end, normal points out of the part, mount says whether the lead goes through a board or lies on it. shared marks an unnamed solder joint. joint is the bench's soldering step.",
+ "limit": "model only; hidden dressing and conductor gauge unmeasured",
+ "wires": [
+  {"wire":"WIR-MIC-01","net":"2-pre-supply","jacket_mm":0.45,"ends":[
+   {"id":"WIR-MIC-01@MIC-005","part":"MIC-005","land":"tin solder","shared":true,"at":[38.35,61.8,7.9],"normal":[-1,0,0]},
+   {"id":"WIR-MIC-01@JB-001","part":"JB-001","land":"Jack PCB solder MIC901 red","at":[21.524,59.52,8.5],"normal":[0,0,1],"mount":"hole","joint":{"step":13,"label":"Microphone · red","top":[21.524,59.52,9.7],"height":0.306,"pull":[0.9,0.45,2.24]}}]},
+  {"wire":"WIR-MIC-02","net":"common","jacket_mm":0.45,"ends":[
+   {"id":"WIR-MIC-02@MIC-006","part":"MIC-006","land":"tin solder","shared":true,"at":[38.35,59.85,6.3],"normal":[-1,0,0]},
+   {"id":"WIR-MIC-02@JB-001","part":"JB-001","land":"Jack PCB solder MIC901 black","at":[17.861,59.454,8.5],"normal":[0,0,1],"mount":"hole","joint":{"step":14,"label":"Microphone · black","top":[17.861,59.454,9.7],"height":0.306,"pull":[-0.24,1.15,2.2]}}]},
+  {"wire":"WIR-MIC-03","net":"microphone-signal","jacket_mm":0.45,"ends":[
+   {"id":"WIR-MIC-03@MIC-007","part":"MIC-007","land":"tin solder","shared":true,"at":[38.35,58,10.3],"normal":[-1,0,0]},
+   {"id":"WIR-MIC-03@JB-001","part":"JB-001","land":"Jack PCB solder MIC901 white","at":[18.796,63.14,8.5],"normal":[0,0,1],"mount":"hole","joint":{"step":15,"label":"Microphone · white","top":[18.796,63.14,9.7],"height":0.306,"pull":[0.65,0.42,2.36]}}]},
+  {"wire":"WIR-OUT-01","net":"1-phones","jacket_mm":0.438,"ends":[
+   {"id":"WIR-OUT-01@MB-001","part":"MB-001","land":"New main wire solder WIR-OUT-01","at":[-29.2765,-29.1126,-11.882],"normal":[0,0,-1],"mount":"hole","joint":{"step":1,"label":"Left headphone feed · white","top":[-29.277,-29.113,-12.962],"height":0.281,"pull":[-1,0.45,-2.05]}},
+   {"id":"WIR-OUT-01@JB-001","part":"JB-001","land":"Jack PCB solder output white","at":[-7.988,56.642,8.5],"normal":[0,0,1],"mount":"hole"}]},
+  {"wire":"WIR-OUT-02","net":"2-phones","jacket_mm":0.45,"ends":[
+   {"id":"WIR-OUT-02@MB-001","part":"MB-001","land":"New main wire solder WIR-OUT-02","at":[-22.1055,-9.4146,-11.882],"normal":[0,0,-1],"mount":"hole","joint":{"step":2,"label":"Right headphone feed · blue","top":[-22.106,-9.415,-12.962],"height":0.281,"pull":[-1,-0.5,-2.05]}},
+   {"id":"WIR-OUT-02@JB-001","part":"JB-001","land":"Jack PCB solder output blue","at":[-6.63,52.215,8.5],"normal":[0,0,1],"mount":"hole"}]},
+  {"wire":"WIR-PWR-01","net":"battery-3V","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-01@JCK-35","part":"JCK-35","land":"tin solder","shared":true,"at":[32.749,-56.986,-9.585],"normal":[0,0,-1]},
+   {"id":"WIR-PWR-01@MB-001","part":"MB-001","land":"New main wire solder WIR-PWR-01","at":[-25.6325,-26.2806,-11.947],"normal":[0,0,-1],"mount":"hole","joint":{"step":4,"label":"Main supply · red","top":[-25.633,-26.281,-12.962],"height":0.281,"pull":[0.52,-1.15,-2.3]}}]},
+  {"wire":"WIR-PWR-02","net":"battery-3V","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-02@JCK-35","part":"JCK-35","land":"tin solder","shared":true,"at":[33.6,-56.95,-9.58],"normal":[0,0,-1]},
+   {"id":"WIR-PWR-02@SB-001","part":"SB-001","land":"Power solder • WIR-PWR-02 • b","at":[-4.981,36.298,-8.58],"normal":[0,0,-1],"mount":"hole","joint":{"step":18,"label":"Servo supply · red","top":[-4.981,36.298,-9.68],"height":0.312,"pull":[0.81,-0.74,-2.25]}}]},
+  {"wire":"WIR-PWR-03","net":"battery-3V","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-03@JCK-35","part":"JCK-35","land":"tin solder","shared":true,"at":[33.05,-55.937,-9.586],"normal":[0,0,-1],"joint":{"step":24,"label":"Charge contact","top":[33.05,-55.95,-10.06],"height":0.27,"approach":[-0.2,0,-1],"pull":[0.55,0.88,-1.86]}},
+   {"id":"WIR-PWR-03@BAT-022","part":"BAT-022","land":"tin solder","shared":true,"at":[16.325,-50.44,-4.432],"normal":[1,0,0]}]},
+  {"wire":"WIR-PWR-04","net":"AA-positive","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-04@JCK-36","part":"JCK-36","land":"tin solder","shared":true,"at":[33.799,-49.336,-9.586],"normal":[0,0,-1],"joint":{"step":25,"label":"Switched battery positive","top":[33.8,-49.35,-10.06],"height":0.27,"approach":[0.4,0.3,-1],"pull":[0.84,-0.73,-1.73]}},
+   {"id":"WIR-PWR-04@BAT-020","part":"BAT-020","land":"tin solder","shared":true,"at":[16.327,-57.807,-5.482],"normal":[1,0,0]}]},
+  {"wire":"WIR-PWR-05","net":"negative","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-05@JCK-13","part":"JCK-13","land":"tin solder","shared":true,"at":[33.946,-53.152,-9.185],"normal":[1,0,0],"joint":{"step":26,"label":"Battery negative","top":[33.57,-53.15,-9.43],"height":0.27,"approach":[0.4,0,-1],"pull":[-1.8,-0.8,0.51]}},
+   {"id":"WIR-PWR-05@BAT-011","part":"BAT-011","land":"tin solder","shared":true,"at":[-38.481,-37.768,-8.683],"normal":[0,0,-1]}]},
+  {"wire":"WIR-PWR-06","net":"negative","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-06@JCK-13","part":"JCK-13","land":"tin solder","shared":true,"at":[33.95,-51.9,-9.2],"normal":[1,0,0],"joint":{"step":27,"label":"DC return to power switch","top":[33.57,-51.9,-9.43],"height":0.27,"approach":[0.4,0,-1],"pull":[-1.72,0.7,-0.7]}},
+   {"id":"WIR-PWR-06@SWT-003","part":"SWT-003","land":"Power solder • WIR-PWR-06 • b","at":[24.45,61.4,2.15],"normal":[-1,0,0]}]},
+  {"wire":"WIR-PWR-07","net":"common","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-07@SWT-002","part":"SWT-002","land":"Power solder • WIR-PWR-07 • a","at":[26.05,61.4,2.15],"normal":[1,0,0]},
+   {"id":"WIR-PWR-07@SB-001","part":"SB-001","land":"Power solder • WIR-PWR-07 • b","at":[-11.168,40.928,-8.58],"normal":[0,0,-1],"mount":"hole","joint":{"step":19,"label":"Power switch return","top":[-11.168,40.928,-9.68],"height":0.312,"pull":[-0.66,0.85,-2.15]}}]},
+  {"wire":"WIR-PWR-08","net":"common","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-08@SB-001","part":"SB-001","land":"Power solder • WIR-PWR-08 • a","at":[-10.326,38.192,-8.58],"normal":[0,0,-1],"mount":"hole"},
+   {"id":"WIR-PWR-08@MB-001","part":"MB-001","land":"New main wire solder WIR-PWR-08","at":[-24.0975,-17.8246,-11.942],"normal":[0,0,-1],"mount":"hole","joint":{"step":5,"label":"Servo ground","top":[-24.098,-17.825,-12.962],"height":0.281,"pull":[-0.6,1.22,-2.2]}}]},
+  {"wire":"WIR-PWR-09","net":"cell-link","jacket_mm":0.45,"ends":[
+   {"id":"WIR-PWR-09@BAT-010","part":"BAT-010","land":"tin solder","shared":true,"at":[-38.52,-52.506,-8.732],"normal":[0,0,-1]},
+   {"id":"WIR-PWR-09@BAT-021","part":"BAT-021","land":"tin solder","shared":true,"at":[16.326,-43.103,-5.457],"normal":[1,0,0]}]},
+  {"wire":"WIR-611","net":"battery-3V","jacket_mm":0.45,"ends":[
+   {"id":"WIR-611@SB-001.1","part":"SB-001","land":"Servo PCB solder L601 terminal 1","at":[-17.895,48.588,-9.75],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-611@SB-001.2","part":"SB-001","land":"Servo PCB solder L601 terminal 2","at":[-7.043,53.765,-9.75],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-612","net":"Q603-collector","jacket_mm":0.45,"ends":[
+   {"id":"WIR-612@SB-001.1","part":"SB-001","land":"Servo PCB solder L601 terminal 3","at":[-20.469,55.28,-9.75],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-612@SB-001.2","part":"SB-001","land":"Servo PCB solder L601 terminal 4","at":[-18.064,44.631,-9.75],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-901","net":"operation-led-anode","jacket_mm":null,"jacket_note":"bare diode leg","ends":[
+   {"id":"WIR-901@EXT-061","part":"EXT-061","land":"D901 solder • yellow lead splice","at":[19.05,63.4,-9.95],"normal":[0,1,0],"joint":{"step":16,"label":"Indicator anode · yellow","top":[19.05,63.63,-9.83],"height":0.27,"approach":[0,1,0.45],"pull":[0.29,-1.08,0.52]}},
+   {"id":"WIR-901@SB-001","part":"SB-001","land":"Servo PCB solder D901 yellow","at":[15.937,57.552,-9.75],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-902","net":"common","jacket_mm":null,"jacket_note":"bare diode leg","ends":[
+   {"id":"WIR-902@EXT-061","part":"EXT-061","land":"D901 solder • blue lead splice","at":[18.15,63.4,-9.95],"normal":[0,1,0],"joint":{"step":17,"label":"Indicator cathode · blue","top":[18.15,63.63,-9.83],"height":0.27,"approach":[0,1,0.45],"pull":[-0.51,-0.92,0.55]}},
+   {"id":"WIR-902@SB-001","part":"SB-001","land":"Servo PCB solder D901 blue","at":[13.706,58.899,-9.75],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-MTR-01","net":"battery-3V","jacket_mm":0.45,"ends":[
+   {"id":"WIR-MTR-01@MTR-031","part":"MTR-031","land":"tin joints","shared":true,"at":[-37.486,59.297,-8.812],"normal":[0,0,1]},
+   {"id":"WIR-MTR-01@SB-001","part":"SB-001","land":"Servo PCB solder L601 terminal 1","at":[-17.495,48.588,-9.75],"normal":[0,0,-1],"mount":"surface","joint":{"step":20,"label":"Motor supply · L601 pin 1","top":[-17.495,48.588,-9.76],"height":0.392,"pull":[-0.52,-1.2,-1.36]}}]},
+  {"wire":"WIR-MTR-02","net":"Q603-collector","jacket_mm":0.45,"ends":[
+   {"id":"WIR-MTR-02@MTR-032","part":"MTR-032","land":"tin joints","shared":true,"at":[-30.848,59.302,-8.615],"normal":[0,0,-1]},
+   {"id":"WIR-MTR-02@SB-001","part":"SB-001","land":"Servo PCB solder L601 terminal 4","at":[-17.664,44.631,-9.75],"normal":[0,0,-1],"mount":"surface","joint":{"step":21,"label":"Motor return · L601 pin 4","top":[-17.664,44.631,-9.76],"height":0.392,"pull":[-0.82,-0.85,-1.27]}}]},
+  {"wire":"WIR-MTR-03","net":"motor-fg-other","jacket_mm":0.45,"ends":[
+   {"id":"WIR-MTR-03@MTR-033","part":"MTR-033","land":"tin joints","shared":true,"at":[-33.92,55.04,-2.45],"normal":[0,1,0]},
+   {"id":"WIR-MTR-03@SB-001","part":"SB-001","land":"Servo PCB solder • WIR-MTR-03","at":[19.094,35.793,-9.75],"normal":[0,0,-1],"mount":"surface","joint":{"step":22,"label":"Speed winding · A","top":[19.094,35.793,-9.76],"height":0.392,"pull":[-0.77,-0.67,2.15]}}]},
+  {"wire":"WIR-MTR-04","net":"motor-fg-IC1","jacket_mm":0.45,"ends":[
+   {"id":"WIR-MTR-04@MTR-033","part":"MTR-033","land":"tin joints","shared":true,"at":[-33.92,55.04,-12.55],"normal":[0,1,0]},
+   {"id":"WIR-MTR-04@SB-001","part":"SB-001","land":"Servo PCB solder • WIR-MTR-04","at":[15.137,35.625,-9.75],"normal":[0,0,-1],"mount":"surface","joint":{"step":23,"label":"Speed winding · B","top":[15.137,35.625,-9.76],"height":0.392,"pull":[0.7,-0.75,2.15]}}]},
+  {"wire":"WIR-PB-01","core":"WHT","net":"head-L","jacket_mm":1.18,"jacket_note":"shares outer jacket","ends":[
+   {"id":"WIR-PB-01-WHT@BAY-060","part":"BAY-060","land":"HP901 terminal 1","at":[28.71,-9.9,6.647],"normal":[1,0,0]},
+   {"id":"WIR-PB-01-WHT@JB-001","part":"JB-001","land":"Audio solder IN WHT","at":[-32.528,58.33,9.478],"normal":[0,0,1],"mount":"surface","joint":{"step":10,"label":"Left head lead · white","top":[-32.528,58.33,9.57],"height":0.176,"pull":[1.25,0.42,1.65]}}]},
+  {"wire":"WIR-PB-01","core":"RED","net":"head-R","jacket_mm":1.18,"jacket_note":"shares outer jacket","ends":[
+   {"id":"WIR-PB-01-RED@BAY-060","part":"BAY-060","land":"HP901 terminal 2","at":[28.71,-9.9,5.598],"normal":[1,0,0]},
+   {"id":"WIR-PB-01-RED@JB-001","part":"JB-001","land":"Audio solder IN RED","at":[-29.473,58.339,9.378],"normal":[0,0,1],"mount":"surface","joint":{"step":11,"label":"Right head lead · red","top":[-29.473,58.339,9.57],"height":0.176,"pull":[0.96,-0.2,1.38]}}]},
+  {"wire":"WIR-PB-01","core":"SH","net":"common","jacket_mm":1.18,"jacket_note":"shares outer jacket","ends":[
+   {"id":"WIR-PB-01-SH@BAY-060","part":"BAY-060","land":"HP901 terminal 3","at":[28.71,-9.9,4.548],"normal":[1,0,0]},
+   {"id":"WIR-PB-01-SH@JB-001","part":"JB-001","land":"Audio solder IN SH","at":[-32.618,55.15,9.478],"normal":[0,0,1],"mount":"surface","joint":{"step":12,"label":"Head shield drain","top":[-32.618,55.15,9.57],"height":0.176,"pull":[1.16,0.89,1.43]}}]},
+  {"wire":"WIR-PB-02","core":"WHT","net":"1-pre-input","jacket_mm":1.18,"jacket_note":"shares outer jacket","ends":[
+   {"id":"WIR-PB-02-WHT@JB-001","part":"JB-001","land":"Audio solder OUT WHT","at":[-28.815,55.174,9.427],"normal":[0,0,1],"mount":"surface"},
+   {"id":"WIR-PB-02-WHT@MB-001","part":"MB-001","land":"Audio solder PRE WHT","at":[36.0195,-5.9396,-12.79],"normal":[0,0,-1],"mount":"surface","joint":{"step":7,"label":"Left preamp · white","top":[36.019,-5.94,-12.88],"height":0.199,"pull":[-0.75,1.05,-1.45]}}]},
+  {"wire":"WIR-PB-02","core":"RED","net":"2-pre-input","jacket_mm":1.18,"jacket_note":"shares outer jacket","ends":[
+   {"id":"WIR-PB-02-RED@JB-001","part":"JB-001","land":"Audio solder OUT RED","at":[-28.8,52.17,9.48],"normal":[0,0,1],"mount":"surface"},
+   {"id":"WIR-PB-02-RED@MB-001","part":"MB-001","land":"Audio solder PRE RED","at":[32.9895,-5.9396,-12.79],"normal":[0,0,-1],"mount":"surface","joint":{"step":8,"label":"Right preamp · red","top":[32.989,-5.94,-12.88],"height":0.199,"pull":[-0.12,1,-1.4]}}]},
+  {"wire":"WIR-PB-02","core":"SH","net":"common","jacket_mm":1.18,"jacket_note":"shares outer jacket","ends":[
+   {"id":"WIR-PB-02-SH@JB-001","part":"JB-001","land":"Audio solder OUT SH","at":[-32.75,52.162,9.476],"normal":[0,0,1],"mount":"surface"},
+   {"id":"WIR-PB-02-SH@MB-001","part":"MB-001","land":"Audio solder PRE SH","at":[30.1115,-5.0496,-12.801],"normal":[0,0,-1],"mount":"surface","joint":{"step":9,"label":"Preamp shield drain","top":[30.111,-5.05,-12.88],"height":0.199,"pull":[0.62,1.1,-1.4]}}]},
+  {"wire":"WIR-MIC-04","net":"2-pre-supply","jacket_mm":0.45,"ends":[
+   {"id":"WIR-MIC-04@MB-001","part":"MB-001","land":"Audio solder WIR-MIC-04","at":[5.2795,0.5004,-12.78],"normal":[0,0,-1],"mount":"surface","joint":{"step":6,"label":"Microphone supply · orange","top":[5.279,0.5,-12.88],"height":0.199,"pull":[0.7,1.15,-1.8]}},
+   {"id":"WIR-MIC-04@JB-001","part":"JB-001","land":"Jack PCB solder MIC901 red","at":[21.52,59.52,9.56],"normal":[0,0,1],"mount":"surface"}]},
+  {"wire":"WIR-OUT-03","net":"common","jacket_mm":0.45,"ends":[
+   {"id":"WIR-OUT-03@MB-001","part":"MB-001","land":"Audio solder WIR-OUT-03","at":[-33.1305,-5.9996,-12.78],"normal":[0,0,-1],"mount":"surface","joint":{"step":3,"label":"Headphone return · black","top":[-33.131,-6,-12.88],"height":0.199,"pull":[-1.25,0.46,-1.6]}},
+   {"id":"WIR-OUT-03@JB-001","part":"JB-001","land":"Audio solder WIR-OUT-03","at":[1.59,49.75,9.49],"normal":[0,0,1],"mount":"surface"}]},
+  {"wire":"WIR-TNE-01","net":"2-tone","jacket_mm":0.37,"ends":[
+   {"id":"WIR-TNE-01@MB-001.1","part":"MB-001","land":"New S301 solder tone_LU","at":[-29.6835,-11.8046,-12.72],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-TNE-01@MB-001.2","part":"MB-001","land":"Main link solder WIR-TNE-01 B","at":[22.3795,-12.8226,-12.72],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-TNE-02","net":"1-tone","jacket_mm":0.37,"ends":[
+   {"id":"WIR-TNE-02@MB-001.1","part":"MB-001","land":"New S301 solder tone_BRN","at":[-33.0915,-11.8046,-12.72],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-TNE-02@MB-001.2","part":"MB-001","land":"Main link solder WIR-TNE-02 B","at":[27.0735,-20.6126,-12.72],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-TNE-03","net":"2-tone-switch","jacket_mm":0.37,"ends":[
+   {"id":"WIR-TNE-03@MB-001.1","part":"MB-001","land":"New S301 solder tone_WHT","at":[-29.9935,-15.9656,-12.72],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-TNE-03@MB-001.2","part":"MB-001","land":"Main link solder WIR-TNE-03 B","at":[12.3765,-19.6316,-12.72],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-TNE-04","net":"1-tone-switch","jacket_mm":0.37,"ends":[
+   {"id":"WIR-TNE-04@MB-001.1","part":"MB-001","land":"New S301 solder tone_VIO","at":[-33.2685,-15.9656,-12.72],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-TNE-04@MB-001.2","part":"MB-001","land":"Main link solder WIR-TNE-04 B","at":[16.8475,-11.1416,-12.72],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-IN-01","net":"1-pre-input","jacket_mm":0.37,"ends":[
+   {"id":"WIR-IN-01@MB-001.1","part":"MB-001","land":"Main link solder WIR-IN-01 A","at":[36.0195,-12.2496,-12.72],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-IN-01@MB-001.2","part":"MB-001","land":"Main link solder WIR-IN-01 B","at":[-1.2135,-22.6046,-12.72],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-IN-02","net":"2-pre-input","jacket_mm":0.37,"ends":[
+   {"id":"WIR-IN-02@MB-001.1","part":"MB-001","land":"Main link solder WIR-IN-02 A","at":[33.0935,-12.4686,-12.72],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-IN-02@MB-001.2","part":"MB-001","land":"Main link solder WIR-IN-02 B","at":[2.5495,-11.5296,-12.72],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-AF-01","net":"2-volume-in","jacket_mm":0.37,"ends":[
+   {"id":"WIR-AF-01@MB-001.1","part":"MB-001","land":"Main link solder WIR-AF-01 A","at":[12.9695,5.7304,-12.72],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-AF-01@MB-001.2","part":"MB-001","land":"Main link solder WIR-AF-01 B","at":[24.8595,-28.6396,-12.72],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-901","core":"board jumper","net":"operation-led-anode","jacket_mm":0.37,"ends":[
+   {"id":"WIR-901-board-jumper@SB-001.1","part":"SB-001","land":"Servo PCB solder D901 yellow","at":[15.67,57.55,-9.51],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-901-board-jumper@SB-001.2","part":"SB-001","land":"Servo PCB solder D901 yellow far","at":[-2.19,53.37,-9.5],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"WIR-902","core":"board jumper","net":"common","jacket_mm":0.37,"ends":[
+   {"id":"WIR-902-board-jumper@SB-001.1","part":"SB-001","land":"Servo PCB solder D901 blue","at":[13.44,58.9,-9.51],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"WIR-902-board-jumper@SB-001.2","part":"SB-001","land":"Servo PCB solder D901 blue far","at":[-20.47,56.52,-9.49],"normal":[0,0,-1],"mount":"surface"}]},
+  {"wire":"MB-001","core":"ripple filter","net":"shared-ripple-control","jacket_mm":0.276,"jacket_note":"insulated board link","limit":"designed path to join IC102 and IC202 pin 7","ends":[
+   {"id":"MB-001-ripple-filter@MB-001.1","part":"MB-001","land":"New main PCB conductor 30","at":[-10.1195,-18.6796,-12.641],"normal":[0,0,-1],"mount":"hole"},
+   {"id":"MB-001-ripple-filter@MB-001.2","part":"MB-001","land":"New main PCB conductor 15","at":[-9.9495,-12.8296,-12.642],"normal":[0,0,-1],"mount":"hole"}]},
+  {"wire":"MB-001","core":"C211 to IC202","net":"2-amp2","jacket_mm":0.128,"jacket_note":"insulated board link","limit":"designed path from IC202 pin 2 to C211","ends":[
+   {"id":"MB-001-C211-to-IC202@MB-001.1","part":"MB-001","land":"New main PCB conductor 06","at":[-28.6105,-6.6996,-12.64],"normal":[0,0,-1],"mount":"hole"},
+   {"id":"MB-001-C211-to-IC202@MB-001.2","part":"MB-001","land":"New main PCB conductor 41","at":[17.7795,-30.8496,-12.64],"normal":[0,0,-1],"mount":"hole"}]},
+  {"wire":"SB-001","core":"B+ jumper","net":"battery-3V","jacket_mm":0.36,"jacket_note":"insulated board link","limit":"designed path to join both sections of the servo supply","ends":[
+   {"id":"SB-001-B+-jumper@SB-001.1","part":"SB-001","land":"Servo PCB solder supply in","at":[-12.79,44.25,-9.47],"normal":[0,0,-1],"mount":"surface"},
+   {"id":"SB-001-B+-jumper@SB-001.2","part":"SB-001","land":"Servo PCB solder supply out","at":[-10.18,51.43,-9.47],"normal":[0,0,-1],"mount":"surface"}]}
+ ]
+}

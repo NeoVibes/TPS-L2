@@ -101,7 +101,7 @@ export function projectedDragValue({ startValue, start, current, axisStart, axis
   if (![start, current, axisStart, axisEnd].every(p => p?.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))) return initial;
   const dx = axisEnd[0] - axisStart[0], dy = axisEnd[1] - axisStart[1], lengthSquared = dx * dx + dy * dy;
   const threshold = Number.isFinite(minimumAxisPixels) ? Math.max(1e-6, minimumAxisPixels) : 4;
-  if (lengthSquared < threshold * threshold) return initial;
+  if (lengthSquared <= threshold * threshold) return initial;   // the same limit as control-pointers.mjs
   return clamp01(initial + ((current[0] - start[0]) * dx + (current[1] - start[1]) * dy) / lengthSquared, initial);
 }
 

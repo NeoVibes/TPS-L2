@@ -2,6 +2,7 @@
 // A material can be shared by the cabinet, switches and other solid parts.
 import * as T from "three";
 import {shellPart} from "./xray-parts.mjs";
+import {isLettering} from "./exterior.mjs";
 
 export function restoreShell(m) {
   const data = m.userData;
@@ -12,7 +13,7 @@ export function restoreShell(m) {
 
 export function fadeShell(m, opacity) {
   const data = m.userData, base = m.material;
-  const lettering = Boolean(data.versions);
+  const lettering = isLettering(data, data.part?.data);
   const hide = opacity <= 2 || (lettering && opacity < 15);
   if (data.xray && (opacity === 100 || data.xrayBase !== base)) {
     data.xray.dispose();

@@ -13,7 +13,7 @@ import {readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync} from 'n
 import {createHash} from 'node:crypto';
 import {deflateRawSync, crc32} from 'node:zlib';
 import path from 'node:path';
-import {KIT, VIEW, ROOT, json} from '../rebuild/tools/integrity.mjs';
+import {KIT, VIEW, ROOT, json, startedHere} from '../rebuild/tools/integrity.mjs';
 import {checkKit} from '../rebuild/tools/check.mjs';
 import {fingerprintView, describeChanges} from '../rebuild/tools/compare.mjs';
 import {verifyZip} from './verify-zip.mjs';
@@ -60,7 +60,7 @@ export function zipFiles(files, prefix, date) {
   return Buffer.concat([...local, directory, end]);
 }
 
-if (process.argv[1]?.endsWith('release.mjs')) {
+if (startedHere(import.meta.url)) {
   let lock;
   try {
     lock = await acquireBuildLock(KIT);

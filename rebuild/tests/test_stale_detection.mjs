@@ -12,6 +12,7 @@ assert.deepEqual(inputChanges(recorded, recorded), []);
 const model = Object.keys(await modelInputs()).map(kitPath), page = Object.keys(await viewerInputs()).map(kitPath);
 assert(page.includes('edit/service-manual-parts.csv'), 'the service catalogue is an input of the page');
 assert(page.includes('edit/parts-ledger.csv'), 'the parts ledger decides the master list, so changing it must mark the page out of date');
+assert(page.includes('edit/terminal-ports.json'), 'the terminals place the bench\'s solder joints, so moving one must mark the page out of date');
 for (const file of ['edit/targets.json', 'edit/assessments.json', 'rebuild/tools/targets.mjs', 'rebuild/tools/confirmation.mjs']) assert(page.includes(file), file + ' decides the lists beside the page');
 for (const file of ['rebuild/tools/build.mjs', 'rebuild/tools/integrity.mjs']) assert(page.includes(file), file + ' writes the page and its record, so changing it must mark the page out of date');
 for (const file of ['rebuild/tools/measure_targets.py', 'rebuild/tools/solid_measure.py']) assert(model.includes(file), file + ' decides what Blender measures');
