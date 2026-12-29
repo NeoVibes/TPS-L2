@@ -4,7 +4,7 @@ The first Walkman, rebuilt in 3D. Press play and the tape runs. Open it up to fo
 
 ### [▶ Play it in your browser](https://neovibes.github.io/TPS-L2/)
 
-[Roadmap](#roadmap) · [How to help](#take-part) · [Open an issue](https://github.com/NeoVibes/TPS-L2/issues/new/choose)
+[CAD files](#cad-files) · [Roadmap](#roadmap) · [How to help](#take-part) · [Open an issue](https://github.com/NeoVibes/TPS-L2/issues/new/choose)
 
 [Tape path](https://neovibes.github.io/TPS-L2/#demo=tape-path) · [Automatic shut-off](https://neovibes.github.io/TPS-L2/#demo=autostop) · [Take apart](https://neovibes.github.io/TPS-L2/#demo=bench) · [Exploded](https://neovibes.github.io/TPS-L2/#demo=exploded)
 
@@ -49,8 +49,8 @@ Press **▶** and choose **See transport**. The motor turns the first belt, the 
 ## Keep a copy
 
 - **To enjoy it offline,** download [TPS-L2.html](https://github.com/NeoVibes/TPS-L2/releases/latest/download/TPS-L2.html) and open it. It is one file with the music built in.
-- **To see how it was made,** download the ZIP from the [latest release](https://github.com/NeoVibes/TPS-L2/releases/latest). In it, open `view/index.html` and keep the whole `view/` folder together.
-- **To open the parts in a CAD program,** download the CAD ZIP from the same page. It includes one STEP file per part and an alternate door, in place and in millimetres. Check `parts.csv` for the surface type and cautions about the source geometry.
+- **To see how it was made,** download `Portable.Tape.Player-v0.3.7.zip` from the [latest release](https://github.com/NeoVibes/TPS-L2/releases/latest). In it, open `view/index.html` and keep the whole `view/` folder together.
+- **To open the parts in a CAD program,** use the separate [CAD files](#cad-files).
 
 Use Chrome or Safari. Firefox is untested.
 
@@ -60,6 +60,16 @@ Use Chrome or Safari. Firefox is untested.
 | `edit` | The Blender model and parts lists, explained in [EDITING.md](edit/EDITING.md) |
 | `rebuild` | The tools that turn the model into the player, explained in [REBUILDING.md](rebuild/REBUILDING.md) |
 | `publish` | The tools for sharing your own version, explained in [PUBLISHING.md](publish/PUBLISHING.md) |
+
+### CAD files
+
+**CAD update 0.3.7.1 restores curved surfaces on 56 parts**, including screws, washers, pins, volume sliders, eyelets and the control base. You can now select and measure those curves directly in CAD. The player and Blender file are unchanged from v0.3.7.
+
+Download the ZIP whose name ends in `-CAD.zip` from the [latest release](https://github.com/NeoVibes/TPS-L2/releases/latest). The ZIP contains 567 STEP files for 566 parts because the cassette door comes in two versions. Choose one door and import the parts together in millimetres, keeping their shared origin and orientation.
+
+**106 of 566 parts have true curved surfaces. The other 460 have only flat faces.** A few are meant to be flat. On others, small flat faces approximate a curve. In `parts.csv`, filter the `true curves` column by `yes` to find the curved parts. The list also gives the surface types and flags known issues.
+
+The CAD files are for reference and are **unsuitable for fabrication**.
 
 ## Guide
 
