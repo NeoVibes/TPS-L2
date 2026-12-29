@@ -4,6 +4,8 @@ The first Walkman, rebuilt in 3D. Press play and the tape runs. Open it up to fo
 
 ### [▶ Play it in your browser](https://neovibes.github.io/TPS-L2/)
 
+https://github.com/user-attachments/assets/7bcb9e35-8bab-42a6-90ba-847dc3d54ec1
+
 [CAD files](#cad-files) · [Roadmap](#roadmap) · [How to help](#take-part) · [Open an issue](https://github.com/NeoVibes/TPS-L2/issues/new/choose)
 
 [Tape path](https://neovibes.github.io/TPS-L2/#demo=tape-path) · [Automatic shut-off](https://neovibes.github.io/TPS-L2/#demo=autostop) · [Take apart](https://neovibes.github.io/TPS-L2/#demo=bench) · [Exploded](https://neovibes.github.io/TPS-L2/#demo=exploded)
