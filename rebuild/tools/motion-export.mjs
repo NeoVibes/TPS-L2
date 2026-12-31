@@ -20,7 +20,7 @@ import {driveFrame} from '../viewer/motion-rules.mjs';
 import {ejectTravel, cassetteLift, releaseCassette} from '../viewer/eject-motion.mjs';
 import {createCassetteHandling} from '../viewer/cassette-handling.mjs';
 import {controlVisualOffset} from '../viewer/model-controls.mjs';
-import {installContact} from '../viewer/tape-contact.mjs';
+import {installContact, pinchContact, pressTyre} from '../viewer/tape-contact.mjs';
 
 const handling = [['play',.5],['stop',.6],['open',2],['eject',.6],['remove',1],
   ['insert',1],['close',2],['remove',2.5],['close',2],['insert',2.5],['close',2]];
@@ -95,6 +95,8 @@ export function createSampler({tapePosition=0, speed=1, variant='original', allG
       smoothing:initial || reduced ? 1 : 1-Math.exp(-dt*config.viewer.poseSmoothingRate)});
     if (!initial) cassette.step(dt);
     const retreat = head.baseP.x-head.poses.play.p.x;
+    const roller = byId.get('BAY-061');
+    const pinch = pinchContact(roller, state.media==='loaded' && variant==='refined');
     const axial = ['lifting','seating'].includes(cassette.phase);
     if (axial || cassette.phase==='moving') clear = Math.max(clear,cassette.offset.z);
     for (const p of initial ? parts : moving) {
@@ -107,7 +109,8 @@ export function createSampler({tapePosition=0, speed=1, variant='original', allG
       } else p.group.position.add(new T.Vector3(...controlVisualOffset(p.data.id,state)));
       for (const mesh of p.group.children) {
         solver.deform(p,mesh);
-        mesh.userData.followHead?.(retreat,state.media==='loaded');
+        if (p===roller) pressTyre(mesh,p,pinch);
+        mesh.userData.followHead?.(retreat,state.media==='loaded',pinch);
       }
     }
     elapsed+=dt;

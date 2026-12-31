@@ -22,6 +22,7 @@ import {RoomEnvironment} from "three/examples/jsm/environments/RoomEnvironment.j
 import {beltTravel} from "./drive-motion.mjs";
 import {createServiceBench} from "./service-bench.mjs";
 import {createDrive} from "./transmission.mjs";
+import {pinchContact, pressTyre} from "./tape-contact.mjs";
 import {stepTapePath} from "./tape-path.mjs";
 import {beginStroke} from "./engagement.mjs";
 import {driveFrame} from "./motion-rules.mjs";
@@ -269,6 +270,8 @@ function updateParts(dt, drive = null, snapPose = false, advanceCassette = false
   const looseCells = batteries.shown;
   const loose = cassette.active;
   const seated = state.media === "loaded" && state.view === "assembled" && !displayExplosion && !displayRadial;
+  const roller = parts.find(p=>p.data.id==="BAY-061");
+  const contact = pinchContact(roller, seated && state.cassetteVariant==="refined");
   for (const p of parts) {
     const d = p.data;
     if (loose && d.is_cassette) cassette.seat(p);
@@ -291,7 +294,8 @@ function updateParts(dt, drive = null, snapPose = false, advanceCassette = false
     }
     for (const mesh of p.group.children) {
       motion.deform(p, mesh);
-      mesh.userData.followHead?.(headRetreat, seated);
+      if (p===roller) pressTyre(mesh,p,contact);
+      mesh.userData.followHead?.(headRetreat, seated, contact);
       if (mesh.userData.tapePath) stepTapePath(mesh, state.tapePosition, previousTapePosition, motionCueEnabled.value);
     }
   }

@@ -6,6 +6,7 @@ import {beginStroke, engaged, KEY_TIME} from '../viewer/engagement.mjs';
 import {RUN_UP, RUN_DOWN, switchTravel} from '../viewer/flywheel.mjs';
 import {createDrive, createTransmission} from '../viewer/transmission.mjs';
 import {driveFrame as integrateDrive,spinIncrement} from '../viewer/motion-rules.mjs';
+import {createMotionPart} from '../viewer/part-motion.mjs';
 import {operationIndicatorOn} from '../viewer/operation-indicator.mjs';
 import {packRadii, advanceTape, TAPE} from '../viewer/tape.mjs';
 
@@ -236,8 +237,168 @@ for(const mode of ['ff','rew']){
  close(stepDrive(s,.1).tape,.1);
 }
 
-// During a direct reversal the tyre still touches the flywheel. The
-// swinging gear has to reach the opposite side before either reel turns.
+// PLAY -> forward Cue -> PLAY: coast through both contact gaps, including
+// a release before the wind key lands. A long frame can span contact.
+for (const speed of [.05,1,2]) for (const hold of [.08,.15,.18,.7]) {
+ const s=operating('play',{speed});
+ stepDrive(s,.5/speed);
+ const single=structuredClone(s);
+ for (const [type,seconds] of [['cue-start',hold],['cue-end',.4]]) {
+   for (const st of [single,s]) dispatchOperating(st,{type,mode:'ff'});
+   stepDrive(single,seconds/speed);
+   for (let i=0;i<Math.round(seconds*1000);++i) {
+     const before=s.tapePosition, f=stepDrive(s,.001/speed);
+     assert.ok(s.tapePosition>before && f.motor>0,'rolling '+type);
+     const a=packRadii(before), b=packRadii(s.tapePosition);
+     for (const side of ['supply','takeup']) {
+       const radians=Math.abs(b[side]-a[side])*2*Math.PI/TAPE.thicknessMm;
+       for (const id of TAPE.reels[side]) {
+         close(angle(id,f,s),radians*f.train.reelRatio.get(id),1e-9);
+         assert.ok(angle(id,f,s)>0,id);
+       }
+     }
+     if (!engaged(s)) {
+       assert.equal(isTapeMoving(s),false); // The audio head is still out.
+       close(s.tapePosition,advanceTape(before,'play',.001*fixture.play.speed).position,1e-12);
+       close(f.tape,0);close(angle('BAY-061',f,s),0);
+       if (s.mode==='ff') for (const id of windingTrain) close(angle(id,f,s),0);
+     }
+   }
+   close(single.tapePosition,s.tapePosition,1e-10);
+ }
+ assert.equal(s.mode,'play');
+}
+
+// Review brakes forward motion before reverse pickup. Releasing a tap
+// before contact keeps the original direction. Use the actual axes here,
+// since the raw winding rates are positive even on a reversed axis.
+{
+ const parts=data.map(createMotionPart), real=createDrive(parts).transmission;
+ const hubs=parts.filter(p=>TAPE.reels.supply.includes(p.data.id)||TAPE.reels.takeup.includes(p.data.id));
+ const tick=(s,dt)=>{
+   beginStroke(s,dt);
+   const frame=driveFrame(s,dt,null,real);
+   advanceOperating(s,dt,null,frame);
+   return frame;
+ };
+ for (const speed of [.05,1,2]) for (const hold of [.08,.15,.154,.19,1]) {
+   const s=operating('play',{speed});
+   tick(s,.5/speed);
+   const once=structuredClone(s);
+   let backward=false;
+   for (const [type,seconds] of [['cue-start',hold],['cue-end',.4]]) {
+     for (const st of [s,once]) dispatchOperating(st,{type,mode:'rew'});
+     const full=tick(once,seconds/speed);
+     const phases=hubs.map(()=>0);
+     for(let i=0;i<Math.round(seconds*1000);i++) {
+       const before=s.tapePosition, f=tick(s,.001/speed);
+       const after=s.tapePosition;
+       assert.ok(f.motor>0 && before!==after,'no dwell on '+type);
+       if(after<before) backward=true;
+       if(!engaged(s)) {
+         assert.equal(isTapeMoving(s),false);
+         close(f.tape,0);close(angle('BAY-061',f,s),0);
+         if(s.mode==='rew') for(const id of windingTrain) close(angle(id,f,s),0);
+         if(after<before) close(f.drag,0);
+       }
+       const a=packRadii(before), b=packRadii(after);
+       hubs.forEach((p,j)=>{
+         const id=p.data.id;
+         const dr=TAPE.reels.supply.includes(id)?a.supply-b.supply:b.takeup-a.takeup;
+         const actual=spinIncrement(p,f,s);
+         close(actual,dr*2*Math.PI/TAPE.thicknessMm*real.play.reelRatio.get(id),1e-9);
+         phases[j]+=actual;
+       });
+     }
+     close(once.tapePosition,s.tapePosition,1e-10);
+     hubs.forEach((p,j)=>close(phases[j],spinIncrement(p,full,once),1e-7));
+   }
+   assert.equal(backward,hold>.153);
+   assert.equal(s.mode,'play');
+   assert.ok(s.stroke.velocity>0);
+ }
+}
+
+// No coast from rest, on a direct wind command, in an open drive or paused.
+for (const mode of ['ff','rew']) for (const change of ['start','latched','power','media','service','pause','exploded']) {
+ const s=operating('play');
+ if(change!=='start') stepDrive(s,.5);
+ dispatchOperating(s,{type:change==='latched'?'transport':'cue-start',mode});
+ if(change==='power') s.cells=false;
+ if(change==='media') s.media='removed';
+ if(change==='service') s.view='service';
+ if(change==='pause') s.paused=true;
+ if(change==='exploded') s.explode=.5;
+ const before=s.tapePosition;
+ stepDrive(s,.04);
+ assert.equal(s.tapePosition,before,change);
+ if(change==='pause') {
+   s.paused=false;stepDrive(s,.04);
+   assert.ok(s.tapePosition>before);
+ }
+}
+
+// A reel may coast to the limit. Never drive past it or trip the latch
+// while the pinch is still clear, even if a single frame covers both.
+for (const returning of [false,true]) {
+ const s=operating('play');
+ stepDrive(s,.5);
+ dispatchOperating(s,{type:'cue-start',mode:'ff'});
+ if(returning) { stepDrive(s,.5);dispatchOperating(s,{type:'cue-end',mode:'ff'}); }
+ dispatchOperating(s,{type:'seek',position:1-1e-5});
+ const single=structuredClone(s);
+ const last=stepDrive(s,.05);
+ assert.equal(s.tapePosition,1);
+ assert.equal(s.autoStop,null);
+ assert.ok(angle('BAY-030',last,s)>0);
+ const stalled=stepDrive(s,.05);
+ assert.equal(angle('BAY-030',stalled,s),0);
+ assert.equal(s.autoStop,null);
+ stepDrive(s,.1);stepDrive(single,.2);
+ assert.equal(single.tapePosition,1);
+ assert.equal(Boolean(s.autoStop),returning);
+ if(returning) close(s.autoStop.elapsed,single.autoStop.elapsed,1e-10);
+ stepDrive(s,AUTO_STOP.detect+AUTO_STOP.trip);
+ assert.equal(s.mode,returning?'stop':'ff');
+}
+
+// Review may run into the beginning, or coast into either limit before
+// contact. Clamp that segment first, then allow the incoming drive away.
+for (const returning of [false,true]) {
+ const s=operating('play');
+ stepDrive(s,.5);
+ dispatchOperating(s,{type:'cue-start',mode:'rew'});
+ if(returning) { stepDrive(s,.5);dispatchOperating(s,{type:'cue-end',mode:'rew'}); }
+ const limit=returning?0:1;
+ dispatchOperating(s,{type:'seek',position:returning?1e-5:1-1e-5});
+ const single=structuredClone(s);
+ stepDrive(s,.05);
+ assert.equal(s.tapePosition,limit);
+ assert.equal(s.autoStop,null);
+ const stalled=stepDrive(s,.05);
+ assert.equal(angle('BAY-030',stalled,s),0);
+ stepDrive(s,.2);stepDrive(single,.3);
+ assert.ok(s.tapePosition>0 && s.tapePosition<1);
+ close(s.tapePosition,single.tapePosition,1e-10);
+}
+{
+ const s=operating('play');
+ stepDrive(s,.5);
+ dispatchOperating(s,{type:'cue-start',mode:'rew'});
+ stepDrive(s,120);
+ assert.equal(s.tapePosition,0);
+ const stopped=stepDrive(s,.2);
+ assert.ok(stopped.motor>0);
+ assert.equal(angle('BAY-031',stopped,s),0);
+ dispatchOperating(s,{type:'cue-end',mode:'rew'});
+ stepDrive(s,.05);
+ assert.equal(s.tapePosition,0);
+ stepDrive(s,.2);
+ assert.ok(s.tapePosition>0);
+}
+
+// Without prior reel motion the tyre still touches the flywheel, but
+// neither spindle receives power before the new gear is in mesh.
 for(const mode of ['ff','rew']){
  const s=operating(mode,{speed:1});
  beginStroke(s,KEY_TIME);
@@ -247,6 +408,146 @@ for(const mode of ['ff','rew']){
  assert.equal(f.tape,0);close(f.idler,KEY_TIME/2);
  for(const id of windingTrain) assert.ok(angle(id,f,s)>0,id);
  for(const id of config.roles.reelDriven) assert.equal(angle(id,f,s),0,id);
+}
+
+// Direct winding changes brake the moving tape while the tyre turns.
+// A short tap can return to the original direction before reverse pickup.
+{
+ const parts=data.map(createMotionPart), real=createDrive(parts).transmission;
+ const reels=parts.filter(p=>[...TAPE.reels.supply,...TAPE.reels.takeup,...TAPE.reels.drum].includes(p.data.id));
+ function tick(s,seconds) {
+   const dt=seconds/s.speed;
+   beginStroke(s,dt);
+   const f=driveFrame(s,dt,null,real);
+   advanceOperating(s,dt,null,f);
+   return f;
+ }
+ for(const speed of [.05,1,2]) for(const first of ['ff','rew']) for(const hold of [.07,.14,.4]) {
+   const s=operating('stop',{speed});
+   dispatchOperating(s,{type:'transport',mode:first});
+   tick(s,.6);
+   const single=structuredClone(s);
+   for(const [mode,seconds] of [[first==='ff'?'rew':'ff',hold],[first,.4]]) {
+     const initial=s.stroke.velocity;
+     for(const st of [single,s]) dispatchOperating(st,{type:'transport',mode});
+     const full=tick(single,seconds);
+     const phases=reels.map(()=>0);
+     let switches=0, last=Math.sign(initial);
+     for(let i=0;i<Math.round(seconds*1000);i++) {
+       const p=s.tapePosition, f=tick(s,.001), q=s.tapePosition;
+       assert.ok(f.motor>0 && q!==p);
+       const sign=Math.sign(q-p);
+       if(sign!==last) switches++;
+       last=sign;
+       if(!engaged(s)) {
+         assert.equal(sign,Math.sign(initial));
+         close(f.tape,0); close(f.idler,f.motor);
+         for(const id of windingTrain) assert.ok(angle(id,f,s)>0,id);
+         if(sign<0) close(f.drag,0);
+       }
+       const a=packRadii(p), b=packRadii(q);
+       reels.forEach((part,j)=>{
+         const id=part.data.id;
+         const dr=TAPE.reels.supply.includes(id)?a.supply-b.supply:b.takeup-a.takeup;
+         const d=spinIncrement(part,f,s);
+         close(d,dr*2*Math.PI/TAPE.thicknessMm*real.ff.reelRatio.get(id),1e-9);
+         phases[j]+=d;
+       });
+     }
+     assert.equal(switches,hold===.07?0:1);
+     close(single.tapePosition,s.tapePosition,1e-10);
+     close(single.stroke.velocity,s.stroke.velocity,1e-7);
+     reels.forEach((part,j)=>close(phases[j],spinIncrement(part,full,single),1e-7));
+   }
+   assert.equal(s.mode,first);
+   assert.equal(s.cue,null);
+ }
+
+ // From latched FF or REW, pressing PLAY should brake the actual tape
+ // over the pinch stroke, including an interrupted wind reversal.
+ for(const speed of [.05,1,2]) for(const wind of ['ff','rew']) for(const interrupt of [false,true]) {
+   const s=operating('stop',{speed});
+   dispatchOperating(s,{type:'transport',mode:wind});
+   tick(s,.6);
+   if(interrupt) {
+     dispatchOperating(s,{type:'transport',mode:wind==='ff'?'rew':'ff'});
+     tick(s,.06);
+   }
+   const incoming=s.stroke.velocity;
+   assert.ok(Math.abs(incoming)>TAPE.speedMmPerS);
+   dispatchOperating(s,{type:'transport',mode:'play'});
+   const once=structuredClone(s), full=tick(once,.4);
+   const owners=reels.filter(p=>real.play.reelRatio.has(p.data.id));
+   const phase=owners.map(()=>0);
+   for(let i=0;i<400;i++) {
+     const before=s.tapePosition, f=tick(s,.001);
+     const delta=s.tapePosition-before;
+     assert.ok(delta!==0 && f.motor>0);
+     if(!engaged(s)) {
+       assert.equal(Math.sign(delta),Math.sign(incoming));
+       if(i===0) assert.ok(Math.abs(s.stroke.velocity)>.98*Math.abs(incoming));
+       assert.equal(isTapeMoving(s),false); // audio awaits pinch contact
+       close(f.tape,0);close(angle('BAY-061',f,s),0);
+       if(delta<0) close(f.drag,0);
+     } else if(!f.clock.wait) assert.ok(delta>0);
+     owners.forEach((p,j)=>{
+       const step=spinIncrement(p,f,s);
+       assert.equal(Math.sign(step),Math.sign(delta),p.data.id);
+       phase[j]+=step;
+     });
+   }
+   assert.equal(s.mode,'play');assert.equal(s.cue,null);
+   close(s.stroke.velocity,TAPE.speedMmPerS*real.play.speed);
+   close(s.tapePosition,once.tapePosition,1e-10);
+   owners.forEach((p,j)=>close(phase[j],spinIncrement(p,full,once),1e-7));
+ }
+}
+
+// A coast may reach a limit before pinch contact. PLAY must start away
+// from the beginning or trip normally at the end, never trip early.
+for(const wind of ['ff','rew']) {
+ const s=operating(wind);
+ stepDrive(s,.5);
+ dispatchOperating(s,{type:'seek',position:wind==='ff'?1-1e-5:1e-5});
+ dispatchOperating(s,{type:'transport',mode:'play'});
+ const one=structuredClone(s);
+ stepDrive(s,.05);
+ assert.equal(s.tapePosition,wind==='ff'?1:0);
+ assert.equal(s.autoStop,null);
+ stepDrive(s,.25);stepDrive(one,.3);
+ close(s.tapePosition,one.tapePosition,1e-10);
+ if(wind==='rew') {
+   assert.ok(s.tapePosition>0 && !s.autoStop);
+ } else {
+   close(s.autoStop.elapsed,one.autoStop.elapsed);
+   stepDrive(s,AUTO_STOP.detect+AUTO_STOP.trip);
+   assert.equal(s.mode,'stop');
+ }
+}
+
+// Hitting the outgoing tape limit during a change and immediately
+// selecting it again stops the reels, but the tyre runs until contact.
+for (const mode of ['ff','rew']) {
+ const s=operating(mode);
+ stepDrive(s,.5);
+ const end=mode==='ff'?1:0;
+ dispatchOperating(s,{type:'seek',position:end?1-1e-5:1e-5});
+ dispatchOperating(s,{type:'transport',mode:end?'rew':'ff'});
+ stepDrive(s,.075);
+ assert.equal(s.tapePosition,end);
+ dispatchOperating(s,{type:'transport',mode});
+ const one=structuredClone(s);
+ const gap=stepDrive(s,.01);
+ assert.ok(!engaged(s));
+ close(gap.idler,.01);
+ for (const id of config.roles.reelDriven) close(angle(id,gap,s),0);
+ const contact=stepDrive(s,.3);
+ close(gap.idler+contact.idler,stepDrive(one,.31).idler);
+ assert.equal(s.tapePosition,end);
+ close(stepDrive(s,.05).idler,0);
+ dispatchOperating(s,{type:'transport',mode:end?'rew':'ff'});
+ stepDrive(s,.4);
+ assert.ok(s.tapePosition>0 && s.tapePosition<1);
 }
 
 // A driven pulley must respond to the input shaft and to the actual belt

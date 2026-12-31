@@ -1,4 +1,5 @@
 import {delayAtKey} from './engagement.mjs';
+import {TAPE, TAPE_LENGTH_MM, windVelocity} from './tape.mjs';
 import {driveNumber} from './drive-numbers.mjs';
 
 // With S901's leaf fully deflected the fitted buttons overlap slightly.
@@ -35,7 +36,7 @@ function ramp(initial, seconds, powered, rise=RUN_UP) {
   const speed = t < seconds ? limit : initial + slope * t;
   return {speed, area: (initial + speed) * t / 2 + limit * (seconds - t)};
 }
-export function shaftClock(state, seconds, afterRelease = 0) {
+export function shaftClock(state, seconds, afterRelease = 0, modeSpeed = 1) {
   const stopped = state.mode === 'stop';
   // A pre-latched pose without an animated key stroke is already running.
   const initial = state.driveSpeed ?? Number(!stopped && (!state.stroke || throwOf(state.stroke.from) >= make*closedAt));
@@ -54,17 +55,43 @@ export function shaftClock(state, seconds, afterRelease = 0) {
   const before = at => run(Math.min(seconds, at)).area;
   const wait = before(delayAtKey(state));
   const available = drive.area - wait;
+  // Only held searches limit coast to playback speed. From latched wind,
+  // brake the outgoing tape to PLAY speed (forward) or zero (backward)
+  // at pinch contact. The sign can differ from the key during a reversal.
+  // The first PLAY stroke can follow winding straight from STOP, before
+  // the operating state has sampled the fitted capstan speed.
+  const limit = TAPE.speedMmPerS*(state.mode === 'play' ? modeSpeed : state.playbackScale);
+  const direction = state.mode === 'rew' ? -1 : 1;
+  let rollTo, velocity;
+  if (state.stroke?.velocity != null && modeSpeed > 0 && state.media === 'loaded' &&
+      state.view !== 'service' && !state.autoStop) {
+    const {reversal,windToPlay,velocity:incoming} = state.stroke;
+    const v = reversal || windToPlay ? incoming : Math.max(-limit,Math.min(limit,incoming));
+    // If the user switches back before contact, conserve the remaining
+    // speed until the matching gear engages and takes up the load.
+    const goal = v*direction < 0 ? 0 : reversal ? v : direction*limit;
+    velocity = v;
+    if (wait > 0) {
+      velocity += (goal-v)*Math.min(1,seconds/delayAtKey(state));
+      const distance = (v+velocity)*wait/2;
+      rollTo = Math.max(0,Math.min(1,state.tapePosition+distance/TAPE_LENGTH_MM));
+    }
+  }
   let idler = drive.area - before(state.stroke?.idlerDelay ?? 0);
   let tape = available, windSpeed;
-  if (state.stroke && state.view !== 'service' && state.media === 'loaded' && (state.mode === 'ff' || state.mode === 'rew')) {
+  if (available > 0 && state.stroke && state.view !== 'service' && state.media === 'loaded' && (state.mode === 'ff' || state.mode === 'rew')) {
     // The wind tyre slips while accelerating the loaded reels, even when
     // the flywheel is already up to speed during cue or review. Integrate
     // pickup in drive travel so frame splits agree.
-    const pickup = ramp(state.stroke.windSpeed ?? 0, available, true, windPickup);
+    // Only a reel already travelling in the requested direction contributes
+    // to initial pickup. Contact and tyre travel remain independent of coast.
+    const initialWind = state.stroke.windSpeed ?? (velocity*direction > 0
+      ? Math.min(1,velocity/windVelocity(state.mode,rollTo ?? state.tapePosition,modeSpeed)) : 0);
+    const pickup = ramp(initialWind, available, true, windPickup);
     windSpeed = pickup.speed;
     tape = pickup.area;
     idler -= available - tape;
   }
-  return {motor:drive.area, wait, idler, tape, windSpeed,
+  return {motor:drive.area, wait, idler, tape, windSpeed, rollTo, velocity,
     coast:free.area + after.area, endSpeed:after.speed};
 }

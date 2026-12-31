@@ -141,3 +141,99 @@ assert.deepEqual(tapeKeyWeights([{tape: {side: 'supply', radius: TAPE.fullPackRa
   close(face,front-1.05,.001,'spring behind the felt');
  }
 }
+
+// Inspect the installed, moving surfaces. Endpoint checks alone miss the old
+// straight tape span that passed through the middle of the pinch roller.
+{
+  const {createSampler} = await import('../tools/motion-export.mjs');
+  const sim = createSampler({variant:'refined', allGeometry:true, tapePosition:.45});
+  const children = id => sim.byId.get(id).group.children;
+  const tape = children('MEDIA-002').find(m => m.geometry.morphAttributes.position?.length);
+  const indices = tape.geometry.index.array;
+  function surface(mesh) {
+    const points = Array.from({length:mesh.geometry.attributes.position.count}, () => mesh.position.clone());
+    return () => {
+      mesh.updateWorldMatrix(true, false);
+      points.forEach((v,i) => mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld));
+      return points;
+    };
+  }
+  const strip = surface(tape), rubber = surface(children('BAY-061')[0]), shaft = surface(children('BAY-052')[0]);
+  const cross = (a,b,p) => (b.x-a.x)*(p.y-a.y) - (b.y-a.y)*(p.x-a.x);
+  // Each cylinder spans the full tape width. Its projected convex hull
+  // includes the contact flat in its current orientation, even during spin.
+  function profile(points) {
+    const sorted = points.slice().sort((a,b) => a.x-b.x || a.y-b.y);
+    function chain(list) {
+      const h = [];
+      for (const p of list) {
+        while (h.length >= 2 && cross(h.at(-2),h.at(-1),p) <= 0) h.pop();
+        h.push(p);
+      }
+      h.pop();
+      return h;
+    }
+    return chain(sorted).concat(chain(sorted.reverse()));
+  }
+  // Separating axes of both polygons. Negative means overlap in mm. A
+  // vertical ribbon triangle projects to a segment and tests both normals.
+  function separation(poly, other) {
+    let best = -Infinity;
+    for (let i=0; i<poly.length; ++i) {
+      const a = poly[i], b = poly[(i+1)%poly.length], n = Math.hypot(b.x-a.x,b.y-a.y);
+      if (n < 1e-9) continue;
+      let distance = Infinity;
+      for (const v of other) distance = Math.min(distance, -cross(a,b,v));
+      best = Math.max(best, distance/n);
+    }
+    return best;
+  }
+  const gap = (a,b) => Math.max(separation(a,b), separation(b,a));
+  const min = (vs,k) => Math.min(...vs.map(v=>v[k])), max = (vs,k) => Math.max(...vs.map(v=>v[k]));
+  function clearance(points, ribbon) {
+    assert.ok(min(points,'z') < min(ribbon,'z') && max(points,'z') > max(ribbon,'z'), 'tape off the working face');
+    const h = profile(points), low = min(h,'y')-.1, high = max(h,'y')+.1;
+    let closest = Infinity;
+    for (let i=0; i<indices.length; i+=3) {
+      const a=ribbon[indices[i]], b=ribbon[indices[i+1]], c=ribbon[indices[i+2]];
+      if (Math.max(a.y,b.y,c.y)<low || Math.min(a.y,b.y,c.y)>high) continue;
+      closest = Math.min(closest, gap(h, cross(a,b,c)<0 ? [a,c,b] : [a,b,c]));
+    }
+    return closest;
+  }
+  const phases = new Set();
+  let minRubber=Infinity, minShaft=Infinity, oldGap;
+  function inspect(held=false) {
+    const t=strip(), r=rubber(), s=shaft();
+    const roller=clearance(r,t), capstan=clearance(s,t);
+    minRubber=Math.min(minRubber,roller);
+    minShaft=Math.min(minShaft,capstan);
+    if (held) {
+      phases.add(r[0].x.toFixed(3));
+      assert.ok(roller<.03 && capstan<.03, 'PLAY lost contact with the tape');
+      if (oldGap===undefined) {
+        // Negative control: bridge straight from the capstan to the outlet
+        // guide using the actual outer tape edges.
+        const axisY=(min(s,'y')+max(s,'y'))/2, beyond=max(r,'y')+.5;
+        const outer = vs => vs.reduce((a,b)=>a.x>b.x?a:b);
+        const a=outer(t.filter(p=>Math.abs(p.y-axisY)<.02)), b=outer(t.filter(p=>p.y>beyond));
+        oldGap=gap(profile(r),[a,b]);
+        assert.ok(oldGap<-.45,'old straight tape span escaped the collision check');
+      }
+    }
+    return roller;
+  }
+  assert.ok(inspect()>1, 'roller already engaged in STOP');
+  sim.command('play');
+  for (let i=0;i<60;++i) { sim.tick(1/240); inspect(); }
+  for (let i=0;i<30;++i) { sim.tick(1/37); inspect(true); }
+  assert.ok(phases.size>20,'roller never turned through the contact patch');
+  sim.command('stop');
+  for (let i=0;i<120;++i) { sim.tick(1/180); inspect(); }
+  assert.ok(inspect()>1,'roller did not release the tape');
+  console.log('Tape surface checks: 212 poses,',phases.size,'roller phases. Smallest separations (mm):',
+    {roller:minRubber,capstan:minShaft,straightSpanControl:oldGap});
+  // Allow 0.1 micrometre for floating-point transforms of packed vertices.
+  assert.ok(minRubber>=-.0001,'tape enters the pinch roller by '+(-minRubber)+' mm');
+  assert.ok(minShaft>=-.0001,'tape enters the capstan by '+(-minShaft)+' mm');
+}

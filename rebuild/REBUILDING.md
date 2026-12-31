@@ -27,6 +27,7 @@ Choose a destination ending in `.html` in an existing folder outside the kit. Th
 - `npm run build:viewer` rebuilds the page and the lists beside it in a few seconds, without Blender. Use it after changing files in `viewer/`, `../LICENSES.md`, the wording in `config/release.json`, or one of the five editable lists. A changed `.blend`, recording, model configuration, ID registry or native export script requires `npm run build`.
 - `npm run accept` records the current build as the accepted state, once you have checked that the listed changes are what you meant. It also ties new assessments to the model.
 - `npm test -- name` runs only the tests whose file name contains `name`.
+- `npm run test:fast -- transport_continuity` checks all six switches between Play, fast forward and rewind in See transport. It turns the camera through 360° at each switch and compares belt travel, tape position and both reel assemblies on every frame. It covers both cassettes at 0.05×, 1× and 2×, including release of Cue and Review.
 - `npm run test:fast` runs all behavioral and build-tool checks without Blender; any skip fails.
 - `npm run test:release` runs every suite and rejects skips. It needs current Blender working files.
 - `npm run check` verifies committed output integrity and source freshness without rebuilding.

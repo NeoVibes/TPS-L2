@@ -12,6 +12,12 @@ export const packRadius = share => Math.sqrt(E2 + clamp01(share) * SPAN);
 export const packRadii = p => ({supply: packRadius(1 - p), takeup: packRadius(p)});
 const shareAt = r => clamp01((r * r - E2) / SPAN);
 
+// Signed linear speed in mm/s at the pack driven by the wind gear.
+export function windVelocity(mode, position, speed) {
+  const radius = packRadius(mode === 'rew' ? 1-position : position);
+  return (mode === 'rew' ? -1 : 1)*radius*TAPE.windRadPerS[mode]*speed;
+}
+
 // The drive's rates for the reel it turns while winding: the take-up reel in FF, the supply reel in REW. They are the
 // spin rates exported for those reels' spindles (the same parts turn at the same rates in the native model).
 export function windRates(spins) {
@@ -108,12 +114,22 @@ export function reelSystem(spinOf) {
   return {scale, phase};
 }
 
+// A single frame can cross from coasting into powered winding. Both reels
+// follow the total tape transferred, even when the rate changes mid-frame.
+export function turnsBetween(start, end, mode = null) {
+  const before = packRadii(start), after = packRadii(end);
+  // The transmission already signs REW ratios. Coasting opposite to the
+  // selected mode reverses them. Tour callers use unsigned magnitudes.
+  const scale = mode ? (mode === 'rew' ? -TURN : TURN) : Math.sign(end-start)*TURN;
+  return {supply:(before.supply-after.supply)*scale, takeup:(after.takeup-before.takeup)*scale};
+}
+
 /** How a tour stretch moves the tape and turns the reels: with tape moving, once per layer; otherwise at their rate. */
 export function reelTurns(p, mode, seconds, {moving, loaded}) {
   if (mode === 'stop') return {position: p, turned: {supply: 0, takeup: 0}};
   if (moving) {
-    const before = packRadii(p), position = advanceTape(p, mode, seconds, TAPE.windRadPerS).position, after = packRadii(position);
-    return {position, turned: {supply: Math.abs(after.supply - before.supply) * TURN, takeup: Math.abs(after.takeup - before.takeup) * TURN}};
+    const position = advanceTape(p, mode, seconds, TAPE.windRadPerS).position;
+    return {position, turned: turnsBetween(p,position)};
   }
   const r = reelRates(mode, p, {wind: TAPE.windRadPerS, drum: TAPE.drumRadPerS, loaded});
   return {position: p, turned: {supply: r.supply * seconds, takeup: r.takeup * seconds}};
