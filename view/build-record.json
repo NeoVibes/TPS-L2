@@ -1,12 +1,12 @@
 {
   "what": "Build record for this folder. Written by \"npm run build\" in rebuild/; checked by \"npm test\".",
-  "version": "0.3.7",
+  "version": "0.3.7.2",
   "built_with": {
     "blender": "5.2.1",
     "node": "v26.15.0"
   },
   "model_inputs": {
-    "edit/Portable Tape Player.blend": "c0520e7e3bf7dd5294a8e439e4532bd2b3e740ed7a34d2b02e930f77b20d5ac2",
+    "edit/Portable Tape Player.blend": "674c1b3cb4f0a814cba2223f4589911bf191e6c3bf18e47c41212136a52ebeab",
     "edit/music/canon-in-d.mp3": "c8e7161d5c18afa0544fceb943af80c4b2b48469c9f13e14dda9d97b44ef3c85",
     "rebuild/config/model.json": "2c1fdd4955314b7031b2781b5660afd0bc5c1a62da7f8ac10920602160e415e9",
     "rebuild/config/part-ids.json": "c6aaf8c8cab230df926a7d5e1955d07b39f3351d630e5c276553cb7b86140d37",
@@ -30,9 +30,9 @@
     "edit/targets.json": "d00a9f89c379fe947448ba9a1239f39ddeb833c9ba0456c53513017f34fa76c7",
     "edit/terminal-ports.json": "806c89ce2545513a5fe36712470c30e05634b39734c5debace9ea9184b5986a0",
     "rebuild/config/model.json": "2c1fdd4955314b7031b2781b5660afd0bc5c1a62da7f8ac10920602160e415e9",
-    "rebuild/config/release.json": "e279077e4c27bedd7a16b87b8c62c0e0b6b6696360643ea4aa1345919ba1a38e",
-    "rebuild/package-lock.json": "4d3ac17a7cee550869344ebfd2f5fb066fb0051f9669b9857c5da543e84c8478",
-    "rebuild/package.json": "72ba4329e3bc106aa2f02992ae1003f8094f303c8805e4d323754d03015b8d92",
+    "rebuild/config/release.json": "78a73e06080765294f2b6caaa1b8dc456b0c5e07f4917e8fd954a605029e6fa3",
+    "rebuild/package-lock.json": "aa355b8e031276a50453aeb1d8bb4094dca885534321b9f45ef984dde215a7be",
+    "rebuild/package.json": "668c5536fccac31ed12d24c12b37d5be96ea7d61fecd1d5a3afcacabcca4c810",
     "rebuild/tools/build.mjs": "f3d7b04a3da57e63e23feb9746a605bf332fe1dea1fe06ade404e3c4aa93025a",
     "rebuild/tools/build_viewer.mjs": "f927c3eef31b4ba9233996f5f69b3cd354e9aef7aa6c3911802ba9739a11cec1",
     "rebuild/tools/compare.mjs": "b38c04d4c4fd1f49096d52395e7a5ee8933942f23daa9d3df8e29337b3738843",
@@ -40,7 +40,7 @@
     "rebuild/tools/integrity.mjs": "33d48a11dfadf7043f0bcc2e91bd2b6b8d813590565b5a54be5cbce62ac96943",
     "rebuild/tools/targets.mjs": "9b96523f6d22f343231c30836c7df7470ab943cc28f404c399e2010d01ecd3e2",
     "rebuild/viewer/app-camera.mjs": "ee545484fb33cde87bb7fcc142920374579a2e2830e0cb96140fa104e28f56e9",
-    "rebuild/viewer/app-core.mjs": "a62ef04a06ce4caafc57f9b8e0b2eeaa3bb41abafa3ab93c0e4a0464649e650c",
+    "rebuild/viewer/app-core.mjs": "ae0ada641e682c6132ebf629a4718d3ef25f856d66f8902cdf10ba49e780254a",
     "rebuild/viewer/app-evidence.mjs": "9cbbdf160738f45d6b6455d0edc9c866c1d3d62550d3e1d5b365aa7208d11668",
     "rebuild/viewer/app-inspect.mjs": "ce43e7fca2eeefb26b504b7f704b0dd1734b1b27ff83a5f13754bdb6e7b90f1b",
     "rebuild/viewer/app-labels.mjs": "acee6c5586720a86442d5bb1449faa8211bf79fe0afd62b33b379b8456f93018",
@@ -69,22 +69,22 @@
     "rebuild/viewer/drive-motion.mjs": "b1ecbbf9896735ca78580395d7116e1b820b3ac1d5535b88d0bd948e57879d0a",
     "rebuild/viewer/drive-numbers.mjs": "bc268fdbf2a80497498aa71209c4a044c4603f54e63e9e96652aba7076c07a3c",
     "rebuild/viewer/eject-motion.mjs": "cf6bc48f4c408988c0206ce482e5748590f22e29f650d6c8e7572b9b0522b14e",
-    "rebuild/viewer/engagement.mjs": "b9d5c1468764eab17de508d2bd6e4bbd866960d2542e6f90862d64afc9f78285",
+    "rebuild/viewer/engagement.mjs": "d9ac5ee62a9f79325efec3cd01ef18c1270cdd54fdfe4481cc4f0d3f0e64a8c7",
     "rebuild/viewer/evidence.mjs": "a413a13280a74e63462a776eeb7e2070ae7d69fe4d7b9217aef13bc4e16e72d5",
     "rebuild/viewer/exploded-layout.mjs": "7a22657cc0fc0f70c340c356c75ac6021c505452aa40dcfd7b7e6be3bd0d10ee",
     "rebuild/viewer/exterior.mjs": "5ed3c48d2c650d492723154d9a8dbdde83282ef6013c2a372f242a83711567a3",
     "rebuild/viewer/fit-camera.mjs": "6e2eb42f7890c90c22938de1a48709d37a91f97d1c941e756a78ea5f2f8d58e6",
-    "rebuild/viewer/flywheel.mjs": "1f4c482d16c8a707d076250b6e9e2620b08954c677afaef9d3f7521eb7f2a339",
+    "rebuild/viewer/flywheel.mjs": "a7b3dab41ad1cded61f2802198972b48bfbecb9bb10adb539d5e41fe4ad2265c",
     "rebuild/viewer/frame-timing.mjs": "9a5b57df87639a61fed13e966640e32235351da1d411daa48c9fd2b648e34273",
     "rebuild/viewer/gear-mesh.mjs": "16931bb7cc85b4d5fea5b1f840ab45c5fcdb1853265433f8f61ffe228a4772e2",
     "rebuild/viewer/loading.mjs": "7c1419f9b5f2f64b5a3079c516ceea140ef3ab169a64ea907c59212a367f10f4",
     "rebuild/viewer/loose-item-glide.mjs": "e21f577fbfb484e666a665e8d65ce1590dd136309639363ef20d6f96cee9b82c",
     "rebuild/viewer/model-controls.mjs": "ebd8b37f285b234a5ab3149fe0633916e32b582f8b2a0cb50ffb2548df7365d4",
-    "rebuild/viewer/motion-rules.mjs": "083d35463f4f0349e1e558422ad5ea435f99de939e9af06749204138df67ce39",
+    "rebuild/viewer/motion-rules.mjs": "8cb1deaaab5533b41c2f3850eb29441c216ea5dfa9c01cb9181e51fa339003b6",
     "rebuild/viewer/motion-sample.mjs": "e6ab70d35877cb63ab1d0879d7d13741d890a47167d07974a17d7dd0b613b285",
     "rebuild/viewer/native-deformation.mjs": "f16ae623762c7f53ca5a7b28b965141ef25c287786a6f788a599e08d5cea4890",
     "rebuild/viewer/operating-pose.mjs": "d5accf99facda456ae05f094511a42d378034e5ab292b38bec0b283a5e4fab7c",
-    "rebuild/viewer/operating-state.mjs": "34aa3f5b9b8e135cf7142d0a468314715ebdd84812a835579beeba63776260fa",
+    "rebuild/viewer/operating-state.mjs": "501c1cc95c4591781b3d6b2d8b29f5ad783333aa1ec21f61e334716ac8ba5c26",
     "rebuild/viewer/operation-indicator.mjs": "e35c70768682a847fde03f3bcd9d018447dea3fc436168bfd216d8ac7be5dd8d",
     "rebuild/viewer/owner-geometry.mjs": "3314e393e40cca9339cfd93085b2e07cd2f972f32ab8eb55e6ff17f0cfb7b75f",
     "rebuild/viewer/page.css": "2293517ec751c14958b406dc770586b0ffea495520252800f936ad8519cd2e15",
@@ -108,11 +108,11 @@
     "rebuild/viewer/session-diagnostics.mjs": "01b7dd89d2e1799d42521afe0d27d992195a7570ecc43d191dbf9f444e7f635c",
     "rebuild/viewer/shared/audio-policy.mjs": "97854a8ac96ddc0825a478ad4546c8a3ea764fdaa9a500455db479956f7dd4c3",
     "rebuild/viewer/shutoff.mjs": "c74bf8c3e43c66ddac3b921b370e38ec9b5ad2ede8b552a89a215dfcb9204abc",
-    "rebuild/viewer/social-preview.png": "815397c850c1192f50fcdac1a2437339849cea8ce51edd7e1baf6a9773894284",
+    "rebuild/viewer/social-preview.png": "374b5625ef6793ce64c3e65dffe05161b9b2cc6f1aee4056c88b37e642ab8b0d",
     "rebuild/viewer/spring-motion.mjs": "f87f17e02858bda44deb4c78ff3e356650d23b05fc71560ee16dd0303b238452",
-    "rebuild/viewer/tape-contact.mjs": "510ef821ce69bb654f94bbda8e162a6397715c8bf591eddcfe3aa49d701344a5",
+    "rebuild/viewer/tape-contact.mjs": "e326b6c49ae69c05939981e4e8bada8b1e7bdb85e7dd954ebc001d895801b86b",
     "rebuild/viewer/tape-path.mjs": "1c354d456edfc596e693c4715499bb380c931664de959c2e3d3c3955ec3b5d9f",
-    "rebuild/viewer/tape.mjs": "be096305449ebbf7bbd1e2073185222f41435a036bbc6827cebb2458c6ff7d69",
+    "rebuild/viewer/tape.mjs": "0945fea01b2bbd3e6b55e7e4010e6e5ff55bff36f2273b14256a49c231888660",
     "rebuild/viewer/theme-init.js": "d75d8a4da529034faa593cc976c0a5c7bd47658045f95f661129d549fe0cacde",
     "rebuild/viewer/tour-timeline.mjs": "7f6440677b24b27c34f8e3f1e79424c6689a9f78739702fcdb1bbdc2b5e6ad31",
     "rebuild/viewer/transmission.mjs": "14e8b35dda1ee8651b3a383855159ad44960624a531003928ff4db90726b4669",
@@ -127,20 +127,20 @@
   "parts": 566,
   "outputs": {
     "TARGETS.md": {
-      "sha256": "dd02d6794cfb6b641c4c4e5b5987ca50692f3f2bde790cac15653e74e410cd17",
-      "bytes": 57441
+      "sha256": "e3a8ed15806abe45e8cae9d9204fe10439c5fbdfb7c7bd11d10aa5451fc33d60",
+      "bytes": 57443
     },
     "assessment-results.json": {
-      "sha256": "03198fd252ee287f799c07c35be4668156a5eb168abf832a1c0aa6c867571068",
-      "bytes": 263452
+      "sha256": "cfdea6da9d24baeaf43efe450ff2f184d2fa641edeabf02863d9ecac78586a43",
+      "bytes": 263454
     },
     "geometry/cassette/cassette.js": {
       "sha256": "c3666756d84181cca397ae8e1c2e6020ffa39cda37dfc3621d25115913bfd262",
       "bytes": 5420529
     },
     "geometry/electronics.js": {
-      "sha256": "eb7ff2699d8b92f7d2d43626fd469b1d15ebf6139db04f474288dceabb8fbc1e",
-      "bytes": 15499940
+      "sha256": "e82d952acd0bfa0ec94e18bb052ed477d7a56843f9e3e844d8d606c4f2d8c92f",
+      "bytes": 14865576
     },
     "geometry/exterior.js": {
       "sha256": "1d76eac315c2d8a24ef12dad2a54d52f9142fc3cb43eb5853672e364da401317",
@@ -151,24 +151,24 @@
       "bytes": 28424526
     },
     "geometry/model.js": {
-      "sha256": "744e8f62b0565b75f277b306df27b83a6572e1689d25c71f69278d9e45c791b7",
-      "bytes": 3230318
+      "sha256": "fc91792021f86a1abfd7d9067096d6555384b44ab7d81ff32050f2e10da29626",
+      "bytes": 3230626
     },
     "geometry/music/canon-in-d.js": {
       "sha256": "35689e3730ff5bde64f65abe75b4125c0a0128eb68fb4ad297a83396a3716ff8",
       "bytes": 6011102
     },
     "index.html": {
-      "sha256": "5fe03fe6cffc6eca2cc52e5d569b97d0fe5fc8b8f83419775371a73d6dcf948e",
-      "bytes": 1728120
+      "sha256": "dbf335b89e620e01459c5d6a31867909b20f7a41942034e2caa4351f67d73874",
+      "bytes": 1730704
     },
     "master-parts.csv": {
-      "sha256": "beded5f6ce5f300a290afc8f90ce1696c39e509916932f69922badbeddf10c9b",
-      "bytes": 265198
+      "sha256": "a1f6f2affdf056943c5b1f2263eb1b9ae6304575aa6e08cf1a3ecaeb2ef37d97",
+      "bytes": 265300
     },
     "social-preview.png": {
-      "sha256": "815397c850c1192f50fcdac1a2437339849cea8ce51edd7e1baf6a9773894284",
-      "bytes": 90071
+      "sha256": "374b5625ef6793ce64c3e65dffe05161b9b2cc6f1aee4056c88b37e642ab8b0d",
+      "bytes": 90077
     },
     "theme-init.js": {
       "sha256": "d75d8a4da529034faa593cc976c0a5c7bd47658045f95f661129d549fe0cacde",

@@ -1,6 +1,6 @@
 {
   "name": "portable-tape-player",
-  "version": "0.3.7",
+  "version": "0.3.7.2",
   "private": true,
   "type": "module",
   "description": "Editable research reconstruction and self-contained viewer",

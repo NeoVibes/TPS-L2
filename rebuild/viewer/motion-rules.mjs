@@ -1,7 +1,7 @@
 import {transmittedAngle} from './transmission.mjs';
 import {engaged} from './engagement.mjs';
 import {planShutoff} from './shutoff.mjs';
-import {advanceTape, reelTurns, TAPE} from './tape.mjs';
+import {advanceTape, turnsBetween, TAPE} from './tape.mjs';
 import {canAdvancePart} from './drive-motion.mjs';
 import {AUTO_STOP, isTapeMoving, transportClock, windEnd} from './operating-state.mjs';
 
@@ -22,7 +22,7 @@ export function shutOffStaged(role, mode) { return mode === 'play' || role === '
 // Compute the interval before advancing the transport. A slow frame can span
 // the end of a side, the entire auto-stop stroke or the end of a key press.
 export function driveFrame(state, wallSeconds, cam = null, transmission = null) {
-  const clock = transportClock(state, wallSeconds);
+  const clock = transportClock(state, wallSeconds, transmission?.[state.mode]?.speed ?? 0);
   const {motor:requested, wait, coast} = clock;
   // Only the permanently coupled train can run on after the key releases.
   const mode = clock.mode === 'stop' && coast ? 'play' : clock.mode;
@@ -40,19 +40,24 @@ export function driveFrame(state, wallSeconds, cam = null, transmission = null) 
   if (isTapeMoving(state) && !speed) {
     tape = 0;
     travel = {position:state.tapePosition, used:0, end:false};
-  } else if (isTapeMoving(state)) {
-    const step = advanceTape(state.tapePosition, mode, tape*speed, TAPE.windRadPerS);
-    turns = reelTurns(state.tapePosition,mode,tape*speed,{moving:true,loaded:true}).turned;
+  } else if (isTapeMoving(state) || clock.rollTo !== undefined) {
+    const start = clock.rollTo ?? state.tapePosition;
+    const step = tape ? advanceTape(start, mode, tape*speed, TAPE.windRadPerS) :
+      {position:start, used:0, end:mode === 'rew' ? start === 0 : start === 1};
+    turns = turnsBetween(state.tapePosition,step.position,mode);
     tape = speed > 0 ? step.used/speed : 0;
     travel = {...step, used:tape};
     if (step.end) {
-      if (mode === 'play' && camDriven) {
+      if (mode === 'play' && camDriven && engaged(state)) {
         const throughStall = wait + tape;
         motor = Math.min(requested,throughStall + (planShutoff(cam,throughStall).motor ?? AUTO_STOP.detect + AUTO_STOP.trip));
       } else if (mode !== 'play') idler -= clock.tape - tape;
     }
   } else if (windEnd(state)) {
-    tape = idler = 0;
+    // A rapid second reversal can select a reel already at its limit.
+    // The tyre still turns until the swinging gear reaches that reel.
+    tape = 0;
+    idler = state.stroke?.reversal ? Math.max(0,idler-clock.tape) : 0;
   } else if (camDriven && state.view !== 'service' && (state.autoStop || (engaged(state) && mode === 'play' && state.media === 'loaded' && state.tapePosition >= 1))) {
     tape = 0;
     const cycle = state.autoStop || planShutoff(cam,wait);
@@ -62,8 +67,10 @@ export function driveFrame(state, wallSeconds, cam = null, transmission = null) 
   // Without a seated cassette the clutch spindle couples as soon as the
   // tyre touches. It has no tape load to hold it until pinch engagement.
   const takeup = mode === 'play' && (state.view === 'service' || state.media !== 'loaded') ? idler : tape;
-  const drag = mode !== 'rew' && takeup > 0 ?
-    Math.abs(transmittedAngle(train,'DRV-104',train.shaft*takeup,turns)) : 0;
+  // Backward coast on Review release cannot pull the forward detector.
+  const forward = clock.rollTo < state.tapePosition ? turnsBetween(clock.rollTo,travel.position) : turns;
+  const drag = mode !== 'rew' && (takeup > 0 || forward?.takeup) ?
+    Math.abs(transmittedAngle(train,'DRV-104',train.shaft*takeup,forward)) : 0;
   return {mode,motor,tape,takeup,idler,turns,train,travel,clock,coast,drag};
 }
 
@@ -83,6 +90,8 @@ export function spinIncrement(part, frame, state) {
   const followsReel = reelDriven.has(id) || id === 'CLT-030';
   const reelTravel = id === 'BAY-061' ? tape : (frame.takeup ?? tape);
   const seconds = followsTyre ? (frame.idler ?? motor) : followsReel ? reelTravel : motor + (frame.coast ?? 0);
-  if (!seconds) return 0;
+  // During a changeover the loaded reel followers can turn with the
+  // tape even when their incoming drive has not made contact yet.
+  if (!seconds && !(turns && frame.train.reelRatio.has(id))) return 0;
   return transmittedAngle(frame.train,id,frame.train.shaft*seconds,turns);
 }

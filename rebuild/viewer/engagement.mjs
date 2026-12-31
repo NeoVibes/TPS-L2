@@ -42,7 +42,17 @@ export function beginStroke(state, wallDt, snap = false) {
   if (!stroke || mode !== stroke.mode) {
     const from = {...(stroke?.position ?? rest())};
     const duration = KEY_TIME * (mode === 'stop' ? Math.max(...Object.values(from)) : 1 - from[mode]);
-    stroke = state.stroke = {mode, duration, from, position:{...from}, elapsed:0};
+    // A held search returns to an already latched PLAY. Pressing PLAY
+    // directly from a latched wind instead brakes from the full tape speed.
+    const search = (stroke?.mode === 'play' && state.cue === mode) ||
+      (stroke?.cue && mode === 'play');
+    const windToPlay = mode === 'play' && !stroke?.cue &&
+      (stroke?.mode === 'ff' || stroke?.mode === 'rew');
+    const reversal = (stroke?.mode === 'ff' && mode === 'rew') ||
+      (stroke?.mode === 'rew' && mode === 'ff');
+    const velocity = search || reversal || windToPlay ? stroke.velocity : undefined;
+    stroke = state.stroke = {mode, cue:state.cue, reversal, windToPlay, velocity,
+      duration, from, position:{...from}, elapsed:0};
   }
   stroke.latch = latch;
   const {from,position,duration} = stroke;

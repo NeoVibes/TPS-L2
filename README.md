@@ -51,7 +51,7 @@ Press **▶** and choose **See transport**. The motor turns the first belt, the 
 ## Keep a copy
 
 - **To enjoy it offline,** download [TPS-L2.html](https://github.com/NeoVibes/TPS-L2/releases/latest/download/TPS-L2.html) and open it. It is one file with the music built in.
-- **To see how it was made,** download `Portable.Tape.Player-v0.3.7.zip` from the [latest release](https://github.com/NeoVibes/TPS-L2/releases/latest). In it, open `view/index.html` and keep the whole `view/` folder together.
+- **To see how it was made,** open `view/index.html` in this source tree and keep the whole `view/` folder together. Download the [v0.3.7.2 editable kit](https://github.com/NeoVibes/TPS-L2/releases/download/v0.3.7.2/Portable.Tape.Player-v0.3.7.2.zip) to get the Blender model, viewer and rebuild tools together.
 - **To open the parts in a CAD program,** use the separate [CAD files](#cad-files).
 
 Use Chrome or Safari. Firefox is untested.
@@ -65,11 +65,11 @@ Use Chrome or Safari. Firefox is untested.
 
 ### CAD files
 
-**CAD update 0.3.7.1 restores curved surfaces on 56 parts**, including screws, washers, pins, volume sliders, eyelets and the control base. You can now select and measure those curves directly in CAD. The player and Blender file are unchanged from v0.3.7.
+**Version 0.3.7.2 adds curved CAD surfaces to 83 electronic parts** — 43 resistors, 38 capacitors and two diodes. The Blender model and player use meshes from those drawings. The dimensions come from the reconstruction and remain estimates.
 
-Download the ZIP whose name ends in `-CAD.zip` from the [latest release](https://github.com/NeoVibes/TPS-L2/releases/latest). The ZIP contains 567 STEP files for 566 parts because the cassette door comes in two versions. Choose one door and import the parts together in millimetres, keeping their shared origin and orientation.
+Download the [v0.3.7.2 CAD ZIP](https://github.com/NeoVibes/TPS-L2/releases/download/v0.3.7.2/Portable.Tape.Player-v0.3.7.2-CAD.zip) for the STEP files, parts list and import guide. There are 567 STEP files for 566 parts because the cassette door comes in two versions. Choose one door and import the parts together in millimetres, keeping their shared origin and orientation.
 
-**106 of 566 parts have true curved surfaces. The other 460 have only flat faces.** A few are meant to be flat. On others, small flat faces approximate a curve. In `parts.csv`, filter the `true curves` column by `yes` to find the curved parts. The list also gives the surface types and flags known issues.
+**189 of 566 parts have true curved surfaces. The other 377 have only flat faces.** A few are meant to be flat. On others, small flat faces approximate a curve. In `parts.csv`, filter the `true curves` column by `yes` to find the curved parts. The list also gives the surface types and flags known issues.
 
 The CAD files are for reference and are **unsuitable for fabrication**.
 
@@ -87,7 +87,9 @@ In PLAY the forward idler drives the take-up clutch. The capstan pulls the tape 
 
 The curved follower shoe and the two possible rack entries at 320° and 0° are fitted estimates. Both clear the cam in the model. Available footage hides the first tooth that catches the rack, so the timing on a real player remains uncertain. You can [replay the motion in Blender](edit/EDITING.md#play-the-transport-in-blender) to inspect the contact and the release.
 
-During PLAY, hold **FF** to cue or **REW** to review. Release to resume playback. From STOP, either wind key latches. The winding tyre takes power from the flywheel rim and the gears select a reel. At the tape limit the reels stop while the motor and belts continue running. Press **■** to stop.
+During PLAY, hold **FF** to cue or **REW** to review. Release to resume playback. From STOP, either wind key latches. You can then press the opposite wind key or PLAY directly. The winding tyre takes power from the flywheel rim and the gears select a reel. At the tape limit the reels stop while the motor and belts continue running. Press **■** to stop.
+
+In **See transport**, turn the player from the belts to the cassette while changing speed. The reels slow down as the drive changes and pass through zero when reversing. With the detailed cassette in PLAY, the tape bends around the silver capstan and over the black pinch roller. The small flat where the rubber presses against the tape is an estimate in the viewer. The braking time is also an estimate. The [saved Blender animations](edit/EDITING.md#play-the-transport-in-blender) use the same timing as the viewer for cue, review and changes of winding direction.
 
 In **Assembled**, open the door. Press **■** again to raise the cassette, or tap it to take it out directly. To put it back, tap it, drag it onto the bay or closed door, or Tab to **Insert cassette** and press Enter or Space. The door stays fully open.
 
@@ -206,7 +208,7 @@ The main board still passes through the battery housing during removal. Both vol
 - The model omits two prongs beside the power switch, a wire clip seen on one player’s FF and REW retainer, and the strap window, extra screw holes and seam under the ribbed plate. The tone cap's place comes from one low-resolution photo.
 - The arm that stops the lid at 58.5° is read from photos of three players, whose lids stand open at 57 to 60°. Its spring's force, the slot's length and the inside of its box are estimates.
 - 555 of 566 parts pass the topology check across the exterior and cassette options. With vertices welded within each object at 0.001 mm, RES-203 has two bodies touching at one point, BAY-030 has a zero-volume flap, and EXT-010 and WIR-MIC-01 have pinched vertices. Seven other parts contain 34 triangles whose corners lie on a straight line. See the expected and observed shell counts in [master-parts.csv](view/master-parts.csv).
-- A separate surface inspection flagged 102 parts for possible crossings. Some may only touch. A passing topology result cannot rule out self-intersection, missing hardware or fit problems.
+- A separate surface inspection flagged 64 parts for possible crossings. Some may only touch. A passing topology result cannot rule out self-intersection, missing hardware or fit problems.
 - Several reel-panel and capstan-sleeve screws differ in length from Sony's list. Sony's manual does not list the battery catch. Some clips, washers and bay supports are uncertain.
 - [Wiring checks](edit/WIRING.md) compare modelled contacts with Sony's New revision schematic using a 0.002 mm allowance. The copper artwork, three insulated links, harness routes, DC contact actuator and feedback phase remain approximate. The checks cannot establish analogue performance, charging behaviour or physical continuity.
 - The position and size of the rear STEREO lettering are estimates. Early has a flat white outline. Intermediate and Later have blue relief. The dark Early key legends still sit on moulded letters where the real surface is flat. The door comes in two pressings, STEREO and SONY with WALKMAN. Their letters are placed from photographs, and stand out by an estimated 0.2 mm. The black plate inside the door is read from photographs to 1 or 2 mm. The accessory dimensions, plug locations and cords are estimates. The unplugged headphone coil and adapter wraps bend tighter than three cord widths.
@@ -221,7 +223,7 @@ There are no fixed dates. New evidence can change the order.
 
 | Planned version | Goal |
 |---|---|
-| 0.3.7.5 | Fix known faults from v0.3.7, starting with board removal and wire clearance. |
+| 0.3.7.5 | Fix known faults, starting with board removal and wire clearance. |
 | 0.3.8 | Correct the drive, including gear tooth counts, belt grooves and flywheel position. |
 | 0.3.9 | Correct the fit and motion of the cassette and battery bays, case, controls, linkages and wiring. |
 | 0.4.0–0.4.4 | Model every part as a CAD solid, fit the seven missing screws and check the complete STEP assembly and parts list. |

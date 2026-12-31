@@ -2,7 +2,7 @@ import {shaftClock} from './flywheel.mjs';
 import {engaged} from './engagement.mjs';
 import {planShutoff, camProgress} from './shutoff.mjs';
 import config from '../config/model.json' with {type:'json'};
-import {advanceTape, SIDE_SECONDS, TAPE} from './tape.mjs';
+import {advanceTape, SIDE_SECONDS, TAPE, windVelocity} from './tape.mjs';
 import {driveNumber} from './drive-numbers.mjs';
 
 const preload = driveNumber('dc_jack.battery_preload');
@@ -80,11 +80,11 @@ export function transportInterval(state, seconds) {
     ? Math.max(0, (STOP_CYCLE.press - cycle.elapsed) / state.speed) : seconds;
   return {mode: state.mode, seconds: Math.min(seconds, available)};
 }
-export function transportClock(state, wallSeconds) {
+export function transportClock(state, wallSeconds, modeSpeed = 1) {
   const {mode, seconds} = transportInterval(state, wallSeconds);
   const tail = state.stopCycle?.kind === 'stop' && !state.stopCycle.committed && seconds > 0
     ? (wallSeconds - seconds) * state.speed : 0;
-  const shaft = shaftClock(state, seconds * state.speed, tail);
+  const shaft = shaftClock(state, seconds * state.speed, tail, modeSpeed);
   if (!powerSource(state)) shaft.endSpeed = 0;
   return {mode, seconds, ...shaft};
 }
@@ -223,13 +223,24 @@ export function advanceOperating(state, dt, cam = null, frame = null) {
   if (clock.windSpeed !== undefined) state.stroke.windSpeed = clock.windSpeed;
   const tapeTime = clock.tape;
   let stalledFor = clock.motor / state.speed;
+  let velocity = clock.rollTo === undefined ? undefined : clock.velocity;
+  // A coasting tape can reach its limit before the pinch engages. Only
+  // the powered interval below can start or advance automatic shut-off.
+  if (clock.rollTo !== undefined) state.tapePosition = clock.rollTo;
   if (isTapeMoving(state)) {
     const moved = frame?.travel ?? advanceTape(state.tapePosition, state.mode, tapeTime, TAPE.windRadPerS);
     state.tapePosition = moved.position;
+    // A frame can contain motion in both directions. The terminal rate,
+    // not the net distance, determines what happens on a rapid key change.
+    if (moved.used > 0) velocity = state.mode === 'play' ? TAPE.speedMmPerS*state.playbackScale :
+      windVelocity(state.mode,moved.position,(frame?.train.speed ?? 1)*(clock.windSpeed ?? 1));
     if (moved.end && state.mode === 'play' && camDriven) {
       state.autoStop = planShutoff(cam,delay + moved.used);
       stalledFor = Math.max(0, (tapeTime - moved.used) / state.speed);
     }
+  }
+  if (state.stroke && !state.paused) {
+    state.stroke.velocity = state.tapePosition > 0 && state.tapePosition < 1 ? velocity : undefined;
   }
   if (camDriven && !state.autoStop && reelStalled(state) && engaged(state) && !state.paused && powerSource(state)) {
     state.autoStop = planShutoff(cam,delay);

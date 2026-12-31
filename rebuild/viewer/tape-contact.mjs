@@ -1,14 +1,83 @@
-import {BufferAttribute} from 'three';
+import {BufferAttribute, Vector3} from 'three';
 
-// In the detailed cassette's own coordinates the exported front run is
-// one straight box. The capstan tangent is at 20.5 + 1 mm. The leading
-// face of BAY-060 reaches 22.1 mm in PLAY. Leave the roller wraps and
-// the run to each pack untouched, including all their morph targets.
-const headY = -10.3, capstanY = 13.7;
+// The detailed cassette's front run passes the pressure pad and capstan,
+// then wraps over the rubber pinch roller on its way to the right guide.
+// Coordinates are cassette-local millimetres. Preserve the baked corner
+// wraps and pack tangents, including all their morph targets.
+const headY = -10.3, capstanY = 13.7, capstanX = 20.5, guideY = 29.55;
 const padHalfWidth = 2.75, springHalfWidth = 9.55;
 const free = 22.42, engaged = 22.1, thickness = .035;
 const outer = 21.186, padFront = 20.9;
-const stations = [headY-padHalfWidth, headY, headY+padHalfWidth, capstanY];
+// Small clearances accommodate the facets on the spinning surfaces.
+const shaft = 1 + .001, tyre = 4.5 + .004, nip = shaft + thickness;
+const stations = [headY-padHalfWidth, headY, headY+padHalfWidth,
+  ...Array.from({length:141}, (_,i)=>capstanY+i*.025)];
+
+// Follow the solved axle through engagement, cue, review and release.
+// Spin around that axle must have no influence on the ribbon shape.
+export function pinchContact(roller, seated) {
+  if (!seated || !roller?.reference) return null;
+  const p = roller.reference.center.clone().multiply(roller.group.scale)
+    .applyQuaternion(roller.baseQ).add(roller.baseP);
+  const x = p.x, y = p.y-2.85;
+  const d = Math.hypot(x-capstanX,y-capstanY);
+  const angle = Math.atan2(y-capstanY,x-capstanX);
+  const entry = angle - Math.acos(Math.min(1,(nip+tyre)/d));
+  const exit = Math.atan2(y-guideY,x-outer) + Math.acos(tyre/Math.hypot(x-outer,y-guideY));
+  if (entry <= exit) return null; // The unloaded span clears the roller.
+  return {x,y,d,angle,entry,exit};
+}
+
+// The roller and capstan axes end up 5.4 mm apart in PLAY. The rubber
+// therefore flattens at the nip. Clip only this contact patch, in the
+// rotating mesh's own frame, starting from the round tread each time.
+const roundTyres = new WeakMap();
+export function pressTyre(mesh, roller, contact) {
+  const g = mesh.geometry;
+  let rest = roundTyres.get(g);
+  if (!contact || contact.d >= nip+tyre) {
+    if (rest) {
+      g.attributes.position.copyArray(rest.array);
+      g.attributes.position.needsUpdate = true;
+      roundTyres.delete(g);
+    }
+    return;
+  }
+  if (!rest) {
+    rest = g.attributes.position.clone();
+    roundTyres.set(g, rest);
+  }
+  const {angle,d} = contact;
+  const normal = new Vector3(Math.cos(angle),Math.sin(angle),0)
+    .applyQuaternion(roller.group.quaternion.clone().invert());
+  const hub = roller.reference.center, pos = g.attributes.position;
+  const plane = normal.dot(hub) - d + nip + .004;
+  for (let i=0;i<rest.count;i++) {
+    const x=rest.getX(i), y=rest.getY(i), z=rest.getZ(i);
+    const shift=Math.max(0, plane - x*normal.x - y*normal.y - z*normal.z);
+    pos.setXYZ(i,x+shift*normal.x,y+shift*normal.y,z+shift*normal.z);
+  }
+  pos.needsUpdate=true;
+}
+
+// Offset curves for the two ribbon faces. Follow a capstan arc, the
+// common tangent (a short flat when compressed), a roller arc, then
+// the tangent out to the guide. Keep the thickness around both bends.
+function outletCurve(contact, inset) {
+  const end = outer-inset, a = nip-inset, r = tyre+inset;
+  if (!contact) return y => capstanX+a+(end-capstanX-a)*(y-capstanY)/(guideY-capstanY);
+  const {x,y,d,angle,entry,exit} = contact;
+  const start = d >= nip+tyre ? entry : angle-Math.acos((d-a)/r);
+  const shaftEnd = capstanY+a*Math.sin(entry);
+  const wrapStart = y-r*Math.sin(start), wrapEnd = y-r*Math.sin(exit);
+  const sine = Math.sin(entry), cosine = Math.cos(entry);
+  return station => {
+    if (station <= shaftEnd) return capstanX+Math.sqrt(a*a-(station-capstanY)**2);
+    if (station <= wrapStart) return capstanX+(a-(station-capstanY)*sine)/cosine;
+    if (station <= wrapEnd) return x-Math.sqrt(r*r-(station-y)**2);
+    return end+(guideY-station)*Math.tan(exit);
+  };
+}
 
 // Insert the same cross sections on the four long faces. Interpolate
 // every attribute so the GPU can still blend any two adjacent pack sizes.
@@ -57,12 +126,28 @@ function ribbonContact(g) {
   const points=divideSpan(g,stations,70);
   if (!points) return null;
   const updated=g.attributes.position;
-  const freeAtShaft=free+(outer-free)*(capstanY-headY-padHalfWidth)/(29.55-headY-padHalfWidth);
-  return (face, seated) => {
+  const normals=g.attributes.normal;
+  return (face, seated, contact) => {
+    const outside=outletCurve(contact,0), inside=outletCurve(contact,thickness);
     for (const {i,x,y} of points) {
-      const surface = y===capstanY ? (seated ? 21.5+thickness+.001 : freeAtShaft) : face;
-      updated.setX(i,x+surface-outer);
+      const inset = x < outer-thickness/2 ? thickness : 0;
+      let value = x+face-outer;
+      if (y >= capstanY) {
+        value = seated ? (inset ? inside : outside)(y)
+          : x+(free-outer)*(guideY-y)/(guideY-headY-padHalfWidth);
+      }
+      updated.setX(i,value);
+      // Follow the bend with the two broad faces. The thin top and
+      // bottom edges retain their axial normals.
+      if (y>=capstanY && Math.abs(normals.getX(i))>.5) {
+        const curve=inset ? inside : outside;
+        const slope=seated ? (curve(y+.001)-curve(y-.001))/.002
+          : (outer-free)/(guideY-headY-padHalfWidth);
+        const nx=Math.sign(normals.getX(i))/Math.hypot(1,slope);
+        normals.setXYZ(i,nx,-nx*slope,0);
+      }
     }
+    normals.needsUpdate=true;
     updated.needsUpdate=true;
   };
 }
@@ -89,13 +174,15 @@ export function installContact(mesh, spec) {
     };
   }
   if (!apply) return;
-  let previous, wasSeated;
-  mesh.userData.followHead=(retreat,seated)=>{
+  let previous, wasSeated, lastContact;
+  mesh.userData.followHead=(retreat,seated,contact=null)=>{
     // The spring can push the pad only as far as its free position.
     const face=seated ? Math.min(free,engaged+Math.max(0,retreat)) : free;
-    if (previous===face && wasSeated===seated) return;
+    if (previous===face && wasSeated===seated &&
+        lastContact?.x===contact?.x && lastContact?.y===contact?.y) return;
+    lastContact=contact;
     previous=face; wasSeated=seated;
-    apply(face,seated);
+    apply(face,seated,contact);
   };
   mesh.userData.followHead(4.4,true);
   mesh.frustumCulled=false;
